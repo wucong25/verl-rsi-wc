@@ -8,7 +8,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from rsi import bandwidth, memory, perf, perf_infer, schedule
+from rsi import bandwidth, hardware_ascend, perf, perf_infer, schedule
 
 
 class PerformanceSearchTests(unittest.TestCase):
@@ -72,9 +72,12 @@ class PerformanceSearchTests(unittest.TestCase):
             self.assertEqual(queues[0].pop(tick), queues[1].pop(tick))
         self.assertFalse(any(queues))
 
-    def test_peak_hbm_uses_physical_id_and_hbm_column(self):
-        line = "| 1     15  | 0000:83:00.0 | 50   0 / 0  45056 / 65536  |"
-        self.assertEqual(memory.parse_hbm(line + "\n| unrelated |"), {"15": 44})
+    def test_peak_hbm_uses_logical_id_and_hbm_column(self):
+        mapping = hardware_ascend.parse_mapping("7 1 11 15 Ascend910")
+        table = ("| Chip Phy-ID | Bus-Id | AICore(%) Memory-Usage(MB) HBM-Usage(MB) |\n"
+                 "| 7 Ascend910 | OK    | 180 50 0 / 0 |\n"
+                 "| 1 15 | 0000:83:00.0 | 50 0 / 0 45056 / 65536 |\n")
+        self.assertEqual(hardware_ascend.parse_hbm(table, mapping), {"11": (44, 64)})
 
     def test_training_measures_prefixed_actor_allocator_metrics(self):
         with tempfile.TemporaryDirectory() as output:
@@ -103,7 +106,18 @@ class PerformanceSearchTests(unittest.TestCase):
             events = [{"name": "Memcpy HtoD", "ph": "X", "dur": 1000, "args": {"bytes": 10_000_000}},
                       {"name": "Memcpy HtoD", "ph": "X", "dur": 1000}]
             (folder / "trace_view.json").write_text(json.dumps({"traceEvents": events}))
-            result = bandwidth.summarize(folder, {"HCCS": 20, "H2D": 20})
+            scope = {"communication": {"communication.json": {"HCCS": {
+                "hardware": "ascend", "concurrency": 1, "devices": ["host/0", "host/1"], "rank": 0,
+                "operations": [{"name": "allreduce", "dtype": "fp32", "group": [0, 1], "bytes": 1048576, "count": 1}],
+            }}}}
+            reference = bandwidth.summarize(folder, scope=scope)
+            reference["observations"][0]["active_gb_s"] = 20
+            result = bandwidth.summarize(folder, reference, scope)
+            scope["communication"]["communication.json"]["HCCS"]["devices"].reverse()
+            unmatched = bandwidth.summarize(folder, reference, scope)
+            self.assertNotIn("rate_vs_reference", unmatched["communication"]["communication.json"]["transports"]["HCCS"])
+            with self.assertRaises(ValueError):
+                bandwidth.summarize(folder, {"HCCS": 20}, scope)
         link = result["communication"]["communication.json"]
         self.assertEqual(link["sum_wait_ms"], 4)
         self.assertAlmostEqual(link["transports"]["HCCS"]["rate_vs_reference"], .524288)
@@ -133,7 +147,16 @@ class PerformanceSearchTests(unittest.TestCase):
                 db = sqlite3.connect(folder / name)
                 db.executescript(script)
                 db.close()
-            trace = bandwidth.summarize(folder, {"H2D": 25})
+            scope = {"h2d": {"ascend_pytorch_profiler_0.db": {
+                "hardware": "ascend", "concurrency": 1, "source_numa": 2, "destination": "host/0",
+                "pinned": True, "async": True, "sizes_bytes": [[10_000_000, 1]],
+            }}}
+            reference = bandwidth.summarize(folder, scope=scope)
+            reference["observations"][0]["active_gb_s"] = 25
+            trace = bandwidth.summarize(folder, reference, scope)
+            scope["h2d"]["ascend_pytorch_profiler_0.db"]["sizes_bytes"] = [[5_000_000, 2]]
+            with self.assertRaisesRegex(ValueError, "message sizes"):
+                bandwidth.summarize(folder, reference, scope)
         self.assertEqual(trace["communication"]["analysis.db"]["sum_wait_ms"], 4)
         copies = trace["h2d"]["ascend_pytorch_profiler_0.db"]
         self.assertEqual(copies["count"], 1)
@@ -147,6 +170,38 @@ class PerformanceSearchTests(unittest.TestCase):
         self.assertEqual(perf.confirmed_choice(args, "base", "candidate", baseline, candidate), "candidate")
         candidate["throughput"] = 96
         self.assertEqual(perf.confirmed_choice(args, "base", "candidate", baseline, candidate), "base")
+
+    def test_paired_training_alternates_and_requires_gain_in_each_pair(self):
+        with tempfile.TemporaryDirectory() as output:
+            args = argparse.Namespace(output=Path(output), mode="train", repeats=2, seed=42, min_gain=.03,
+                                      work_tolerance=.03, accuracy_tolerance=.03, memory_objective="actor",
+                                      memory_gib=0, hbm_cap_gib=0)
+            baseline = {"param_offload": True, "optimizer": "cpu", "kernel": None}
+            candidate = baseline | {"tp": 2}
+            calls = []
+
+            def measure(_, config, directory, workload, repetitions, seed, confirmation, first_rep):
+                calls.append((directory.name, seed, confirmation, first_rep))
+                is_baseline = directory.name == "paired-baseline"
+                seconds = 10 if is_baseline else 9 if first_rep == 0 else 10
+                steps = {str(step): {"tokens": 800, "step_seconds": length}
+                         for step, length in enumerate([99, seconds, seconds, 99], start=1)}
+                return [{"steps": steps, "median_throughput": 0.1, "score": .5,
+                         "actor_allocator_peak_gib": {"reserved": 10}}]
+
+            with patch.object(perf, "evaluate", side_effect=measure):
+                perf.paired_training(args, baseline, candidate, 8)
+            result = json.loads((args.output / "paired-comparison.json").read_text())
+            self.assertEqual(calls, [
+                ("paired-baseline", 42, True, 0), ("paired-candidate", 42, True, 0),
+                ("paired-candidate", 43, True, 1), ("paired-baseline", 43, True, 1),
+            ])
+            self.assertTrue(result["complete"])
+            self.assertFalse(result["candidate_accepted"])
+            self.assertGreater(result["median_gain"], args.min_gain)
+            self.assertEqual(result["pairs"][0]["runs"]["baseline"]["steady"]["throughput"], 10)
+            self.assertEqual(result["pairs"][0]["runs"]["baseline"]["steady"]["step_numbers"], [2, 3])
+            self.assertEqual(json.loads((args.output / "selected-config.json").read_text()), baseline)
 
     def test_seed_config_can_change_numeric_and_nullable_baseline_genes(self):
         with tempfile.TemporaryDirectory() as root:

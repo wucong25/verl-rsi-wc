@@ -1,0 +1,158 @@
+{
+  "baseline": {
+    "steady": {
+      "tokens": 657557,
+      "seconds": 309.00550687965006,
+      "throughput": 132.99864107601934,
+      "step_numbers": [
+        2,
+        3
+      ]
+    },
+    "hbm_peak_gib": 53.2265625,
+    "hbm_samples": 456,
+    "mean_step_metrics": {
+      "critic/score/mean": 0.19968751817941666,
+      "response_length/mean": 1850.2094116210938,
+      "response_length/clip_ratio": 0.7718749940395355,
+      "timing_s/gen": 68.74208714999259,
+      "timing_s/update_actor": 37.156969534931704,
+      "timing_s/old_log_prob": 14.893119380343705,
+      "timing_s/ref": 13.724365515168756,
+      "actor/perf/max_memory_reserved_gb": 32.970703125
+    }
+  },
+  "comparison": {
+    "rollout-tp4": {
+      "steady": {
+        "tokens": 654304,
+        "seconds": 327.17786918068305,
+        "throughput": 124.99011654549412,
+        "step_numbers": [
+          2,
+          3
+        ]
+      },
+      "hbm_peak_gib": 52.732421875,
+      "hbm_samples": 453,
+      "mean_step_metrics": {
+        "critic/score/mean": 0.2109374925494194,
+        "response_length/mean": 1840.043701171875,
+        "response_length/clip_ratio": 0.762499988079071,
+        "timing_s/gen": 61.73059233510867,
+        "timing_s/update_actor": 38.816612790105864,
+        "timing_s/old_log_prob": 15.30349925509654,
+        "timing_s/ref": 13.572849384974688,
+        "actor/perf/max_memory_reserved_gb": 32.7431640625
+      },
+      "gain": -0.060215085400366686,
+      "token_delta": -0.0049470996430727165,
+      "clears_screen": false
+    },
+    "resident-kv40": {
+      "steady": {
+        "tokens": 653609,
+        "seconds": 299.97066960996017,
+        "throughput": 136.18185588983198,
+        "step_numbers": [
+          2,
+          3
+        ]
+      },
+      "hbm_peak_gib": 56.32421875,
+      "hbm_samples": 424,
+      "mean_step_metrics": {
+        "critic/score/mean": 0.23624999821186066,
+        "response_length/mean": 1837.8718872070312,
+        "response_length/clip_ratio": 0.734375,
+        "timing_s/gen": 68.11745023494586,
+        "timing_s/update_actor": 35.574015269987285,
+        "timing_s/old_log_prob": 13.739999810000882,
+        "timing_s/ref": 13.184888405026868,
+        "actor/perf/max_memory_reserved_gb": 37.18359375
+      },
+      "gain": 0.023934190515474407,
+      "token_delta": -0.006004042235121854,
+      "clears_screen": false
+    },
+    "block12": {
+      "steady": {
+        "tokens": 660135,
+        "seconds": 301.3723888499662,
+        "throughput": 136.90184975950103,
+        "step_numbers": [
+          2,
+          3
+        ]
+      },
+      "hbm_peak_gib": 53.232421875,
+      "hbm_samples": 427,
+      "mean_step_metrics": {
+        "critic/score/mean": 0.21375000476837158,
+        "response_length/mean": 1858.265625,
+        "response_length/clip_ratio": 0.7593750059604645,
+        "timing_s/gen": 67.23293161997572,
+        "timing_s/update_actor": 35.6462853399571,
+        "timing_s/old_log_prob": 14.76555738504976,
+        "timing_s/ref": 13.939746559830382,
+        "actor/perf/max_memory_reserved_gb": 40.37890625
+      },
+      "gain": 0.029347733570079804,
+      "token_delta": 0.003920572665183419,
+      "clears_screen": false
+    },
+    "pp1-ep16": {
+      "steady": {
+        "tokens": 659757,
+        "seconds": 304.94665664993227,
+        "throughput": 135.2197559828835,
+        "step_numbers": [
+          2,
+          3
+        ]
+      },
+      "hbm_peak_gib": 54.4521484375,
+      "hbm_samples": 442,
+      "mean_step_metrics": {
+        "critic/score/mean": 0.20250000059604645,
+        "response_length/mean": 1857.0844116210938,
+        "response_length/clip_ratio": 0.768750011920929,
+        "timing_s/gen": 67.46599184488878,
+        "timing_s/update_actor": 36.19179305504076,
+        "timing_s/old_log_prob": 16.04904206516221,
+        "timing_s/ref": 13.99991799495183,
+        "actor/perf/max_memory_reserved_gb": 38.724609375
+      },
+      "gain": 0.016700282716382242,
+      "token_delta": 0.0033457175575652975,
+      "clears_screen": false
+    },
+    "combined": {
+      "steady": {
+        "tokens": 657367,
+        "seconds": 294.0077628097497,
+        "throughput": 139.74269627222765,
+        "step_numbers": [
+          2,
+          3
+        ]
+      },
+      "hbm_peak_gib": 56.5146484375,
+      "hbm_samples": 422,
+      "mean_step_metrics": {
+        "critic/score/mean": 0.22500000149011612,
+        "response_length/mean": 1849.6156005859375,
+        "response_length/clip_ratio": 0.753125011920929,
+        "timing_s/gen": 66.70399292535149,
+        "timing_s/update_actor": 34.198902474949136,
+        "timing_s/old_log_prob": 13.768831215100363,
+        "timing_s/ref": 13.402602074900642,
+        "actor/perf/max_memory_reserved_gb": 38.7490234375
+      },
+      "gain": 0.05070770003096148,
+      "token_delta": -0.00028894833451698076,
+      "clears_screen": true
+    }
+  },
+  "hbm_capacity_gib": 64.0
+}

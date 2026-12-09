@@ -11,6 +11,7 @@
 | 训练性能寻优 | `rsi.perf train` | 搜索 TP、PP、EP、VPP、P2P 重叠、micro-batch、rollout TP、重计算、参数卸载及 CPU Adam 的 25%／50%／75%／100% 卸载比例。以吞吐和显存构建 Pareto 前沿，按有效 token 与验证分数裁决。 |
 | 编排进化 | `rsi.schedule` | 比较共置、异步共置和独立 rollout 资源池。支持原生 Megatron VPP 的 microbatch 分组及 P2P 重叠，记录生成、更新和权重同步等阶段耗时。 |
 | 通信和 H2D 画像 | `rsi.bandwidth`、`rsi.perf train` | HCCL all-reduce、pinned H2D 探针和 CANN Level2 SQLite/JSON 解析。候选自己的画像可指导后代，吞吐裁决使用独立的无 profiler 运行。 |
+| 硬件感知放置 | `rsi.topology`、`rsi.perf train --placement-search`、`rsi.placement` | 自动采集卡间链路、PCI 和 CPU NUMA，实测不同 NUMA 的 pinned H2D。单机配对实测 rank、绑核与内存策略。多机可生成候选并交由既有 Ray 集群启动。 |
 | PPO 内核进化 | `rsi.kernel`、`rsi.launch --policy-kernel` | 搜索等价裁剪表达式，用独立公式校验 loss 和反向梯度，并做多形状和留出复测。训练路径上 FP32 输入可执行候选，低精度走 verl 原实现。训练端到端收益仍待确认。 |
 | 推理与多步 agent 调度 | `rsi.perf infer` | 搜索 TP/DP、MoE EP、并发上限、chunked prefill token 预算和可选 n-gram 投机解码。支持 FIFO、带老化的短请求优先、扫描/堆队列、轮询/事件派发及多步依赖回放。按贪心输出哈希、token 工作量、吞吐、goodput 和长尾裁决。 |
 | 流水线发现模拟 | `rsi.pipeline_search --discover` | 搜索阶段放置、F/I 重叠及 W 拆分，考虑依赖、链路争用和激活上限。DualPipe 风格结果目前在模拟器内，MindSpeed 实跑覆盖原生 Megatron 交错流水线。 |
@@ -79,7 +80,7 @@ bash scripts/run.sh -m rsi.schedule --data /data/verl-rsi/datasets \
 ```
 
 - `rsi.perf train` 跳过第 1 步计吞吐。`--hbm-cap-gib` 约束采样整卡显存峰值，`--memory-gib` 约束 actor allocator 保留峰值。过快的峰值可能落在采样间隔之间。默认使用完整验证集与留出集，`--val-samples N` 可限制烟测题数。留出数据和种子与筛选阶段独立。
-- `--profile-candidates N` 为最多 N 个 Pareto 父本采集独立剖面。`--trace DIR` 可复用已有剖面，`--link-ceilings JSON` 提供同口径的链路参考 GB/s。全 rank Level2 采集可能占数十 GiB。
+- `--profile-candidates N` 为最多 N 个 Pareto 父本采集独立剖面。`--trace DIR --trace-scope JSON --link-reference JSON` 可带同口径参考值导入已有剖面。全 rank Level2 采集可能占数十 GiB。
 - `--kernel-search ROUNDS` 可在 `rsi.perf train` 中自动运行内核搜索，`--kernel-report` 可复用既有报告。内核报告通过后，训练搜索还会检查 actor 实际启用候选。`rsi.launch --ratio-clip` 能单独试验 FP32 dual-clip 实现。
 - `rsi.schedule --candidate interleaved-group-4` 可单独测量指定交错候选。实际运行参数支持 `--pipeline-group 4` 和 `--pipeline-overlap off|steady|all`。分组至少包含 PP 个 microbatch，尾组为空或至少包含 PP 个 microbatch。`search.json`、`selection.json` 和 `confirmation/` 保存选择与复测，可用 `selected_launch_args` 重跑。
 
@@ -89,11 +90,102 @@ bash scripts/run.sh -m rsi.schedule --data /data/verl-rsi/datasets \
 ASCEND_RT_VISIBLE_DEVICES=8,9 bash scripts/run.sh -m torch.distributed.run \
   --standalone --nproc-per-node=2 -m rsi.bandwidth --sizes-mib 4 32 128
 
-bash scripts/run.sh -m rsi.bandwidth --trace /path/to/cann-profile \
-  --reference /path/to/link-ceilings.json
+bash scripts/run.sh -m rsi.bandwidth --trace /path/to/cann-profile
 ```
 
-参考文件采用 `{"HCCS": 40, "H2D": 50}` 格式，数值是示例。按拓扑、传输类型和数据规模选择同口径参考值。HCCL 算法带宽和 CANN 活跃链路带宽各有统计口径，H2D 缺少字节数的事件只统计耗时。
+#### 对比同口径的带宽
+
+CANN transport 活跃带宽用 `Transit Size ÷ Transit Time` 计算，H2D 用有字节数的设备拷贝任务时长计算。分别采集参考与被测的 CANN trace，再为各自的行填写 scope。没有匹配 scope 的行保留实测 GB/s。HCCL 算法带宽、NUMA 探针的 NPU event 带宽和物理链路忙碌率各有独立口径。
+
+```bash
+bash scripts/run.sh -m rsi.bandwidth --trace /path/to/reference-profile \
+  --scope reference-scope.json > reference-rates.json
+bash scripts/run.sh -m rsi.bandwidth --trace /path/to/workload-profile \
+  --scope workload-scope.json --reference reference-rates.json > bandwidth-comparison.json
+```
+
+使用无 scope 的报告确认 profiler 文件相对路径与实际通道名。下例的设备、消息和次数需替换为采集值。通信匹配有序设备列表、rank、collective 类型、组、数据类型、消息大小、次数和并发，还校验 trace 实测的 transport 字节分布。H2D 匹配源 NUMA、目的设备、pinned 与 async 状态、大小分布和并发。对来源或并发未知的 profiler 行可只保留原始速率。
+
+```json
+{
+  "communication": {
+    "analysis.db": {
+      "HCCS": {
+        "hardware": "ascend-host-a",
+        "devices": ["node-a/8", "node-a/9"],
+        "rank": 0,
+        "concurrency": 1,
+        "operations": [{"name": "allreduce", "dtype": "fp32", "group": [0, 1], "bytes": 134217728, "count": 8}]
+      }
+    }
+  },
+  "h2d": {
+    "ascend_pytorch_profiler_0.db": {
+      "hardware": "ascend-host-a",
+      "source_numa": 2,
+      "destination": "node-a/8",
+      "pinned": true,
+      "async": true,
+      "sizes_bytes": [[33554432, 8]],
+      "concurrency": 1
+    }
+  }
+}
+```
+
+#### 按拓扑搜索 rank 和 CPU/NUMA 放置
+
+`rsi.hardware.HardwareBackend` 统一设备清单、HBM 采样、H2D 探针、互联排序和 rollout 设备次序约束。Linux CPU/NUMA、搜索和 AB/BA 验证共用同一套流程。当前实现为 `ascend`。适配器根据 `npu-smi` 表头选择 910B/910C 常见的 `Chip Logic ID` 或 950 的 `NPU ID`，将 HBM 容量、采样显存和互联统一归到逻辑设备。芯片标识、产品编号、固件和链路标签保留驱动原值。H2D 探针需要 CANN 内存注册接口，缺少接口时拓扑文件仍可生成并记录探针失败原因。设备标识的单测覆盖三种输出格式，实机证据见实验表。[vLLM Ascend 的设备寻址说明](https://docs.vllm.ai/projects/ascend/en/v0.23.0/developer_guide/Design_Documents/cpu_binding.html)
+
+```bash
+bash scripts/run.sh -m rsi.topology --backend ascend --devices 8,9,10,11,12,13,14,15 \
+  --output /data/verl-rsi/hardware/topology.json --measure-h2d --h2d-mib 32
+
+bash scripts/run.sh -m rsi.perf train \
+  --placement-search /data/verl-rsi/hardware/topology.json \
+  --base-config /path/to/selected-training-config.json \
+  --data /data/verl-rsi/datasets --output /data/verl-rsi/placement-example \
+  --devices 8,9,10,11,12,13,14,15 --steps 5 --response 64 --repeats 2 --seed 44 \
+  --placement-variants rank cpu preferred combined --placement-cores 12 \
+  --val-samples 32 --work-tolerance 0.03 --accuracy-tolerance 0.032 \
+  --memory-objective hbm --hbm-cap-gib 60
+```
+
+- `topology.json` 记录逻辑 NPU、物理卡与芯片、PCI BDF、卡间链路、可用 CPU 核和内存节点。PCI NUMA 未知时，`--measure-h2d` 使用逐 NPU、逐源 NUMA 的注册内存异步拷贝测定，先核验页归属。
+- 搜索固定 TP、PP、EP、rollout TP、重计算和卸载设置。不同候选分别改变 rank 顺序、CPU 掩码、优先内存节点或组合。可显式加入 `bind` 和 `interleave`。`--placement-cores 0` 按节点分配可用物理核，给出多个数值时分别测量。CANN 要求每个 rollout 副本内的设备编号升序，候选生成时会满足这个条件。
+- Ray 训练 worker 在模型与优化器初始化前应用掩码与策略，并记录实际 rank、设备、CPU 掩码、内存策略和首次触页的节点。缺少任何 actor rank 的证据会拒绝该次测量。CPU/内存策略覆盖训练 worker，rollout 服务进程保持原有 CPU 策略。
+- 每个候选用同一设备组、同一 seed 做串行 AB/BA。工作量、留出准确率、HBM 与最小增益门槛通过后才能入选。`placement-search.json` 列出候选与跳过原因，候选目录下的 `placement.json` 与 `paired-comparison.json` 记录计划和测量。可从 `selection.json` 取参数重跑，或在原命令后加 `--resume-run`。
+
+#### 已有 Ray 集群上的跨机 rank 候选
+
+在每台机器采集 `topology.json` 后，创建节点清单。每条记录包含 `node_id`（Ray 随集群启动分配的 ID）、`topology`（相对清单的路径）和 `devices`（该节点启动 Ray 时的 NPU 顺序）。集群的 NPU 节点需要与清单一致，设备数量相同，并使用共享路径上的项目、数据、模型和输出目录。
+
+```bash
+bash scripts/run.sh -m rsi.placement --cluster /shared/nodes.json \
+  --base-config /shared/training-config.json --output /shared/cluster-plans --width 3
+
+bash scripts/run.sh -m rsi.launch --ray-address auto \
+  --placement /shared/cluster-plans/cluster-placement-1.json \
+  --data /shared/datasets --model /shared/model --output /shared/cluster-trial \
+  --tp 2 --pp 2 --ep 4 --rollout-tp 4 --steps 4 trainer.save_freq=-1
+```
+
+计划器返回若干连续 host rank 块的候选。可用 `--fabric` 传入同一跨机测试的 `{"benchmark":"hccl-same-size","links":[{"left":"Ray 节点 ID","right":"Ray 节点 ID","gb_s":20}]}` 数据辅助排序。启动后按计划排列 Ray placement group，并核验每个 rank 的实际节点与 NPU。候选排序属于拓扑估计，跨机逐个运行后的吞吐才可用于选型。
+
+#### 配对复核入选的训练配置
+
+用 `--paired` 在同一组 NPU 上把指定候选与基线分开复核。每对两次运行使用同一 seed，下一对换 seed 并反转运行次序。吞吐用稳态各步的总 token 数除以总步时与卡数，排除首个预热步和最后的评估步。每对分别执行 token 工作量、留出准确率和 HBM 门槛，且都须达到 `--min-gain` 才会采纳。
+
+```bash
+bash scripts/run.sh -m rsi.perf train --paired \
+  --data /data/verl-rsi/datasets --output /data/verl-rsi/perf-paired-example \
+  --devices 8,9,10,11,12,13,14,15 \
+  --candidate-config /data/verl-rsi/perf-smoke.7uNkmx/train-v2/selected-config.json \
+  --steps 5 --response 64 --repeats 2 --seed 44 --val-samples 32 \
+  --work-tolerance 0.03 --accuracy-tolerance 0.032 --memory-objective hbm --hbm-cap-gib 60
+```
+
+`paired-comparison.json` 记录每对的运行顺序、稳态原始步号、token、耗时、吞吐和通过情况。`selection.json` 保存最终裁决。中断后可用原参数加 `--resume-run` 复用已完成的运行。
 
 ### 4. 推理与多步 agent 回放
 
@@ -168,6 +260,8 @@ bash scripts/run.sh -m unittest discover -s tests
 
 表内产物路径均相对于远端 `/data/verl-rsi/`。除注明的 CPU 裁决与模拟外，训练和推理数据来自 Ascend。训练吞吐统一标为 tokens/s/NPU，推理吞吐是服务总输出 tokens/s。结果只适用于该行的工作负载、样本和设备。小样本的 `0/8` 只用于烟测门槛。
 
+训练稳态配对中，交错流水线候选在两个 seed、两种运行次序下分别提升 **12.72%** 和 **17.59%**，配对增幅中位数为 **15.16%**。每对两臂的稳态 token 数完全相同，采样 HBM 峰值约增加 **0.25 GiB**。四次运行的 32 题留出得分均为 **0/32**，因此该对照支持吞吐结论，模型训练后的质量还需单独评估。
+
 | 类别 / 实验 | 条件与比较对象 | 结果 | 判定 / 远端证据 |
 |---|---|---|---|
 | 训练启动与显存诊断 | 早期 8 卡基线 01–05 | 01 在 Hydra 配置覆盖时失败。02 在 HCCL 归约时设备 OOM。03 和 05 在首次 Adam 状态分配时设备 OOM。04 报设备 ID 错误。 | 修正配置和 Ray 的本地设备编号，随后换用 CPU/BF16 Adam。`baseline-01.log` 至 `baseline-05.log` |
@@ -184,9 +278,15 @@ bash scripts/run.sh -m unittest discover -s tests
 | 原生 VPP 同 seed 串行确认 | 同 8 卡、同 seed，先运行候选，再运行基线，2 步 | **4.20297 → 4.74415 tokens/s/NPU（+12.88%）**，均 **0/8**。 | 采纳 TP2/PP2/VPP2、group 4、steady overlap。`schedule-native-vpp-seed42/{selection.json,confirmation/measurements.json}` |
 | 训练自动寻优筛选 | 8 卡，CPU Adam，TP4/PP1/EP8 对 TP2/PP2/EP4/VPP2 group 4 steady。seed 42、响应 64、2 步取第 2 步 | **4.1646 → 4.7482 tokens/s/NPU（+14.01%）**。HBM **35.29 → 35.54 GiB**，actor 保留 **31.64 → 31.88 GiB**。均 **0/8**。 | 通过筛选。`perf-smoke.7uNkmx/train-v2/archive.json` |
 | 训练自动寻优留出 | 上行相同配置，`holdout.parquet`，seed 43，抽 8 题 | **3.6267 → 3.9981 tokens/s/NPU（+10.24%）**，均 **0/8**。 | 采纳交错流水线候选。`perf-smoke.7uNkmx/train-v2/selection.json` |
+| 训练稳态配对 A→B | 8 个相同 Ascend NPU，seed 44，先运行基线再运行候选。TP4/PP1/EP8 对 TP2/PP2/EP4/VPP2、group 4、steady overlap。相同 CPU Adam、rollout TP4、响应上限 64，5 步取第 2–4 步 | 两臂均 **6,822 token**。**222.19 → 197.13 s**，**3.838 → 4.326 tokens/s/NPU（+12.72%）**。HBM **35.30 → 35.54 GiB**，留出均 **0/32**。 | 配对门槛通过。`train-paired.Enuqt5/results/paired-comparison.json` |
+| 训练稳态配对 B→A | 上行相同配置和设备，seed 45，反序先运行候选再运行基线 | 两臂均 **7,020 token**。基线到候选 **226.49 → 192.61 s**，**3.874 → 4.556 tokens/s/NPU（+17.59%）**。HBM **35.29 → 35.54 GiB**，留出均 **0/32**。 | 两对均通过 3% 最小增益及质量、工作量和显存门槛，采纳候选。`train-paired.Enuqt5/results/{paired-comparison.json,selection.json}` |
 | CPU Adam 部分卸载 | 8 卡 TP4/PP1/EP8，CPU 卸载 100% 对 50%，seed 42，2 步取第 2 步 | **4.242 → 4.320 tokens/s/NPU（+1.84%）**，HBM **35.29 → 57.62 GiB**，actor 更新 **24.97 → 21.72 s**，均 **0/8**。 | 端到端增益低于 3%，保留 100%。`perf-agent.gaTOqI/train-half-adam/{archive.json,selection.json}` |
 | 通信与拷贝探针 | NPU 8、9，128 MiB | pinned H2D **49.74–50.38 GB/s**，HCCL all-reduce 算法带宽 **93.63–93.94 GB/s**。 | 独立合成探针。`perf-smoke.7uNkmx/links.log` |
 | 训练通信和 H2D 画像 | CANN Level2，8 ranks | H2D 活跃带宽 **44.55–58.08 GB/s**，HCCS 活跃带宽 **36.58–38.28 GB/s**，collective 事件内累计等待 **93.5%–97.0%**。 | 活跃带宽和探针算法带宽口径不同。`perf-smoke.7uNkmx/workload-bandwidth.json` |
+| 拓扑与 NUMA pinned H2D | 8 个逻辑 NPU × 8 个 CPU NUMA，32 MiB，CANN stream event | **64/64** 组合取得结果，**16.18–23.99 GB/s**。拓扑显示同卡 `SIO` 和跨卡 `HCCS_SW`。 | 每组先核验页归属，再测异步拷贝。`topology-final.IotcRu/topology.json` |
+| 硬件后端回归 | Ascend 容器，真实拓扑与 HBM，单 NPU 的 8 个 NUMA 源，另合成双节点计划 | **35 项单测通过**。实机采集 **8 NPU、8 NUMA、64 GiB HBM/NPU**，最新 H2D 后端 **8/8** 组合成功。双节点 Hydra 配置生成通过。 | `topology-backend.z3fnOe/{tests-final.log,topology-v2.json,hbm.log,probe-final.json,compose-checks.log}` |
+| 硬件放置稳态配对 A→B | 8 个逻辑 NPU，seed 44，TP2/PP2/EP4/VPP2、CPU Adam、rollout TP4、响应上限 64，4 步取第 2–3 步。默认放置对 rollout 副本 rank 调整与每 rank 12 个物理核、NUMA `preferred` | 两臂均 **4,650 token**。**126.11 → 116.51 s**，**4.609 → 4.989 tokens/s/NPU（+8.24%）**。HBM **35.54 → 35.54 GiB**，留出均 **0/8**。 | 该对通过门槛，8 个训练 rank 均报告所请求的 CPU 和内存策略。`topology-final.IotcRu/results/combined-12/paired-comparison.json` |
+| 硬件放置稳态配对 B→A | 上行相同配置和设备，seed 45，先运行组合候选，再运行默认放置 | 两臂均 **4,544 token**。基线到候选 **129.33 → 114.28 s**，**4.392 → 4.970 tokens/s/NPU（+13.17%）**。HBM 均约 **35.54 GiB**，留出均 **0/8**。 | 两对中位增幅 **10.71%**，均通过 3% 最小增益、工作量、留出与显存门槛。入选 `combined-12`。`topology-final.IotcRu/results/{combined-12/paired-comparison.json,selection.json}` |
 | PPO 早期前后向微基准 | 3 个 NPU 形状，比对 `single_clamp` 与参考实现 | 最慢形状仍有 **1.1306×** 加速。 | 前后向校验通过。`kernel-selection.json` |
 | PPO 进化与留出形状 | 实际 NPU 上两组种子，独立 loss/梯度校验 | 两次均选中 `select-mul`，留出形状最差 **1.06574× / 1.04951×**。 | 微基准通过。`evolution-stage.wEKSTX/kernel-npu.json`、`evolution-stage.wEKSTX/kernel-npu-repeat.json` |
 | PPO CPU 对照 | 内核同类搜索在 CPU 上运行 | 选中 `split-mul`，复测加速 **1.0×**。 | CPU 对照运行完成。`evolution-stage.wEKSTX/kernel-cpu.json` |
@@ -198,5 +298,13 @@ bash scripts/run.sh -m unittest discover -s tests
 | DGM 候选树与预算 | 低权限 CPU 容器，240 秒、1 秒预算 | 240 秒接受正确补丁、拒绝错误补丁、跳过错误父代的后继。1 秒运行在首个正确补丁后停止。 | CPU 独立裁决及预算验证完成。`dgm-smoke/archive.json`、`dgm-budget-final-{1,240}/archive.json` |
 | DGM 隔离 NPU 探针 | 低权限容器、Ascend ACL 探针 | 设备枚举报 **EL0020**，`/dev/devmm_svm` 打开被拒。 | 候选隔离 NPU 训练受设备访问阻塞。`sandbox-npu-acl.log` |
 | 运行时与回归验证 | Ascend 容器中的最终部署版本 | **27 项单测通过**。Hydra 组合确认优化器卸载比例 `0.5`，vLLM 参数检查确认 EP、投机解码和 chunked prefill 参数可用。 | `perf-agent.gaTOqI/{deployed-tests-final.log,compose-half.log,vllm-fields.log}` |
+| Qwen3.5 固定算法与工作量筛选 | 16 NPU，geo3k，prompt 1024 / response 2048，train/mini-batch 32、micro 1、rollout n=5；代码不变。actor 参数常驻 + rollout 显存预算 0.4 + block 重计算 12 层 | **133.00 → 139.74 tokens/s/NPU，+5.07%**。稳态 token 数偏差 **-0.029%**；HBM **53.23 → 56.51 GiB**。 | `qwen35.Za3b8x/continuation-screen.json`；完整候选表见[实验报告](reports/qwen35-fixed-performance.md)。 |
+| Qwen3.5 反向顺序复测 | 相同配置先运行候选，再运行新基线；每组 4 步，比较第 2–3 步 | 新基线 **134.76**，候选 **140.16 tokens/s/NPU，+4.01%**；两次增益中位数 **4.54%**。HBM **53.01 → 56.92 GiB**。全部训练成功退出，3,119 个源码/配置文件指纹一致。 | [复测与配置示例](reports/qwen35-fixed-performance.md)；短窗口性能结果，尚未验证长期收敛。 |
 
 仍需实测 EP、n-gram 投机解码和不同 prefill 预算在代表性流量下的收益。完整训练质量评估可使用 1,319 题留出集。
+
+## RSI 自动闭环与搜索能力对照
+
+新增 `rsi.qwen35_search`：瓶颈采集 → 候选评分 → 完整配置/代码指纹审计 → 真机实验 → 反馈更新。`rsi.search_policy` 保存并继承收益、OOM 边界和配置组合经验；`rsi.search_report` 对比随机、固定规则、冷启动 RSI 和继承经验 RSI 的最佳吞吐、首次有效配置次数、OOM 比例及实际算力。
+
+当前严格适配器冻结 Qwen3.5/geo3k 的算法、序列、所有 batch 和训练/推理代码。历史回放与真机结果分开，继承已知最优配置只算同任务复用；跨模型/硬件迁移效果尚未验证。完整协议、执行命令、限制和证据见 [RSI 搜索闭环与对照](reports/search-policy-loop.md)。

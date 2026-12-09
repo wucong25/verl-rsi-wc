@@ -1,0 +1,85 @@
+{
+  "selected": "combined",
+  "accepted": true,
+  "gain_median": 0.04537992041758854,
+  "pairs": [
+    {
+      "pair": "screen",
+      "baseline": {
+        "tokens": 657557,
+        "seconds": 309.00550687965006,
+        "throughput": 132.99864107601934,
+        "step_numbers": [
+          2,
+          3
+        ]
+      },
+      "candidate": {
+        "tokens": 657367,
+        "seconds": 294.0077628097497,
+        "throughput": 139.74269627222765,
+        "step_numbers": [
+          2,
+          3
+        ]
+      },
+      "gain": 0.05070770003096148,
+      "token_delta": -0.00028894833451698076,
+      "baseline_hbm_gib": 53.2265625,
+      "candidate_hbm_gib": 56.5146484375,
+      "baseline_reward": 0.19968751817941666,
+      "candidate_reward": 0.22500000149011612,
+      "accepted": true
+    },
+    {
+      "pair": "reverse-repeat",
+      "baseline": {
+        "tokens": 654668,
+        "seconds": 303.61761981016025,
+        "throughput": 134.7640826167585,
+        "step_numbers": [
+          2,
+          3
+        ]
+      },
+      "candidate": {
+        "tokens": 657687,
+        "seconds": 293.2715964997187,
+        "throughput": 140.16167262907584,
+        "step_numbers": [
+          2,
+          3
+        ]
+      },
+      "gain": 0.0400521408042156,
+      "token_delta": 0.004611497736257242,
+      "baseline_hbm_gib": 53.0068359375,
+      "candidate_hbm_gib": 56.9169921875,
+      "baseline_reward": 0.23343750089406967,
+      "candidate_reward": 0.21656250953674316,
+      "accepted": true
+    }
+  ],
+  "overrides": {
+    "actor_rollout_ref.actor.megatron.param_offload": false,
+    "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+    "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+    "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12
+  },
+  "failures": {
+    "resident-actor": {
+      "reason": "OOM",
+      "hbm_peak_gib": 63.9755859375
+    },
+    "block-one": {
+      "reason": "OOM",
+      "hbm_peak_gib": 63.857421875
+    },
+    "offload-50": {
+      "reason": "OOM",
+      "hbm_peak_gib": 63.9814453125
+    }
+  },
+  "code_unchanged": true,
+  "limits": "Two short-window comparisons, no long-run convergence validation and no global optimality claim."
+}

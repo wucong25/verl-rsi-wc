@@ -1,41 +1,27 @@
-"""Sample total HBM consumption on the trial's physical Ascend devices."""
+"""Sample total HBM consumption on the trial's devices."""
 
 from contextlib import contextmanager
-import re
 import subprocess
 from threading import Event, Thread
 
-
-HBM_LINE = re.compile(r"^\|\s*\d+\s+(\d+)\s*\|\s*[\da-fA-F]+:[\da-fA-F:.]+\s*\|.*?(\d+)\s*/\s*(\d+)\s*\|$")
-
-
-def parse_hbm(output):
-    readings = {}
-    for line in output.splitlines():
-        match = HBM_LINE.match(line.rstrip())
-        if match:
-            device, used_mib, capacity_mib = map(int, match.groups())
-            if capacity_mib and used_mib <= capacity_mib:
-                readings[str(device)] = used_mib / 1024
-    return readings
+from .hardware import backend
 
 
 @contextmanager
-def sample_hbm(devices, interval):
+def sample_hbm(devices, interval, hardware="ascend"):
     state = {"peak_gib_per_device": {}, "samples": 0}
     if not interval:
         yield state
         return
     stopped = Event()
     wanted = devices.split(",")
+    sampler = backend(hardware)
 
     def poll():
         try:
-            reply = subprocess.run(["npu-smi", "info"], capture_output=True, text=True, errors="replace",
-                                   timeout=5, check=True)
-            readings = parse_hbm(reply.stdout)
+            readings = sampler.read_hbm()
             if any(device not in readings for device in wanted):
-                raise ValueError("npu-smi did not report HBM for all selected devices")
+                raise ValueError("Hardware backend did not report HBM for all selected devices")
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             state["error"] = str(error)
             return

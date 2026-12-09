@@ -1,0 +1,54 @@
+{
+  "baseline": {
+    "steady": {
+      "tokens": 654668,
+      "seconds": 303.61761981016025,
+      "throughput": 134.7640826167585,
+      "step_numbers": [
+        2,
+        3
+      ]
+    },
+    "hbm_peak_gib": 53.0068359375,
+    "hbm_samples": 427,
+    "mean_step_metrics": {
+      "critic/score/mean": 0.23343750089406967,
+      "response_length/mean": 1841.1812133789062,
+      "response_length/clip_ratio": 0.731249988079071,
+      "timing_s/gen": 67.67686090501957,
+      "timing_s/update_actor": 36.39927230007015,
+      "timing_s/old_log_prob": 14.736531045055017,
+      "timing_s/ref": 13.088713699951768,
+      "actor/perf/max_memory_reserved_gb": 32.7548828125
+    }
+  },
+  "comparison": {
+    "combined-repeat": {
+      "steady": {
+        "tokens": 657687,
+        "seconds": 293.2715964997187,
+        "throughput": 140.16167262907584,
+        "step_numbers": [
+          2,
+          3
+        ]
+      },
+      "hbm_peak_gib": 56.9169921875,
+      "hbm_samples": 421,
+      "mean_step_metrics": {
+        "critic/score/mean": 0.21656250953674316,
+        "response_length/mean": 1850.6156005859375,
+        "response_length/clip_ratio": 0.7562500238418579,
+        "timing_s/gen": 66.87785443500616,
+        "timing_s/update_actor": 33.84276340994984,
+        "timing_s/old_log_prob": 13.933852374786511,
+        "timing_s/ref": 13.273834104882553,
+        "actor/perf/max_memory_reserved_gb": 40.494140625
+      },
+      "gain": 0.0400521408042156,
+      "token_delta": 0.004611497736257242,
+      "clears_screen": true
+    }
+  },
+  "hbm_capacity_gib": 64.0
+}

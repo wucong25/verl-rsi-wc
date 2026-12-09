@@ -1,0 +1,23 @@
+{
+  "code": {
+    "/verl/verl": {
+      "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+      "files": 402
+    },
+    "/verl/examples/grpo_trainer": {
+      "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+      "files": 48
+    },
+    "/vllm/vllm": {
+      "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+      "files": 2481
+    },
+    "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+      "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+      "files": 188
+    }
+  },
+  "script_sha256": "cbddbfbbce37e6ff6f4cd87854b1f08c9b599f0e81804a116f403457a3574163",
+  "verl_head": "d831e7e4ea88360649aee4d8aa29da8ec5b5cfa8",
+  "constraints": "No sequence, algorithm, batch, optimizer semantics or code mutations; MTP disabled. Runtime overrides only. Four-step screening with no checkpoint/eval, identical between arms."
+}

@@ -12,7 +12,7 @@ import subprocess
 import sys
 import urllib.error
 
-from . import bandwidth, memory, perf_infer, schedule
+from . import bandwidth, memory, perf_infer, placement, schedule
 from .launch import MODEL
 from .population import write_json
 from .ppo_kernel import GENOMES
@@ -30,6 +30,8 @@ def training_args(config):
         arguments += ["--optimizer-offload-fraction", str(config["optimizer_offload_fraction"])]
     if config["kernel"]:
         arguments += ["--policy-kernel", config["kernel"]]
+    if config.get("placement"):
+        arguments += ["--placement", config["placement"]]
     return arguments
 
 
@@ -144,6 +146,7 @@ def validate_config(mode, config, cards):
             or not 0 < config["optimizer_offload_fraction"] <= 1
             or (config["optimizer"] != "cpu" and config["optimizer_offload_fraction"] != 1)
             or config["recompute"] not in ("none", "selective", "uniform", "block")
+            or (config.get("placement") is not None and not isinstance(config["placement"], str))
             or config["kernel"] not in (None, *GENOMES)):
         raise ValueError("training configuration has incompatible topology or backend settings")
 
@@ -255,7 +258,7 @@ def profile_focus(profile):
 def evaluate(args, config, directory, request_rows, repetitions, workload_seed, profile=False,
              confirmation=False, first_rep=0):
     results = []
-    stable_failure = directory.name not in ("baseline", "confirm-baseline")
+    stable_failure = directory.name not in ("baseline", "confirm-baseline", "paired-baseline", "paired-candidate")
     for rep in range(first_rep, first_rep + repetitions):
         trial_dir = directory / f"rep-{rep}"
         if args.resume_run and (trial_dir / "result.json").is_file():
@@ -300,8 +303,13 @@ def evaluate(args, config, directory, request_rows, repetitions, workload_seed, 
                 with memory.sample_hbm(args.devices, args.hbm_interval) as hbm:
                     row = schedule.measure(context, "train", 0, args.devices, training_args(config))
                 row["hbm"] = hbm
+                if config.get("placement") and "error" not in row:
+                    reports = list((trial_dir / "train").glob("rep-*/placement-observed.json"))
+                    if len(reports) != 1:
+                        raise ValueError(f"{trial_dir}: missing or ambiguous placement evidence")
+                    row["placement"] = json.loads(reports[0].read_text(encoding="utf-8"))
                 if profile and "error" not in row:
-                    row["profile"] = bandwidth.summarize(trial_dir / "profile", args.ceilings)
+                    row["profile"] = bandwidth.summarize(trial_dir / "profile")
             else:
                 row = perf_infer.measure(args, config, trial_dir, request_rows)
         except (OSError, RuntimeError, ValueError, urllib.error.URLError) as error:
@@ -346,18 +354,75 @@ def confirmed_choice(args, reference, challenger, baseline_summary, candidate_su
     return reference
 
 
+def steady_training_metrics(row, cards):
+    # Keep warmup and the final evaluation step out of steady throughput.
+    steps = sorted(row["steps"].items(), key=lambda item: int(item[0]))
+    steady = [step for _, step in steps[1:-1]]
+    tokens = sum(step["tokens"] for step in steady)
+    seconds = sum(step["step_seconds"] for step in steady)
+    return {"tokens": tokens, "seconds": seconds, "throughput": tokens / seconds / cards,
+            "step_numbers": [int(number) for number, _ in steps[1:-1]]}
+
+
+def paired_training(args, reference, candidate, cards, reject_candidate_errors=False):
+    configs = {"baseline": reference, "candidate": candidate}
+    pairs = []
+    report = args.output / "paired-comparison.json"
+    for rep in range(args.repeats):
+        order = ["baseline", "candidate"] if rep % 2 == 0 else ["candidate", "baseline"]
+        pair = {"seed": args.seed + rep, "order": order, "runs": {}}
+        pairs.append(pair)
+        for side in order:
+            row, = evaluate(args, configs[side], args.output / ("paired-" + side),
+                            None, 1, pair["seed"], confirmation=True, first_rep=rep)
+            pair["runs"][side] = {"raw": row}
+            if "error" not in row:
+                pair["runs"][side]["steady"] = steady_training_metrics(row, cards)
+            write_json(report, {"complete": False, "pairs": pairs})
+            if "error" in row:
+                if reject_candidate_errors and side == "candidate":
+                    write_json(report, {"complete": False, "pairs": pairs, "candidate_accepted": False,
+                                        "reason": row["error"]})
+                    return
+                raise SystemExit(f"Paired measurement failed for {side} in pair {rep + 1}; inspect {report}")
+        base, tuned = (pair["runs"][side] for side in ("baseline", "candidate"))
+        base_metrics, base_reason = assess(args, [base["raw"]], [base["raw"]])
+        tuned_metrics, tuned_reason = assess(args, [tuned["raw"]], [base["raw"]])
+        pair["baseline_metrics"], pair["candidate_metrics"] = base_metrics, tuned_metrics
+        pair["gain"] = tuned["steady"]["throughput"] / base["steady"]["throughput"] - 1
+        work_delta = tuned["steady"]["tokens"] / base["steady"]["tokens"] - 1
+        pair["steady_token_delta"] = work_delta
+        pair["reason"] = base_reason or tuned_reason
+        if abs(work_delta) > args.work_tolerance:
+            pair["reason"] = pair["reason"] or "steady token work differs from baseline"
+        write_json(report, {"complete": False, "pairs": pairs})
+    gains = [pair["gain"] for pair in pairs]
+    accepted = all(not pair["reason"] and pair["gain"] >= args.min_gain for pair in pairs)
+    baseline_feasible = all(pair["baseline_metrics"] is not None for pair in pairs)
+    selected = candidate if accepted else reference if baseline_feasible else None
+    write_json(report, {"complete": True, "pairs": pairs, "min_gain": args.min_gain,
+                        "median_gain": statistics.median(gains), "gain_range": [min(gains), max(gains)],
+                        "candidate_accepted": accepted, "baseline_feasible": baseline_feasible})
+    if selected:
+        write_json(args.output / "selected-config.json", selected)
+    write_json(args.output / "selection.json", {"selected": selected, "proposed": candidate,
+                                                "paired_report": report.name,
+                                                "launch_args": training_args(selected) if selected else None})
+
+
 def run(args):
     cards = len(args.devices.split(","))
     parallel = max(tp for tp in (1, 2, 4) if cards % tp == 0)
     rng = random.Random(args.seed)
     workload = perf_infer.load_requests(args.workload) if args.mode == "infer" else None
     heldout = perf_infer.load_requests(args.confirm_workload) if getattr(args, "confirm_workload", None) else workload
-    profile = bandwidth.summarize(args.trace, args.ceilings) if getattr(args, "trace", None) else None
+    profile = (bandwidth.summarize(args.trace, args.link_reference_data, args.trace_scope_data)
+               if getattr(args, "trace", None) else None)
     if args.mode == "train":
         reference = {"tp": parallel, "pp": 1, "ep": math.gcd(cards, 8), "micro": 1,
                      "recompute": "uniform", "recompute_layers": 1, "param_offload": True,
                      "optimizer": "cpu", "optimizer_offload_fraction": 1.0, "kernel": None, "rollout_tp": parallel,
-                     "vpp": None, "pipeline_group": None, "pipeline_overlap": None}
+                     "vpp": None, "pipeline_group": None, "pipeline_overlap": None, "placement": None}
     else:
         reference = {"tp": parallel, "dp": cards // parallel, "ep": False, "spec": 0, "max_seqs": 16,
                      "admission": "fifo", "aging_ms": 150, "queue": "scan", "dispatch": "poll",
@@ -376,7 +441,18 @@ def run(args):
     metadata["sources"] = {name: digest(Path(__file__).with_name(name))
                            for name in ("perf.py", "perf_infer.py", "bandwidth.py", "launch.py",
                                         "schedule.py", "population.py", "kernel.py", "ppo_kernel.py", "policy.py",
-                                        "memory.py")}
+                                        "memory.py", "affinity.py", "topology.py", "placement.py",
+                                        "hardware.py", "hardware_ascend.py")}
+    topology_file = getattr(args, "placement_search", None)
+    if topology_file:
+        metadata["topology_sha256"] = digest(topology_file)
+        if reference.get("placement"):
+            raise ValueError("Placement search requires an unbound base configuration")
+    if args.mode == "train":
+        metadata["placement_plan_sha256"] = {
+            config["placement"]: digest(Path(config["placement"]))
+            for config in (reference, seed_candidate) if config and config.get("placement")
+        }
     if workload:
         metadata["workload_sha256"] = digest(args.workload)
     if getattr(args, "confirm_workload", None):
@@ -396,6 +472,12 @@ def run(args):
             return
     else:
         write_json(ledger, experiment)
+    if topology_file:
+        placement.search(args, reference, json.loads(topology_file.read_text(encoding="utf-8")), cards)
+        return
+    if getattr(args, "paired", False):
+        paired_training(args, reference, seed_candidate, cards)
+        return
     baseline = evaluate(args, reference, args.output / "baseline", workload, args.repeats, args.seed)
     if any("error" in row for row in baseline):
         raise SystemExit("Baseline measurement failed; see baseline trial results")
@@ -526,6 +608,14 @@ def main():
         cli.add_argument("--work-tolerance", type=float, default=.1)
         if mode == "train":
             cli.add_argument("--data", required=True, type=Path)
+            cli.add_argument("--paired", action="store_true",
+                             help="Compare the supplied candidate and baseline on alternating pairs")
+            cli.add_argument("--placement-search", type=Path, metavar="TOPOLOGY_JSON",
+                             help="Search rank order and NUMA placement with fixed training parameters")
+            cli.add_argument("--placement-variants", nargs="+", choices=placement.VARIANTS,
+                             default=["rank", "cpu", "preferred", "combined"])
+            cli.add_argument("--placement-cores", nargs="+", type=int, default=[0],
+                             help="Physical cores per rank; 0 shares all available cores between local ranks")
             cli.add_argument("--steps", type=int, default=3)
             cli.add_argument("--response", type=int, default=128)
             cli.add_argument("--val-samples", type=int, default=0)
@@ -546,7 +636,8 @@ def main():
             cli.add_argument("--profile-candidates", type=int, default=0,
                              help="Maximum extra profiles of feasible Pareto parents to steer later mutations")
             cli.add_argument("--profile-ranks", nargs="+", type=int, help="Limit Level2 capture to these actor ranks")
-            cli.add_argument("--link-ceilings", type=Path)
+            cli.add_argument("--link-reference", "--link-ceilings", type=Path, help="Scoped reference trace observations")
+            cli.add_argument("--trace-scope", type=Path, help="Scope manifest for an imported --trace")
         else:
             cli.add_argument("--workload", required=True, type=Path)
             cli.add_argument("--confirm-workload", type=Path)
@@ -562,15 +653,21 @@ def main():
             cli.add_argument("--tail-regression", type=float, default=.10)
             cli.add_argument("--ngram", action="store_true")
     args = parser.parse_args()
-    args.ceilings = json.loads(args.link_ceilings.read_text(encoding="utf-8")) if getattr(args, "link_ceilings", None) else {}
+    if getattr(args, "link_reference", None) and not args.trace_scope:
+        parser.error("--link-reference requires --trace-scope")
+    if getattr(args, "trace_scope", None) and not args.trace:
+        parser.error("--trace-scope requires --trace")
+    args.link_reference_data = (json.loads(args.link_reference.read_text(encoding="utf-8"))
+                                if getattr(args, "link_reference", None) else None)
+    args.trace_scope_data = (json.loads(args.trace_scope.read_text(encoding="utf-8"))
+                             if getattr(args, "trace_scope", None) else None)
     devices = args.devices.split(",")
     if len(set(devices)) != len(devices) or any(not item.isdecimal() or str(int(item)) != item for item in devices):
         parser.error("devices must be distinct nonnegative IDs")
     if (min(args.width, args.repeats, args.confirms, args.timeout) < 1 or args.generations < 0
             or not 0 <= args.seed < 2**64 - 1
-            or any(not 0 <= v < 1 for v in (args.work_tolerance, args.throughput_tradeoff, args.min_gain))
-            or any(not bandwidth.positive(v) for v in args.ceilings.values())):
-        parser.error("invalid budget, fitness threshold or link ceilings")
+            or any(not 0 <= v < 1 for v in (args.work_tolerance, args.throughput_tradeoff, args.min_gain))):
+        parser.error("invalid budget or fitness threshold")
     if args.mode == "train" and (args.steps < 2 or args.response < 1 or args.val_samples < 0 or args.kernel_search < 0
                                  or args.profile_candidates < 0
                                  or Path(args.confirm_validation).name != args.confirm_validation
@@ -581,6 +678,19 @@ def main():
                                                             or max(args.profile_ranks) >= len(devices)))
                                  or not 0 <= args.accuracy_tolerance <= 1):
         parser.error("invalid training workload or guardrails")
+    if getattr(args, "paired", False) and (
+        not args.candidate_config or args.repeats < 2 or args.steps < 4 or args.seed + args.repeats > 2**64
+        or args.profile_baseline or args.profile_final or args.profile_candidates or args.kernel_search
+        or args.kernel_report or args.trace
+    ):
+        parser.error("--paired requires a candidate, at least two pairs and four steps with profiling disabled")
+    if getattr(args, "placement_search", None) and (
+        args.paired or args.candidate_config or args.repeats < 2 or args.steps < 4
+        or args.seed + args.repeats > 2**64 or min(args.placement_cores) < 0
+        or args.profile_baseline or args.profile_final or args.profile_candidates
+        or args.kernel_search or args.kernel_report or args.trace
+    ):
+        parser.error("--placement-search requires at least two pairs and four steps, a fixed base config and no profiling")
     if args.mode == "infer" and (min(args.context, args.request_timeout, args.concurrency) < 1
                                  or not 0 <= args.min_output_match <= 1
                                  or not 0 <= args.min_slo_fraction <= 1

@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -14,6 +15,8 @@ ESTIMATORS = ("grpo", "grpo_vectorized", "rloo", "rloo_vectorized")
 
 
 def command(args):
+    nodes = getattr(args, "nodes", 1)
+    local_devices = len(args.devices) // nodes
     settings = {
         "model_engine": "megatron",
         "hydra.run.dir": str(args.output.resolve() / "hydra"),
@@ -50,8 +53,8 @@ def command(args):
         "actor_rollout_ref.rollout.enforce_eager": True,
         "actor_rollout_ref.rollout.val_kwargs.do_sample": False,
         "trainer.device": "npu",
-        "trainer.nnodes": 1,
-        "trainer.n_gpus_per_node": len(args.devices) - args.rollout_devices,
+        "trainer.nnodes": nodes,
+        "trainer.n_gpus_per_node": local_devices - args.rollout_devices,
         "trainer.logger": "[console,file]",
         "trainer.project_name": "verl-rsi",
         "trainer.experiment_name": args.output.name,
@@ -79,6 +82,10 @@ def command(args):
         })
     else:
         settings["trainer.v1.trainer_mode"] = args.mode
+    if nodes > 1:
+        settings.pop("++ray_kwargs.ray_init.include_dashboard")
+    for key, value in getattr(args, "placement_runtime_env", {}).items():
+        settings[f"++ray_kwargs.ray_init.runtime_env.env_vars.{key}"] = json.dumps(value)
     for role in ("actor", "ref"):
         prefix = f"actor_rollout_ref.{role}.megatron."
         settings.update({
@@ -143,7 +150,9 @@ def parser():
     cli.add_argument("--output", type=Path, required=True)
     cli.add_argument("--model", default=MODEL, type=Path)
     cli.add_argument("--validation", default="validation.parquet")
-    cli.add_argument("--devices", default="0,1,2,3,4,5,6,7")
+    cli.add_argument("--devices", help="Single-host NPU cohort (default: 0,1,2,3,4,5,6,7)")
+    cli.add_argument("--placement", type=Path, help="Verified Ray rank and NUMA placement plan")
+    cli.add_argument("--ray-address", help="Existing Ray cluster address for a multi-host placement plan")
     cli.add_argument("--steps", type=int, default=2)
     cli.add_argument("--batch", type=int, default=8)
     cli.add_argument("--response", type=int, default=256)
@@ -185,7 +194,21 @@ def parser():
 
 
 def execute(args):
-    args.devices = [int(device) for device in args.devices.split(",")]
+    plan = json.loads(args.placement.read_text(encoding="utf-8")) if args.placement else None
+    if plan and plan.get("backend", "ascend") != "ascend":
+        raise ValueError("This MindSpeed launcher requires an Ascend placement backend")
+    args.nodes = 1
+    if plan and "nodes" in plan:
+        from .affinity import validate_cluster
+
+        if args.devices or not args.ray_address or args.ray_address == "local":
+            raise ValueError("Multi-host placement requires --ray-address and takes devices from the plan")
+        args.nodes, slots = validate_cluster(plan)
+        args.devices = list(range(args.nodes * slots))
+    else:
+        if args.ray_address:
+            raise ValueError("--ray-address requires a multi-host placement plan")
+        args.devices = [int(device) for device in (args.devices or "0,1,2,3,4,5,6,7").split(",")]
     size = len(args.devices)
     train_size = size - args.rollout_devices
     if args.ep is None:
@@ -215,24 +238,65 @@ def execute(args):
         raise ValueError("a pipeline group must contain at least PP microbatches")
     args.output.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
-    env["ASCEND_RT_VISIBLE_DEVICES"] = ",".join(map(str, args.devices))
+    visibility = list(map(str, args.devices))
+    if args.placement:
+        from .affinity import PLAN_ENV, REPORT_ENV, validate_plan
+
+        if args.rollout_devices:
+            raise ValueError("Placement currently requires a colocated actor and rollout")
+        if args.nodes == 1:
+            validate_plan(plan, args.devices)
+            visibility = plan["visibility_order"]
+            local_orders = [visibility]
+        else:
+            local_orders = [node["visibility_order"] for node in plan["nodes"]]
+        from .hardware import backend
+
+        hardware = backend(plan.get("backend", "ascend"))
+        if any(len(order) % args.rollout_tp or hardware.rollout_order(order, args.rollout_tp) != tuple(order)
+               for order in local_orders):
+            raise ValueError("Placement requires node-local vLLM replicas with ascending device IDs in each replica")
+        if any(token.split("=")[0].lstrip("+~") in {
+            "actor_rollout_ref.rollout.tensor_model_parallel_size", "actor_rollout_ref.rollout.data_parallel_size",
+            "actor_rollout_ref.rollout.pipeline_model_parallel_size", "trainer.nnodes", "trainer.n_gpus_per_node",
+            "trainer.v1.trainer_mode",
+        } for token in args.overrides):
+            raise ValueError("Placement requires rollout parallelism and trainer resources from launcher arguments")
+        report_dir = args.output.resolve() / "worker-placement"
+        if not args.compose:
+            report_dir.mkdir(exist_ok=False)
+        env[PLAN_ENV] = str(args.placement.resolve())
+        env[REPORT_ENV] = str(report_dir)
+        project = Path(__file__).resolve().parents[1]
+        python_path = [str(project / "compat"), str(project), *env.get("PYTHONPATH", "").split(os.pathsep)]
+        env["PYTHONPATH"] = os.pathsep.join(dict.fromkeys(filter(None, python_path)))
+        args.placement_runtime_env = {key: env[key] for key in (PLAN_ENV, REPORT_ENV, "PYTHONPATH")}
+    if args.nodes == 1:
+        env["ASCEND_RT_VISIBLE_DEVICES"] = ",".join(visibility)
     # Ray assigns each training actor a physical NPU, which becomes its local NPU 0.
     # verl applies its own visibility override to multi-NPU vLLM server actors.
     env.pop("RAY_EXPERIMENTAL_NOSET_ASCEND_RT_VISIBLE_DEVICES", None)
-    env["RAY_ADDRESS"] = "local"
+    env["RAY_ADDRESS"] = args.ray_address or "local"
     ray_root = Path(os.environ.get("VERL_RSI_RAY_ROOT", "/data/verl-rsi/ray"))
     run_id = hashlib.sha256(os.fsencode(args.output.resolve())).hexdigest()[:10]
     ray_dir = (ray_root / run_id).resolve()
-    if not args.compose:
+    if not args.compose and args.nodes == 1:
         ray_dir.mkdir(parents=True, exist_ok=True)
         link = args.output / "ray"
         if not link.exists() and not link.is_symlink():
             link.symlink_to(ray_dir, target_is_directory=True)
-    env["RAY_TMPDIR"] = str(ray_dir)
+    if args.nodes == 1:
+        env["RAY_TMPDIR"] = str(ray_dir)
     cmd = command(args)
     if args.compose:
         cmd += ["--cfg", "job"]
-    return subprocess.run(cmd, env=env, check=False).returncode
+    result = subprocess.run(cmd, env=env, check=False).returncode
+    if args.placement and not args.compose and not result:
+        from .affinity import verify_reports
+        from .population import write_json
+
+        write_json(args.output / "placement-observed.json", verify_reports(report_dir, plan))
+    return result
 
 
 if __name__ == "__main__":
