@@ -20,10 +20,11 @@
 
 ### 1. 环境、数据和训练
 
-已验证容器为 `wucong_1201`，对应 verl `d831e7e4`、Megatron `571370c`、MindSpeed `257b8545`。`scripts/run.sh` 加载 CANN Toolkit 和 ATB，补齐镜像中 NVRX 的版本元数据。以下训练、推理和测试命令在容器内执行。
+已验证容器为 `wucong_1201`，对应 verl `d831e7e4`、Megatron `571370c`、MindSpeed `257b8545`。`scripts/run.sh` 加载 CANN Toolkit 和 ATB，补齐镜像中 NVRX 的版本元数据。登录宿主机后，将 `VERL_RSI_DIR` 设为容器内可访问的项目路径。以下训练、推理和测试命令在容器内执行。
 
 ```bash
-docker exec -it -w /home/w00848261/rsi/verl-rsi wucong_1201 bash
+VERL_RSI_DIR=/path/to/verl-rsi
+docker exec -it -w "$VERL_RSI_DIR" wucong_1201 bash
 
 export VERL_RSI_RAY_ROOT=/dev/shm/rsi-ray
 bash scripts/run.sh -m rsi.data \
@@ -138,7 +139,7 @@ python3 -m rsi.pipeline_search "$trace" --discover
 补丁裁决和 DGM 候选树在远端宿主机运行。候选在只读、无网络、无 NPU 的低权限容器中执行，再由宿主做独立数值裁决。复用已通过的 `pipeline.py` 可建立下一代。
 
 ```bash
-cd /home/w00848261/rsi/verl-rsi
+cd /path/to/verl-rsi
 python3 -m rsi.sandbox --patch /path/to/first.patch \
   --image quay.io/ascend/verl:latest-vllm-a3-ubuntu \
   --output /data/verl-rsi/candidate-example
