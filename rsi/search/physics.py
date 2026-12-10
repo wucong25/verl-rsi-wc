@@ -1,0 +1,136 @@
+"""Physics-guided RSI: prospective residual validation, OOM feedback and cost.
+
+No historical winner is special-cased. Feedback may only come from the same
+context fingerprint. Learned residuals are enabled by out-of-sample, pre-run
+forecasts, not by their training fit. Failed trials have no invented speed.
+"""
+
+import copy
+import math
+import random
+import re
+import statistics
+
+from rsi.analyze.inputs import apply_candidate, task_id
+from rsi.analyze.physics import VERSION, predict
+from rsi.core.metrics import eligible
+from rsi.core.identity import key
+
+
+from rsi.knowledge.feedback import FeedbackModel, similarity, classify_oom
+
+
+def direction(before, after):
+    deltas = {phase: before["phases"][phase]-after["phases"][phase] for phase in before["phases"]}
+    phase = max(deltas, key=deltas.get)
+    hints = {"gen": "Inspect decode batch occupancy, KV capacity, TP collectives and long-tail completion",
+             "update_actor": "Inspect recomputation, microbatch GEMM shapes, EP imbalance and exposed collectives",
+             "old_log_prob": "Inspect forward batching, logits materialization and parameter transfers",
+             "ref": "Inspect reference residency, forward batching and overlap",
+             "weight_sync": "Inspect reshard buffer, transfer granularity and exposed weight synchronization",
+             "other": "Instrument unaccounted scheduling/CPU/reward time before code changes"}
+    return {"predicted_phase_savings_s": deltas, "largest_saving_phase": phase,
+            "expected_step_saving_s": before["step_seconds"]-after["step_seconds"],
+            "expected_memory_change_gib": after["peak_gib"]-before["peak_gib"],
+            "next_code_profiling_target": hints[phase]}
+
+
+class PhysicsPolicy:
+    def __init__(self, context, candidates, base, seed=0, records=()):
+        self.context = copy.deepcopy(context)
+        self.base, self.candidates = copy.deepcopy(base), copy.deepcopy(candidates)
+        if len({key(apply_candidate(context["script"], c)) for c in candidates}) != len(candidates):
+            raise ValueError("Duplicate candidates")
+        self.seed, self.observed = seed, copy.deepcopy(list(records))
+        self.identity = task_id(context)
+        FeedbackModel(context, self.observed)  # Reject incompatible history early.
+
+    def observe(self, config, result, forecast=None):
+        if any(key(apply_candidate(self.context["script"], row["config"])) == key(apply_candidate(self.context["script"], config)) for row in self.observed):
+            raise ValueError("Duplicate observation; use a new campaign for repeated trials")
+        # Validate before appending, and snapshot mutable caller objects.
+        predict(self.context, config)
+        self.observed.append(copy.deepcopy({"task_id": self.identity, "config": config,
+                                           "result": result, "forecast": forecast}))
+
+    def propose(self, baseline):
+        records = [{"task_id": self.identity, "config": self.base, "result": baseline}] + self.observed
+        model = FeedbackModel(self.context, records)
+        reference = model.prediction(self.base)
+        capacity = self.context["hardware"]["capacity_gib"]
+        valid = [row for row in self.observed if eligible(row["result"], baseline, capacity)]
+        incumbent = max(valid, key=lambda row: row["result"]["throughput"]) if valid else None
+        current = model.prediction(incumbent["config"]) if incumbent else reference
+        best = incumbent["result"]["throughput"] if incumbent else baseline["throughput"]
+        seen = {key(apply_candidate(self.context["script"], row["config"])) for row in self.observed}
+        seen.add(key(apply_candidate(self.context["script"], self.base)))
+        ranking = []
+        for config in self.candidates:
+            if key(apply_candidate(self.context["script"], config)) in seen:
+                continue
+            try:
+                estimate = model.prediction(config)
+            except ValueError as error:
+                ranking.append({"config": config, "blocked": True, "reasons": [str(error)], "selected": False})
+                continue
+            reasons = []
+            if estimate["raw"]["derived"]["rollout_concurrency_per_replica"] < 1:
+                reasons.append("Engine budget cannot accommodate one modeled average sequence")
+            # Never infer a stage boundary from aggregate peak or an unknown OOM.
+            failed = [row for row in self.observed if row["result"].get("status") == "oom"]
+            weight = sum(similarity(estimate["raw"], predict(self.context, row["config"]))**4 for row in failed)
+            risk = weight/(1+weight)
+            for row in failed:
+                stage = row["result"].get("oom_stage", "unknown")
+                if row["result"].get("oom_kind") != "device" or stage not in estimate["stage_memory"]:
+                    continue
+                # Stage attribution informs risk, not a hard multi-parameter
+                # monotonicity claim across altered layouts or allocators.
+                old = predict(self.context, row["config"])
+                if estimate["raw"]["memory"][stage]["peak_gib"] >= old["memory"][stage]["peak_gib"]:
+                    risk = max(risk, .65*similarity(estimate["raw"], old))
+            margin = self.context["runtime"]["safety_margin_gib"]
+            memory_safe = estimate["upper_peak_gib"] <= capacity-margin
+            pressure = max(0., estimate["upper_peak_gib"]-(capacity-margin))
+            risk = max(risk, min(.99, pressure/max(estimate["memory_error_gib"]*2, 1)))
+            # Compare at fixed modeled work, anchored to baseline measured rate.
+            gain = reference["step_seconds"]/estimate["step_seconds"]-1
+            predicted_rate = baseline["throughput"]*(1+gain)
+            improvement = predicted_rate/best-1
+            uncertainty = estimate["sigma_log_seconds"]
+            optimistic = max(0., improvement+.5*uncertainty)
+            per_trial_steps = self.context["runtime"]["trial_steps"]
+            startup = []
+            for row in records:
+                result = row["result"]
+                if result.get("status") == "ok" and result.get("step_seconds") and result.get("elapsed_seconds"):
+                    startup.append(max(0., result["elapsed_seconds"]-per_trial_steps*result["step_seconds"]))
+            cost = (statistics.median(startup) if startup else self.context["runtime"]["startup_seconds"]) + per_trial_steps*estimate["step_seconds"]
+            ranking.append({"config": config, "prediction": estimate, "predicted_gain": gain,
+                            "predicted_seconds": cost, "score": optimistic*(1-risk)/cost,
+                            "risk_heuristic": risk, "memory_safe_estimate": memory_safe,
+                            "blocked": bool(reasons), "reasons": reasons,
+                            "direction": direction(current, estimate), "selected": False})
+        viable = [row for row in ranking if not row["blocked"] and row["memory_safe_estimate"]]
+        route = "physics_cost_rank"
+        # No automatic capacity-violating probes. Missing feasibility evidence
+        # is reported, not converted into permission to burn training budget.
+        selected = None
+        if viable:
+            rng = random.Random(self.seed + len(self.observed)*1009)
+            if not model.validation()["ranking_trusted"] or rng.random() < .2:
+                # Designed coverage: prefer physically distinct successful-region points.
+                selected = min(viable, key=lambda row: max(similarity(row["prediction"]["raw"], old)
+                                                          for _, old, _ in model.rows))
+                route = "physical_coverage_exploration" if model.validation()["ranking_trusted"] else "prediction_failed_coverage"
+            else:
+                selected = max(viable, key=lambda row: row["score"])
+            selected["selected"] = True
+        else:
+            route = "needs_memory_measurement_or_smaller_candidates"
+        return (selected["config"] if selected else None), {
+            "version": VERSION, "task_id": self.identity, "observations_before": len(self.observed),
+            "route": route, "validation": model.validation(), "incumbent_config": incumbent["config"] if incumbent else self.base,
+            "ranking": ranking, "limits": ["Risk and uncertainty are heuristic, not calibrated probabilities",
+                                            "Analytical feasibility does not guarantee no OOM",
+                                            "Code optimization targets are profiling advice, not unvalidated code rewrites"]}

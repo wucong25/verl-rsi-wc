@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "verl-rsi-wc"
+version = "0.2.0"
+description = "Model-aware recursive performance optimization for verl"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+config = ["PyYAML>=6"]
+
+[project.scripts]
+rsi = "rsi.cli.main:main"
+
+[tool.setuptools.packages.find]
+include = ["rsi*"]

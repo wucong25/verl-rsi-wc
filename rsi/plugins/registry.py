@@ -1,0 +1,32 @@
+"""Lazy command registry. Listing capabilities does not import torch or verl."""
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Command:
+    module: str
+    description: str
+    orchestration: str
+
+
+COMMANDS = {
+    "physics": Command("rsi.cli.physics", "Model-aware profile/plan/replay/campaign", "controller-v1"),
+    "population": Command("rsi.plugins.workflows.population", "Parallel PBT exploit/explore", "dedicated"),
+    "schedule": Command("rsi.plugins.workflows.schedule", "Measured schedule evolution", "dedicated"),
+    "perf": Command("rsi.plugins.workflows.perf", "Training and serving performance tuning", "dedicated"),
+    "kernel": Command("rsi.plugins.workflows.kernel", "Kernel equivalence and benchmark", "dedicated"),
+    "dgm": Command("rsi.plugins.workflows.dgm", "Restricted CPU pipeline patch qualification", "dedicated"),
+    "pipeline": Command("rsi.search.pipeline", "Pipeline schedule simulation", "offline"),
+    "topology": Command("rsi.plugins.hardware.topology", "Hardware topology inventory", "probe"),
+    "placement": Command("rsi.plugins.hardware.placement", "NUMA/rank placement", "probe"),
+    "bandwidth": Command("rsi.plugins.hardware.bandwidth", "Scoped bandwidth measurement", "probe"),
+    "probe": Command("rsi.plugins.hardware.probe", "GEMM and host transfer probes", "probe"),
+    "high-order": Command("rsi.plugins.workflows.high_order_benchmark", "Frozen historical comparison protocol", "dedicated"),
+}
+
+
+def command(name):
+    try:
+        return COMMANDS[name]
+    except KeyError:
+        raise ValueError(f"Unknown command plugin: {name}") from None

@@ -81,7 +81,7 @@ class PopulationTest(unittest.TestCase):
             population.run(args)
         self.assertEqual(len(calls), 4)
         second_generation = [call for call in calls if call[1] == 4]
-        self.assertTrue(all("/trial-00/" in donor for _, _, donor, _ in second_generation))
+        self.assertTrue(all("trial-00" in Path(donor).parts for _, _, donor, _ in second_generation))
         params = {devices: value for devices, _, _, value in second_generation}
         self.assertNotEqual(params["0,1"]["lr"], params["2,3"]["lr"])
 

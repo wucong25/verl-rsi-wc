@@ -1,0 +1,161 @@
+"""Compose-independent analyze -> search -> evaluate -> adopt loop.
+
+Only ports are injected here. The controller owns budget and verdicts; target
+adapters own execution and return observations. Same-account seals are not an
+adversarial trust boundary. No automatic release or source rewriting.
+"""
+from dataclasses import asdict
+import copy
+import math
+import time
+
+from rsi.core.identity import fingerprint
+from rsi.config.run import validate
+from rsi.analyze.brief import render as brief
+from rsi.agent.proposal import harvest
+from rsi.record.store import RunStore
+from rsi.record.view import render
+from rsi.record.integrity import source_digest
+from rsi.sandbox.locks import exclusive
+
+
+VERSION = "layered-controller-v1"
+
+
+def charge(result):
+    elapsed = result.get("elapsed_seconds")
+    if type(elapsed) not in (int, float) or not math.isfinite(elapsed) or elapsed < 0:
+        raise ValueError("Missing valid execution cost; reconcile before resuming")
+    return elapsed
+
+
+def run(spec, target, strategy_factory, evaluator, goal, history=()):
+    validate(spec)
+    store = RunStore(spec.output)
+    with exclusive(spec.output / "controller.lock"):
+        try:
+            return _locked(spec, target, strategy_factory, evaluator, goal, list(history), store)
+        except Exception as error:
+            # Keep raw observations untouched, including incomplete executions.
+            store.put("controller-error.json", {"type": type(error).__name__, "error": str(error),
+                                                 "status": "UNVERIFIED", "released": False})
+            ledger = (store.load("ledger.json") if (spec.output / "ledger.json").exists()
+                      else {"schema": 1, "task_id": spec.identity, "turns": [], "seconds": 0})
+            ledger.update(stop="UNVERIFIED", integrity=False, released=False, error=str(error))
+            store.put("ledger.json", ledger)
+            store.put("complete.json", {"complete": False, "stop": "UNVERIFIED", "released": False,
+                                        "note": "An interrupted execution may have additional unaccounted cost"})
+            (spec.output / "report.md").write_text(
+                "# RSI run report\n\nUNVERIFIED: " + str(error)
+                + "\n\nInspect raw records and reconcile interrupted execution before resume.\n",
+                encoding="utf-8")
+            raise
+
+
+def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
+    target.prepare(spec.context)
+    seal = {"target": target.snapshot(), "rsi": source_digest()}
+    protocol = {"version": VERSION, "context": spec.context, "task_id": spec.identity,
+                "seed": spec.seed, "budget": asdict(spec.budget), "min_gain": spec.min_gain,
+                "seal": seal, "base": target.base, "space": target.space, "history": history}
+    store.freeze("protocol.json", protocol)
+
+    def intact():
+        return target.snapshot() == seal["target"] and source_digest() == seal["rsi"]
+
+    def measure(directory, config, timeout):
+        intent = f"intents/{directory.name}.json"
+        if directory.exists() or (spec.output / intent).exists():
+            raise RuntimeError("Interrupted execution requires process/cost reconciliation; refusing duplicate run")
+        if not intact():
+            raise RuntimeError("Frozen source or target changed")
+        # A durable intent exists BEFORE starting any execution. A crash can
+        # never silently cause a duplicate expensive baseline or trial.
+        store.freeze(intent,
+                     {"config": config, "timeout": timeout, "seal": seal})
+        start = time.monotonic()
+        result = target.execute(directory, copy.deepcopy(config), timeout)
+        # Adapters can account additional cleanup. Never undercharge observed
+        # wall time, including failed launches and validation.
+        result = dict(result)
+        result["elapsed_seconds"] = max(charge(result), time.monotonic() - start)
+        if not intact():
+            store.put("integrity-failure.json", {"directory": directory.name, "status": "UNVERIFIED"})
+            raise RuntimeError("Frozen source or target changed during execution")
+        return result
+
+    if (spec.output / "reference.json").exists():
+        baseline = store.load("reference.json")
+        store.freeze("baseline-receipt.json", {"sha256": fingerprint(baseline)})
+    else:
+        baseline = measure(spec.output / "baseline", target.base, min(spec.budget.timeout, spec.budget.total_seconds))
+        store.freeze("reference.json", baseline)
+        store.freeze("baseline-receipt.json", {"sha256": fingerprint(baseline)})
+    if not evaluator.evaluate(baseline, baseline).passed:
+        raise RuntimeError("Baseline failed required measurement checks")
+    strategy = strategy_factory(history)
+    spent = charge(baseline)
+    parent, parent_config = baseline, target.base
+    ledger = {"schema": 1, "task_id": spec.identity, "turns": [], "seconds": spent,
+              "stop": "attempt_budget", "released": False}
+    minimum = getattr(target, "minimum_seconds", 120)
+    for iteration in range(1, spec.budget.trials + 1):
+        if not intact():
+            raise RuntimeError("Frozen source or target changed")
+        directory = spec.output / f"trial-{iteration:03d}"
+        existing = (directory / "observation.json").exists()
+        # Replay completed turns before honoring a new stop or remaining budget.
+        if not existing:
+            if (spec.output / "stop.request.json").exists():
+                ledger["stop"] = "user_stop"
+                break
+            if spec.budget.total_seconds - spent < minimum:
+                ledger["stop"] = "time_budget"
+                break
+        config, audit = strategy.propose(baseline)
+        if config is None:
+            ledger["stop"] = audit["route"]
+            store.put("stop.json", audit)
+            break
+        config, forecast, proposal_digest = harvest(config, audit)
+        proposal_name = f"proposal-{iteration:03d}.json"
+        store.freeze(proposal_name, audit)
+        (spec.output / "TASK.md").write_text(brief(spec.identity, parent, audit,
+                                                    max(0, spec.budget.total_seconds-spent)), encoding="utf-8")
+        if existing:
+            row = store.load(f"{directory.name}/observation.json")
+            if (row["config"] != config or row["task_id"] != spec.identity
+                    or row["proposal_sha"] != proposal_digest or row["forecast"] != forecast):
+                raise ValueError("Resume forecast or observation identity mismatch")
+        else:
+            result = measure(directory, config, min(spec.budget.timeout, spec.budget.total_seconds-spent))
+            row = {"task_id": spec.identity, "config": config, "result": result,
+                   "forecast": forecast, "proposal_sha": proposal_digest}
+            store.freeze(f"{directory.name}/observation.json", row)
+        spent += charge(row["result"])
+        evaluation = evaluator.evaluate(row["result"], baseline)
+        decision = goal.decide(evaluation, row["result"], parent)
+        if decision.release:
+            raise ValueError("This controller has no holdout release capability")
+        store.turn(iteration, row, asdict(evaluation), asdict(decision))
+        if decision.adopt:
+            parent, parent_config = row["result"], config
+        strategy.observe(config, row["result"], forecast)
+        ledger["turns"].append({"turn": iteration, "status": row["result"]["status"],
+                                 "throughput": row["result"].get("throughput"), "decision": asdict(decision)})
+        ledger["seconds"] = spent
+        store.put("history.json", {"task_id": spec.identity, "records": strategy.observed})
+        store.put("ledger.json", ledger)
+        store.put("progress.json", {"attempts": iteration, "seconds_including_failures": spent,
+                                    "adopted_throughput": parent["throughput"]})
+    integrity = intact()
+    ledger["integrity"] = integrity
+    ledger["incumbent_config"] = parent_config
+    ledger["incumbent_throughput"] = parent["throughput"]
+    store.put("ledger.json", ledger)
+    store.put("complete.json", {"complete": len(ledger["turns"]) == spec.budget.trials and integrity,
+                                "stop": ledger["stop"], "attempts": len(ledger["turns"]),
+                                "seconds": spent, "integrity": integrity, "released": False,
+                                "note": "Single adaptive campaign, not a random-search comparison"})
+    (spec.output / "report.md").write_text(render(ledger), encoding="utf-8")
+    return ledger

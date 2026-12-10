@@ -13,7 +13,7 @@ import time
 import uuid
 from pathlib import Path
 
-from .population import write_json
+from rsi.record.io import write as write_json
 
 
 def evaluate(snapshot, image, batch, expected, timeout):

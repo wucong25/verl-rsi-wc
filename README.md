@@ -4,6 +4,14 @@
 
 ## 当前支持的功能
 
+架构已按 OmniRSI 的职责边界重构，详见 **[架构图、模块分工与迁移说明](docs/architecture.md)**。物理建模 RSI 使用 `analyze → search → evaluate → adopt` 统一控制循环，区分预测、实测和临时采纳；新增 `python -m rsi` 入口、逐轮记录、预算与恢复校验。PBT、kernel、schedule、推理等保留专用 workflow；旧 `python -m rsi.<模块>` 命令继续可用。新版源码不能直接续跑使用旧源码指纹的 campaign。
+
+```bash
+python -m rsi --help
+python -m rsi toy --output /tmp/rsi-architecture-demo  # CPU 合成流程验证，不是性能实验
+python -m rsi report --run /tmp/rsi-architecture-demo
+```
+
 新增 **[物理模型驱动 RSI](reports/physics-model.md)**：从真实模型 tensor header 与最终脚本配置建模各阶段计算、通信、传输和显存，用历史反馈校正残差、评估 OOM 风险并选择下一候选。支持预测失效回退、运行前封存预测、配置审计和预算内闭环。新版尚无训练收益证明。
 
 | 功能 | 入口 | 当前范围 |

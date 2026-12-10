@@ -1,0 +1,193 @@
+"""Profile, inspect, replay or run physics-guided RSI with sealed proposals.
+
+Plan/replay never launch training. Campaign uses the existing frozen Qwen
+adapter and requires an explicit attempt and wall-clock budget.
+"""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import statistics
+
+import rsi.plugins.targets.verl.qwen35 as adapter
+from rsi.analyze.inputs import ALIASES, apply_candidate, load_document, model_profile, script_profile, tensor_inventory, task_id
+from rsi.analyze.physics import VERSION, predict
+from rsi.search.physics import FeedbackModel, PhysicsPolicy, classify_oom
+from rsi.record.io import write
+
+# Freeze optimizer semantics and training workload. Allow only modeled execution
+# knobs, with actual Hydra composition checked before starting accelerator work.
+LAUNCH_FIELDS = {name for name, alias in ALIASES.items() if alias not in ("mini_batch", "epochs", "cp", "rollout_ep")}
+
+
+def validate_composed(context, config, resolved):
+    expected = apply_candidate(context["script"], config)
+    actual = script_profile(resolved)
+    if actual != expected:
+        fields = sorted(k for k in actual.keys() | expected.keys() if actual.get(k) != expected.get(k))
+        raise ValueError(f"Composed configuration differs from modeled configuration: {fields}")
+
+
+def enrich(result, directory=None, measured_steps=2, cards=16):
+    result = dict(result)
+    if result.get("status") == "ok" and result.get("tokens", 0) > 0 and result.get("throughput", 0) > 0:
+        result["tokens_per_step"] = result["tokens"] / measured_steps
+        result["step_seconds"] = result["tokens_per_step"] / result["throughput"] / cards
+    if result.get("status") == "oom" and directory and (directory / "run.log").exists():
+        original = {k: result[k] for k in ("oom_kind", "oom_stage", "oom_evidence") if k in result}
+        result.update(classify_oom((directory / "run.log").read_text(encoding="utf-8", errors="replace")))
+        result["previous_classifier"] = original
+    return result
+
+
+from rsi.knowledge.history import read_history
+
+
+def verify_stage_context(stage, context):
+    resolved = load_document(stage / "baseline/resolved.yaml")
+    if context["script"] != script_profile(resolved):
+        raise ValueError("Context script differs from frozen stage resolved config")
+    model_path = Path(resolved["actor_rollout_ref"]["model"]["path"])
+    tensors, _ = tensor_inventory(model_path)
+    if model_profile(load_document(model_path/"config.json"), tensors) != context["model"]:
+        raise ValueError("Model tensor structure differs from modeling context")
+
+
+def plan(context, baseline, history=(), space=None, seed=0):
+    engine = PhysicsPolicy(context, space or adapter.candidates(), adapter.BASE, seed, history)
+    chosen, audit = engine.propose(baseline)
+    return {"next_config": chosen, **audit}
+
+
+def replay(context, evidence, output, arm):
+    """Fixed-order prequential replay. Never substitutes unknown candidate results.
+
+    This assesses predictions on the historical arm's queried configurations;
+    it does NOT measure the performance of a new policy's alternate choices.
+    """
+    baseline = enrich(load_document(evidence / "reference.json"))
+    engine = PhysicsPolicy(context, adapter.candidates(), adapter.BASE, 0)
+    table = []
+    for path in sorted((evidence / arm).glob("trial-*/observation.json")):
+        observed = load_document(path)
+        model = FeedbackModel(context, [{"task_id": task_id(context), "config": adapter.BASE, "result": baseline}] + engine.observed)
+        forecast = model.prediction(observed["config"])
+        # Obtain result only AFTER freezing the prediction for this trial.
+        result = enrich(observed["result"], path.parent)
+        table.append({"trial": path.parent.name, "config": observed["config"], "status": result["status"],
+                      "predicted_step_seconds": forecast["step_seconds"], "actual_step_seconds": result.get("step_seconds"),
+                      "predicted_peak_gib": forecast["peak_gib"], "actual_peak_gib": result.get("hbm_gib"),
+                      "predicted_phases": forecast["phases"], "actual_phases": result.get("phases"),
+                      "stage": result.get("oom_stage"), "local_enabled": forecast["validation"]["local_enabled"]})
+        engine.observe(observed["config"], result, forecast)
+    completed = [row for row in table if row["status"] == "ok"]
+    errors = {"success_count": len(completed)}
+    if completed:
+        errors.update(step_mape=statistics.mean(abs(row["predicted_step_seconds"]/row["actual_step_seconds"]-1) for row in completed),
+                      peak_mae_gib=statistics.mean(abs(row["predicted_peak_gib"]-row["actual_peak_gib"]) for row in completed),
+                      constant_baseline_step_mape=statistics.mean(abs(baseline["step_seconds"]/row["actual_step_seconds"]-1) for row in completed))
+    report = {"version": VERSION, "task_id": task_id(context), "arm": arm, "table": table, "errors": errors,
+              "kind": "historical fixed-order prequential diagnostic, NOT a new search-policy experiment",
+              "limits": ["Model implementation designed after historical experiment; replay is not prospective evidence",
+                         "Hardware compute/HBM rates and residency constants include explicit unmeasured priors",
+                         "OOM peak is a censored observation; excluded from successful peak calibration"]}
+    write(output / "replay.json", report)
+    write(output / "history.json", {"task_id": task_id(context), "records": engine.observed})
+    write(output / "next-proposal.json", plan(context, baseline, engine.observed))
+    lines = ["# 物理模型历史回放", "", report["kind"], "", f"历史组：{arm}；成功样本：{len(completed)}。",
+             "", "| 候选 | 状态 | 预测 step 秒 | 实测 step 秒 | 预测峰值 GiB | 实测峰值 GiB | OOM 阶段 |",
+             "|---|---|---:|---:|---:|---:|---|"]
+    for row in table:
+        actual = f"{row['actual_step_seconds']:.2f}" if row["actual_step_seconds"] else "—"
+        peak = f"{row['actual_peak_gib']:.2f}" if row["actual_peak_gib"] else "—"
+        lines.append(f"| {row['trial']} | {row['status']} | {row['predicted_step_seconds']:.2f} | {actual} | {row['predicted_peak_gib']:.2f} | {peak} | {row['stage'] or '—'} |")
+    lines += ["", "误差（只统计成功候选）：", "", "```json", json.dumps(errors, indent=2), "```", "",
+              "OOM 峰值是受容量限制的观测，不是真实需求。阶段分类是新解析器的诊断结果，原始历史记录未修改。",
+              "", "此表不能证明新策略优于随机搜索；新推荐未运行，不能复用其他候选的结果替代。"]
+    (output / "replay.md").write_text("\n".join(lines)+"\n", encoding="utf-8")
+    return report
+
+
+def campaign(args):
+    # CLI is the composition root; the controller imports no concrete target.
+    from rsi.core.contracts import Budget, RunSpec
+    from rsi.controller.loop import run
+    from rsi.evaluate.checks import performance_checks
+    from rsi.adopt.performance import PerformanceGoal
+    from rsi.plugins.targets.verl.physics import FrozenVerlTarget
+
+    stage, output = args.stage.resolve(), args.output.resolve()
+    if not output.is_relative_to(stage):
+        raise ValueError("Output must be inside the frozen training stage")
+    if args.timeout < 120:
+        raise ValueError("Training timeout must be at least 120 seconds")
+    context = load_document(args.context)
+    predict(context, adapter.BASE)
+    space = load_document(args.space) if getattr(args, "space", None) else adapter.candidates()
+    target = FrozenVerlTarget(stage, context, space, adapter, verify_stage_context,
+                              validate_composed, enrich, LAUNCH_FIELDS)
+    gain = getattr(args, "min_gain", .03)
+    spec = RunSpec(output, context, task_id(context), args.seed,
+                   Budget(args.trials, args.timeout, args.total_seconds), gain)
+    return run(spec, target,
+               lambda history: PhysicsPolicy(context, space, adapter.BASE, args.seed, history),
+               performance_checks(context["hardware"]["capacity_gib"]), PerformanceGoal(gain),
+               read_history(args.history, task_id(context)))
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    commands = cli.add_subparsers(dest="command", required=True)
+    profile = commands.add_parser("profile")
+    profile.add_argument("--model", type=Path, required=True)
+    profile.add_argument("--resolved", type=Path, required=True)
+    profile.add_argument("--template", type=Path, required=True, help="Hardware/runtime context with explicit provenance")
+    profile.add_argument("--output", type=Path, required=True)
+    for name in ("plan", "replay", "campaign"):
+        sub = commands.add_parser(name)
+        sub.add_argument("--context", type=Path, required=True)
+        sub.add_argument("--output", type=Path, required=True)
+        if name == "replay":
+            sub.add_argument("--evidence", type=Path, required=True)
+            sub.add_argument("--arm", choices=("random", "high_order"), required=True)
+        else:
+            sub.add_argument("--history", type=Path)
+            sub.add_argument("--seed", type=int, default=20261210)
+        if name == "plan":
+            sub.add_argument("--baseline", type=Path, required=True)
+            sub.add_argument("--space", type=Path, help="Explicit JSON list of candidate overrides; no training")
+        if name == "campaign":
+            sub.add_argument("--stage", type=Path, required=True)
+            sub.add_argument("--min-gain", type=float, default=.03)
+            sub.add_argument("--trials", type=int, required=True)
+            sub.add_argument("--total-seconds", type=int, required=True)
+            sub.add_argument("--timeout", type=int, default=1500)
+            sub.add_argument("--space", type=Path, help="Explicit JSON execution-only overrides, composed/audited before launch")
+    args = cli.parse_args()
+    if args.command == "profile":
+        context = load_document(args.template)
+        config = load_document(args.model / "config.json")
+        tensors, sources = tensor_inventory(args.model)
+        context.update(model=model_profile(config, tensors), script=script_profile(load_document(args.resolved)))
+        context["provenance"] = {"model_config_sha": hashlib.sha256((args.model/"config.json").read_bytes()).hexdigest(),
+                                 "tensor_header_sha256": sources,
+                                 "resolved_sha": hashlib.sha256(args.resolved.read_bytes()).hexdigest(),
+                                 "template_sha": hashlib.sha256(args.template.read_bytes()).hexdigest()}
+        predict(context, {})
+        write(args.output, context)
+    elif args.command == "campaign":
+        campaign(args)
+    else:
+        context = load_document(args.context)
+        if args.command == "plan":
+            baseline = enrich(load_document(args.baseline))
+            result = plan(context, baseline, read_history(args.history, task_id(context)),
+                          load_document(args.space) if args.space else None, args.seed)
+            write(args.output, result)
+        else:
+            replay(context, args.evidence, args.output, args.arm)
+
+
+if __name__ == "__main__":
+    main()
