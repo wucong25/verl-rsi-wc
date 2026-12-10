@@ -10,6 +10,7 @@ class Command:
 
 
 COMMANDS = {
+    "recover": Command("rsi.cli.recover", "Prepare and run separately budgeted stage-memory measurements", "measurement-only"),
     "evolve": Command("rsi.cli.evolve", "Replay measured feedback and export an evolved model history", "offline"),
     "physics": Command("rsi.cli.physics", "Model-aware profile/plan/replay/campaign", "controller-v1"),
     "population": Command("rsi.plugins.workflows.population", "Parallel PBT exploit/explore", "dedicated"),

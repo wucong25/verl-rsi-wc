@@ -47,7 +47,7 @@ class PhysicsPolicy:
         EvolvingFeedbackModel(context, self.observed)  # Reject incompatible history early.
 
     def observe(self, config, result, forecast=None):
-        if any(key(apply_candidate(self.context["script"], row["config"])) == key(apply_candidate(self.context["script"], config)) for row in self.observed):
+        if any(not row["result"].get("measurement_only") and key(apply_candidate(self.context["script"], row["config"])) == key(apply_candidate(self.context["script"], config)) for row in self.observed):
             raise ValueError("Duplicate observation; use a new campaign for repeated trials")
         # Validate before appending, and snapshot mutable caller objects.
         predict(self.context, config)
@@ -57,13 +57,16 @@ class PhysicsPolicy:
     def propose(self, baseline):
         records = [{"task_id": self.identity, "config": self.base, "result": baseline}] + self.observed
         model = EvolvingFeedbackModel(self.context, records)
+        previous_model = EvolvingFeedbackModel(self.context, records[:-1]) if self.observed else None
         reference = model.prediction(self.base)
         capacity = self.context["hardware"]["capacity_gib"]
-        valid = [row for row in self.observed if eligible(row["result"], baseline, capacity)]
+        valid = [row for row in self.observed if not row["result"].get("measurement_only")
+                 and eligible(row["result"], baseline, capacity)]
         incumbent = max(valid, key=lambda row: row["result"]["throughput"]) if valid else None
         current = model.prediction(incumbent["config"]) if incumbent else reference
         best = incumbent["result"]["throughput"] if incumbent else baseline["throughput"]
-        seen = {key(apply_candidate(self.context["script"], row["config"])) for row in self.observed}
+        seen = {key(apply_candidate(self.context["script"], row["config"])) for row in self.observed
+                if not row["result"].get("measurement_only")}
         seen.add(key(apply_candidate(self.context["script"], self.base)))
         ranking = []
         for config in self.candidates:
@@ -113,6 +116,19 @@ class PhysicsPolicy:
                             "blocked": bool(reasons), "reasons": reasons,
                             "direction": direction(current, estimate), "selected": False})
         viable = [row for row in ranking if not row["blocked"] and row["memory_safe_estimate"]]
+        threshold = capacity-self.context["runtime"]["safety_margin_gib"]
+        memory_transition = {"threshold_gib": threshold, "current_expert": model.selection("peak"),
+                             "current_safe_count": len(viable), "same_unseen_candidate_set": True}
+        if previous_model:
+            old_safe = [row["config"] for row in ranking if not row["blocked"]
+                        and previous_model.prediction(row["config"])["upper_peak_gib"] <= threshold]
+            new_keys = {key(row["config"]) for row in viable}
+            old_keys = {key(c) for c in old_safe}
+            memory_transition.update(previous_expert=previous_model.selection("peak"),
+                previous_safe_count=len(old_safe),
+                removed=[c for c in old_safe if key(c) not in new_keys],
+                added=[row["config"] for row in viable if key(row["config"]) not in old_keys],
+                note="Counterfactual audit only; never relaxes the safety threshold")
         route = "physics_cost_rank"
         # No automatic capacity-violating probes. Missing feasibility evidence
         # is reported, not converted into permission to burn training budget.
@@ -132,6 +148,11 @@ class PhysicsPolicy:
         return (selected["config"] if selected else None), {
             "version": VERSION, "task_id": self.identity, "observations_before": len(self.observed),
             "model_revision": model.revision, "model_evolution": reference["evolution"],
+            "memory_transition": memory_transition,
+            "recovery": ({"required": True, "action": "python -m rsi recover prepare",
+                          "modes": ["measure_known_safe", "smaller_space"],
+                          "new_protocol_required": True, "automatic_execution": False}
+                         if selected is None else None),
             "route": route, "validation": model.validation(), "incumbent_config": incumbent["config"] if incumbent else self.base,
             "ranking": ranking, "limits": ["Risk and uncertainty are heuristic, not calibrated probabilities",
                                             "Analytical feasibility does not guarantee no OOM",

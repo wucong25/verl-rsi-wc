@@ -54,13 +54,27 @@ def flatten(value, prefix=""):
     return result
 
 
-def audit_config(baseline, candidate, config, allowed_fields=None):
+def audit_config(baseline, candidate, config, allowed_fields=None, telemetry_env=None):
     before, after = flatten(baseline), flatten(candidate)
     fields = set(BASE) if allowed_fields is None else set(allowed_fields)
     if set(config) - fields:
         raise ValueError("Unexpected search dimensions")
     allowed = (set(BASE) if allowed_fields is None else set(config)) | {"trainer.default_local_dir",
                           "ray_kwargs.ray_init.runtime_env.env_vars.VERL_FILE_LOGGER_PATH"}
+    for name, value in (telemetry_env or {}).items():
+        field = "ray_kwargs.ray_init.runtime_env.env_vars." + name
+        if name == "PYTHONPATH":
+            parts = after.get(field, "").split(":")
+            # CANN may move its own paths to the front when sourced again.
+            # Only the two exact instrumenter roots may be added to the frozen path.
+            valid = (all(parts.count(v) == 1 for v in value)
+                     and parts.index(value[1]) == parts.index(value[0])+1
+                     and ":".join(p for p in parts if p not in value) == before.get(field, ""))
+        else:
+            valid = after.get(field) == value
+        if not valid:
+            raise ValueError(f"Telemetry environment not propagated: {name}")
+        allowed.add(field)
     # Hydra interpolations propagate options; allow only the expected values.
     aliases = {ROLLOUT + "standalone_gpu_memory_utilization": ROLLOUT + "gpu_memory_utilization"}
     for prefix in ("actor_rollout_ref.ref.megatron.override_transformer_config.",):
@@ -151,7 +165,7 @@ def cleanup_trial(marker):
             time.sleep(2)
 
 
-def execute(stage, arm, config, timeout, snapshot, allowed_fields=None, configuration_validator=None):
+def execute(stage, arm, config, timeout, snapshot, allowed_fields=None, configuration_validator=None, telemetry=False):
     import yaml
     directory = stage / arm
     directory.mkdir(parents=True, exist_ok=False)
@@ -163,13 +177,25 @@ def execute(stage, arm, config, timeout, snapshot, allowed_fields=None, configur
     command = ["bash", str(stage / "run-arm.sh"), str(stage), arm]
     command += [k + "=" + ("null" if v is None else str(v)) for k, v in config.items() if v != base_values.get(k)]
     env = dict(os.environ, GEN_TP="8", RSI_SEARCH_TRIAL=str(directory))
+    telemetry_env = None
+    if telemetry:
+        root = Path(__file__).resolve().parents[4]
+        env["PYTHONPATH"] = str(root / "compat") + ":" + str(root) + ":" + env.get("PYTHONPATH", "")
+        env["RSI_STAGE_EVENTS"] = str(directory / "stage-events")
+        extra = [v for v in env.get("VLLM_RAY_EXTRA_ENV_VARS_TO_COPY", "").split(",") if v]
+        env["VLLM_RAY_EXTRA_ENV_VARS_TO_COPY"] = ",".join(dict.fromkeys(extra + ["RSI_STAGE_EVENTS", "PYTHONPATH"]))
+        telemetry_env = {"RSI_STAGE_EVENTS": env["RSI_STAGE_EVENTS"],
+                         "VLLM_RAY_EXTRA_ENV_VARS_TO_COPY": env["VLLM_RAY_EXTRA_ENV_VARS_TO_COPY"],
+                         "PYTHONPATH": [str(root / "compat"), str(root)]}
+        for name in ("RSI_STAGE_EVENTS", "VLLM_RAY_EXTRA_ENV_VARS_TO_COPY"):
+            command.append("++ray_kwargs.ray_init.runtime_env.env_vars." + name + "=" + json.dumps(env[name]))
     if code_snapshot(stage) != snapshot:
         raise RuntimeError("Frozen source fingerprint changed")
     with (directory / "compose-audit.log").open("w") as log:
         subprocess.run(command, env=env | {"RSI_Q35_COMPOSE_ONLY": "1"}, stdout=log,
                        stderr=subprocess.STDOUT, timeout=min(timeout, 120), check=True)
     resolved = yaml.safe_load((directory / "resolved.yaml").read_text())
-    changes = audit_config(baseline_config, resolved, config, allowed_fields)
+    changes = audit_config(baseline_config, resolved, config, allowed_fields, telemetry_env)
     if configuration_validator is not None:
         configuration_validator(resolved)
     write(directory / "constraint-audit.json", changes)
@@ -179,7 +205,8 @@ def execute(stage, arm, config, timeout, snapshot, allowed_fields=None, configur
         process = subprocess.Popen(command, env=env, stdout=log, stderr=subprocess.STDOUT,
                                    start_new_session=True)
         try:
-            with sample_hbm(",".join(map(str, range(16))), 2) as memory:
+            with sample_hbm(",".join(map(str, range(16))), 2,
+                            trace_path=directory / "hbm-trace.jsonl" if telemetry else None) as memory:
                 try:
                     code = process.wait(timeout=max(1, timeout - (time.monotonic() - start)))
                 except subprocess.TimeoutExpired:
@@ -191,6 +218,14 @@ def execute(stage, arm, config, timeout, snapshot, allowed_fields=None, configur
             cleanup_trial(str(directory))
     # Preserve the physical sampler summary without manufacturing raw samples.
     write(directory / "memory-summary.json", memory)
+    stage_data = {}
+    if telemetry:
+        from rsi.analyze.stage_memory import collect
+        report = collect(directory, range(16))
+        write(directory / "stage-memory.json", report)
+        stage_data = {"stage_hbm_gib": report["stage_hbm_gib"],
+                      "stage_failures": report["failures"], "missing_stages": report["missing_stages"],
+                      "measurement_only": True}
     elapsed = time.monotonic() - start
     if code_snapshot(stage) != snapshot:
         raise RuntimeError("Frozen source fingerprint changed during experiment")
@@ -199,6 +234,7 @@ def execute(stage, arm, config, timeout, snapshot, allowed_fields=None, configur
         status = "oom" if any(s in text for s in ("out of memory", "Out of memory", "207001")) else "error"
     if status:
         return {"status": status, "elapsed_seconds": elapsed, "exit_code": code,
+                **stage_data,
                 "hbm_gib": max(memory["peak_gib_per_device"].values(), default=0),
                 **(classify_oom(text) if status == "oom" else {})}
     if memory.get("error") or memory["samples"] < 2 or len(memory["peak_gib_per_device"]) != 16:
@@ -216,6 +252,7 @@ def execute(stage, arm, config, timeout, snapshot, allowed_fields=None, configur
     tokens = sum(r["perf/total_num_tokens"] for r in steady)
     seconds = sum(r["perf/time_per_step"] for r in steady)
     return {"status": "ok", "elapsed_seconds": elapsed, "throughput": tokens / seconds / 16,
+            **stage_data,
             "tokens": tokens, "reward": statistics.mean(r["critic/score/mean"] for r in steady),
             "hbm_gib": max(memory["peak_gib_per_device"].values()),
             "phases": {p: statistics.mean(r["timing_s/" + p] for r in steady)

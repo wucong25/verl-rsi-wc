@@ -12,7 +12,7 @@ from rsi.core.identity import fingerprint, key
 from rsi.core.metrics import eligible
 from rsi.knowledge.feedback import FeedbackModel, analytical, similarity
 
-VERSION = "feedback-evolution-v1"
+VERSION = "feedback-evolution-v2"
 EXPERTS = ("global", "local", "regime", "constant")
 REGIME_FIELDS = ("param_offload", "optimizer_offload", "tp", "pp", "ep", "rollout_tp")
 
@@ -88,21 +88,52 @@ class EvolvingFeedbackModel(FeedbackModel):
                     for name, value in forecasts.items():
                         self.scores.setdefault(target, {}).setdefault(name, []).append(loss(value, actual, target))
                     self.errors.append({"target": target, "raw": raw, "actual": actual,
-                                        "forecasts": forecasts, "recorded": recorded})
+                                        "forecasts": forecasts, "recorded": recorded,
+                                        "saved_upper_peak_gib": (row.get("forecast") or {}).get("upper_peak_gib")})
             prefix.append(row)
 
     def selection(self, target):
         scores = self.scores.get(target, {})
+        prospective = [e for e in self.errors if e["target"] == target and e["recorded"]]
+        if target == "step" and len(prospective) >= 3:
+            scores = {k: [loss(e["forecasts"][k], e["actual"], target) for e in prospective] for k in EXPERTS}
         means = {k: statistics.mean(v) for k, v in scores.items()}
         count = len(scores.get("global", []))
         selected = "global"
         if count >= 3:
             best = min(EXPERTS, key=lambda k: means[k])
-            if means[best] < means["global"]*.9:
+            # A lower symmetric MAE alone cannot justify worsening underprediction.
+            memory_ok = True
+            if memory_target(target):
+                errors = [e for e in self.errors if e["target"] == target]
+                under = {k: [max(0., e["actual"]-e["forecasts"][k]) for e in errors] for k in EXPERTS}
+                memory_ok = (statistics.mean(under[best]) <= statistics.mean(under["global"])
+                             and max(under[best]) <= max(under["global"]))
+            if means[best] < means["global"]*.9 and memory_ok:
                 selected = best
         return {"selected": selected, "samples": count, "errors": means,
                 "recorded_samples": sum(e["recorded"] for e in self.errors if e["target"] == target),
-                "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"}
+                "score_scope": "prospective" if target == "step" and len(prospective) >= 3 else "prefix_replay_and_recorded",
+                "rule": ">=3 errors and 10% lower MAE; memory also requires no worse mean/max underprediction"}
+
+    def memory_validation(self):
+        errors = [e for e in self.errors if e["target"] == "peak"]
+        def summarize(rows):
+            return {k: {"samples": len(rows),
+                        "mean_underprediction_gib": statistics.mean(max(0., e["actual"]-e["forecasts"][k]) for e in rows) if rows else None,
+                        "max_underprediction_gib": max((max(0., e["actual"]-e["forecasts"][k]) for e in rows), default=None),
+                        "underprediction_fraction": sum(e["actual"] > e["forecasts"][k] for e in rows)/len(rows) if rows else None}
+                    for k in EXPERTS}
+        upper = [e for e in errors if e["recorded"] and isinstance(e.get("saved_upper_peak_gib"), (int,float))
+                 and math.isfinite(e["saved_upper_peak_gib"])]
+        misses = [max(0., e["actual"]-e["saved_upper_peak_gib"]) for e in upper]
+        return {"all_prefix_errors": summarize(errors),
+                "prospective_only": summarize([e for e in errors if e["recorded"]]),
+                "prospective_upper_bound": {"samples": len(upper),
+                    "violation_fraction": sum(v > 0 for v in misses)/len(misses) if misses else None,
+                    "mean_excess_gib": statistics.mean(misses) if misses else None,
+                    "max_excess_gib": max(misses, default=None)},
+                "selection": self.selection("peak")}
 
     def diagnostics(self):
         targets = {e["target"] for e in self.errors}
@@ -118,10 +149,16 @@ class EvolvingFeedbackModel(FeedbackModel):
     def validation(self):
         report = super().validation()
         choice = self.selection("step")
-        trusted = choice["samples"] < 3 or (
-            choice["selected"] != "constant" and
-            choice["errors"][choice["selected"]] < choice["errors"]["constant"])
-        report.update(ranking_trusted=trusted, evolution_step=choice)
+        recorded = [e for e in self.errors if e["target"] == "step" and e["recorded"]]
+        errors = {k: statistics.mean(loss(e["forecasts"][k], e["actual"], "step") for e in recorded)
+                  for k in EXPERTS} if recorded else {}
+        trusted = (len(recorded) >= 3 and choice["selected"] != "constant"
+                   and errors[choice["selected"]] < errors["constant"]*.9)
+        report.update(ranking_trusted=trusted, evolution_step=choice,
+                      prospective_rank_gate={"samples": len(recorded), "log_mae": errors,
+                          "required_samples": 3, "required_reduction": .1,
+                          "rule": "New recorded prefix forecasts only; replay cannot enable ranking"},
+                      memory_validation=self.memory_validation())
         return report
 
     def prediction(self, config):
@@ -169,6 +206,7 @@ class EvolvingFeedbackModel(FeedbackModel):
                                "experts": shadows, "selection": choices,
                                "memory_error_scope": "regime" if len(matched) >= 2 else "global",
                                "memory_error_samples": len(scoped), "censored_oom": bounds,
+                               "memory_validation": self.memory_validation(),
                                "diagnostics": self.diagnostics(),
                                "limits": ["Replay validation is not prospective evidence",
                                           "Memory upper bound is heuristic, not a capacity guarantee",

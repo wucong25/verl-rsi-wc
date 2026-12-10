@@ -38,6 +38,11 @@ def enrich(result, directory=None, measured_steps=2, cards=16):
         original = {k: result[k] for k in ("oom_kind", "oom_stage", "oom_evidence") if k in result}
         result.update(classify_oom((directory / "run.log").read_text(encoding="utf-8", errors="replace")))
         result["previous_classifier"] = original
+    structured = [e for e in result.get("stage_failures", []) if e.get("kind") == "device_oom"]
+    if structured:
+        stages = {e["stage"] for e in structured}
+        result.update(status="oom", oom_kind="device", oom_stage=next(iter(stages)) if len(stages) == 1 else "unknown",
+                      oom_evidence=structured, classifier="structured-worker-stage-v1")
     return result
 
 

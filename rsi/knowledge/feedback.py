@@ -82,6 +82,8 @@ def targets(result, prediction):
     for phase, value in result.get("stage_hbm_gib", {}).items():
         if phase in prediction["memory"] and isinstance(value, (int, float)) and value > 0:
             values["memory:" + phase] = value
+    if result.get("measurement_only"):
+        values = {k: v for k, v in values.items() if k == "peak" or k.startswith("memory:")}
     return values
 
 

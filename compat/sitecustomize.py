@@ -3,6 +3,10 @@
 from importlib.metadata import PackageNotFoundError, version
 import os
 
+if os.environ.get("RSI_STAGE_EVENTS"):
+    from rsi.runtime.stage_telemetry import install as install_stage_telemetry
+    install_stage_telemetry()
+
 if os.environ.get("VERL_RSI_PLACEMENT"):
     from rsi.affinity import install
 
