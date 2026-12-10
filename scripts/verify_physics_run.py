@@ -15,7 +15,7 @@ def load(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def verify(stage, run):
+def verify(stage, run, history_path=None):
     import yaml
     from rsi.core.identity import fingerprint
     from rsi.record.integrity import source_digest
@@ -27,7 +27,15 @@ def verify(stage, run):
 
     protocol, complete = load(run / "protocol.json"), load(run / "complete.json")
     assert complete["complete"] and complete["integrity"] and complete["attempts"] == 6
-    assert not protocol["history"]
+    if history_path is None:
+        assert not protocol["history"], "Warm runs require the original --history file"
+    else:
+        history = load(history_path)
+        assert history["task_id"] == protocol["task_id"]
+        assert history["records"] == protocol["history"]
+    from rsi.search.physics import PhysicsPolicy
+    policy = PhysicsPolicy(protocol["context"], protocol["space"], protocol["base"],
+                           protocol["seed"], protocol["history"])
     assert protocol["seal"]["rsi"] == source_digest()
     assert protocol["seal"]["target"]["code"] == code_snapshot(stage)
     import hashlib
@@ -43,6 +51,9 @@ def verify(stage, run):
     for i in range(1, 7):
         directory = run / f"trial-{i:03d}"
         row, proposal = load(directory / "observation.json"), load(run / f"proposal-{i:03d}.json")
+        expected_config, expected_proposal = policy.propose(baseline)
+        assert expected_config == row["config"]
+        assert expected_proposal == proposal, "Prefix replay mismatch"
         assert row["task_id"] == protocol["task_id"]
         assert row["proposal_sha"] == fingerprint(proposal)
         chosen = [r for r in proposal["ranking"] if r.get("selected")]
@@ -57,6 +68,8 @@ def verify(stage, run):
         if decision.adopt:
             parent = row["result"]
         records.append((directory, row["config"], row["result"]))
+        policy.observe(row["config"], row["result"], row["forecast"])
+    assert load(run / "history.json")["records"] == policy.observed
     verified = []
     for directory, config, result in records:
         assert load(run / f"intents/{directory.name}.json")["config"] == config
@@ -105,10 +118,11 @@ def main():
     parser.add_argument("--stage", required=True, type=Path)
     parser.add_argument("--run", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--history", type=Path, help="Exact warm-start history used at launch")
     args = parser.parse_args()
     if args.source:
         sys.path.insert(0, str(args.source.resolve()))
-    result = verify(args.stage, args.run)
+    result = verify(args.stage, args.run, args.history)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print("VERIFIED", len(result["runs"]), "runs")
 
