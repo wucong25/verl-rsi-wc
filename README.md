@@ -386,6 +386,21 @@ python -m unittest discover -s tests -p 'test_search_policy*.py' -v
 
 已完成 20 项搜索相关测试及 100 个 seed 的历史有限表回放，结果存于 [v2 回放](reports/search-policy-v2-evidence/replay.json)。回放仅查询 6 个历史配置，使用显式的合成单位成本；它不能验证真实算力节省、阶段边界收益或证明新版优于随机。下述 24 次真机结果仍全部属于 v1。
 
+### v3：高阶、数值与物理特征模型
+
+新增 [`search_policy_v3.py`](rsi/search_policy_v3.py)：最高四阶 ANOVA 交互核，KV/重计算层数/TP 的数值相似度，以及模型结构、HBM、H2D 和通信探针特征。观测足够后，每轮仅用本策略已有结果的留一验证，在 36 组交互阶数、核尺度和正则强度中选择模型；小样本可保留低阶模型。可行性过滤后，用成本归一化预期改进排序并保留 20% 随机探索。
+
+独立入口 [`high_order_benchmark`](rsi/high_order_benchmark.py) 对比冷启动高阶模型与均匀随机搜索，运行前封存预测、交错执行、完整计入失败成本。随机组有不影响抽样的影子预测模型；报告同时比较实际搜索收益与前瞻预测误差。详细公式、特征口径和实验限制见 [高阶模型说明](reports/high-order-model.md)。一个 seed 只支持探索性比较，不构成统计显著或跨硬件迁移证明。
+
+```bash
+# 在原训练容器内运行；保留原 PYTHONPATH，使用独立源码与新输出目录。
+# context 来自 search_context 对模型配置、真实拓扑和带宽探针的汇总。
+python -m rsi.high_order_benchmark \
+  --stage "$STAGE" --output "$STAGE/high-order-seed20261210" \
+  --context /path/to/measured-context.json --seed 20261210 \
+  --trials 6 --timeout 1500 --total-seconds 17500
+```
+
 ### 自动闭环与实测对照
 
 新增 `rsi.qwen35_search`：瓶颈采集 → 候选评分 → 完整配置/代码指纹审计 → 真机实验 → 反馈更新。`rsi.search_policy` 保存并继承收益、OOM 边界和配置组合经验；`rsi.search_report` 对比随机、固定规则、冷启动 RSI 和继承经验 RSI 的最佳吞吐、首次有效配置次数、OOM 比例及实际算力。
