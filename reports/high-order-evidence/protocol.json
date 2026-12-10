@@ -1,0 +1,261 @@
+{
+  "version": "numeric-physical-anova-v3",
+  "settings": {
+    "orders": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "lengthscales": [
+      0.5,
+      1.0,
+      2.0
+    ],
+    "ridges": [
+      0.01,
+      0.1,
+      1.0
+    ],
+    "epsilon": 0.2,
+    "physical_weight": 0.2
+  },
+  "seed": 20261210,
+  "trials": 6,
+  "total_seconds": 17500,
+  "timeout": 1500,
+  "space": [
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": false,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": true,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": true,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": true,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": true,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": true,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": false,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": false,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": true,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": true,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": false,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": false,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": true,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": false,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": false,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": true,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": false,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": true,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": false,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": false,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": false,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": true,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+    },
+    {
+      "actor_rollout_ref.actor.megatron.param_offload": false,
+      "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+      "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+      "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+    }
+  ],
+  "context": {
+    "cards": 16,
+    "hbm_capacity_gib": 64.0,
+    "weight_gib": 66.9654971063137,
+    "model_layers": 40,
+    "hidden_size": 2048,
+    "num_experts": 256,
+    "experts_per_token": 8,
+    "sequence_tokens": 3072,
+    "h2d_gb_s": 8.878397793950205,
+    "allreduce_algorithm_gb_s": 65.11809141261747,
+    "hardware_labels": [
+      "Ascend910"
+    ],
+    "measurement_scope": {
+      "mib": 128,
+      "ranks": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "collective": "all_reduce",
+      "h2d": "pinned host copy, wall clock including synchronization, CPU NUMA uncontrolled",
+      "bandwidth": "synthetic algorithm rate; NOT trace active bandwidth or physical utilization"
+    },
+    "sources": {
+      "config.json": {
+        "sha256": "a2619dc4d764affa76f420443393196d2bda5d8cfecfc7da235ff4a05a442ace"
+      },
+      "model.safetensors.index.json": {
+        "sha256": "d8d0b7ca4e61ae107e3e87a3ff21136b3ac7c789e64bb24267227ca804e04205"
+      },
+      "topology.json": {
+        "sha256": "e861a0509cd3d9542f9e4c333d0f528497f95728c7e85e3b16d2fea1abe62b81"
+      },
+      "probe.log": {
+        "sha256": "91bb1945fc6071f09c8ef9a653160bcaa030ff6f0e493886d8bf970508944663"
+      }
+    }
+  },
+  "task": {
+    "adapter": "frozen-qwen35-geo3k",
+    "context_sha": "999affdf742c214510761d5019e1bbcd60b5258511dcc6d34e0aa9e59945d3e4"
+  },
+  "code": {
+    "/verl/verl": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+    "/verl/examples/grpo_trainer": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+    "/vllm/vllm": "346ad769e7fb4bf08d0faf0ef75a4877cd89e685dc028c5f4e5cf862c2f1ba84",
+    "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": "852116bf787b499f9ba31e41719743bce0cffc00a7e353e402aff79e0cfdb9bd"
+  },
+  "search_code": "21caf81ef108647419d04caaee02ce1a81edcd8a45dc45f166a75e12109dd3a6",
+  "launcher_sha": "ec45cb5244ebda740a47bd2ec39aacc5963e930f7c1fc91e9f4ec0e1051456ac",
+  "historical_observations": 0,
+  "endpoints": {
+    "primary": "best eligible throughput at common actual device time",
+    "secondary": "best eligible throughput after six attempts; prospective gain MAE",
+    "guards": "tokens +/-5%, reward drop <=.03, HBM <=64GiB, gain >=3%"
+  }
+}

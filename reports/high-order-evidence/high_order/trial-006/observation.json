@@ -1,0 +1,28 @@
+{
+  "config": {
+    "actor_rollout_ref.actor.megatron.param_offload": true,
+    "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+    "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+    "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+    "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+  },
+  "result": {
+    "status": "oom",
+    "elapsed_seconds": 666.4764477801509,
+    "exit_code": 1,
+    "hbm_gib": 63.9833984375,
+    "oom_kind": "device",
+    "oom_stage": "unknown",
+    "oom_evidence": [],
+    "gain": -0.25
+  },
+  "forecast": {
+    "predicted_gain": -0.00016330762248143132,
+    "sigma": 0.02439348935559715,
+    "predicted_seconds": 1097.0057966479571,
+    "baseline_gain": 0.0,
+    "observed_mean_gain": -0.0006105117968407681,
+    "observations_before": 5
+  },
+  "proposal_sha256": "0581761a978d20c0857a4aaa3c455bfd910f75cf072fc4112c820624e6a810b8"
+}

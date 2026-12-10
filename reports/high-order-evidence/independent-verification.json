@@ -1,0 +1,77 @@
+{
+  "verified": true,
+  "measurements": [
+    {
+      "directory": "baseline",
+      "status": "ok",
+      "config_changes_checked": 0
+    },
+    {
+      "directory": "random/trial-001",
+      "status": "ok",
+      "config_changes_checked": 7
+    },
+    {
+      "directory": "random/trial-002",
+      "status": "oom",
+      "config_changes_checked": 6
+    },
+    {
+      "directory": "random/trial-003",
+      "status": "ok",
+      "config_changes_checked": 6
+    },
+    {
+      "directory": "random/trial-004",
+      "status": "ok",
+      "config_changes_checked": 9
+    },
+    {
+      "directory": "random/trial-005",
+      "status": "oom",
+      "config_changes_checked": 4
+    },
+    {
+      "directory": "random/trial-006",
+      "status": "ok",
+      "config_changes_checked": 6
+    },
+    {
+      "directory": "high_order/trial-001",
+      "status": "oom",
+      "config_changes_checked": 8
+    },
+    {
+      "directory": "high_order/trial-002",
+      "status": "oom",
+      "config_changes_checked": 8
+    },
+    {
+      "directory": "high_order/trial-003",
+      "status": "ok",
+      "config_changes_checked": 9
+    },
+    {
+      "directory": "high_order/trial-004",
+      "status": "ok",
+      "config_changes_checked": 5
+    },
+    {
+      "directory": "high_order/trial-005",
+      "status": "ok",
+      "config_changes_checked": 6
+    },
+    {
+      "directory": "high_order/trial-006",
+      "status": "oom",
+      "config_changes_checked": 4
+    }
+  ],
+  "candidate_seconds": {
+    "random": 5922.896499840077,
+    "high_order": 5436.243156890385
+  },
+  "baseline_seconds": 1185.6983100497164,
+  "total_accounted_seconds": 12544.837966780178,
+  "note": "Raw metrics, HBM and resolved configs checked; throughput superiority is a separate empirical conclusion."
+}

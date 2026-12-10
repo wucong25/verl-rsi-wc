@@ -300,6 +300,7 @@ bash scripts/run.sh -m unittest discover -s tests
 | 运行时与回归验证 | Ascend 容器中的最终部署版本 | **27 项单测通过**。Hydra 组合确认优化器卸载比例 `0.5`，vLLM 参数检查确认 EP、投机解码和 chunked prefill 参数可用。 | `perf-agent.gaTOqI/{deployed-tests-final.log,compose-half.log,vllm-fields.log}` |
 | Qwen3.5 固定算法与工作量筛选 | 16 NPU，geo3k，prompt 1024 / response 2048，train/mini-batch 32、micro 1、rollout n=5；代码不变。actor 参数常驻 + rollout 显存预算 0.4 + block 重计算 12 层 | **133.00 → 139.74 tokens/s/NPU，+5.07%**。稳态 token 数偏差 **-0.029%**；HBM **53.23 → 56.51 GiB**。 | `qwen35.Za3b8x/continuation-screen.json`；完整候选表见[实验报告](reports/qwen35-fixed-performance.md)。 |
 | Qwen3.5 反向顺序复测 | 相同配置先运行候选，再运行新基线；每组 4 步，比较第 2–3 步 | 新基线 **134.76**，候选 **140.16 tokens/s/NPU，+4.01%**；两次增益中位数 **4.54%**。HBM **53.01 → 56.92 GiB**。全部训练成功退出，3,119 个源码/配置文件指纹一致。 | [复测与配置示例](reports/qwen35-fixed-performance.md)；短窗口性能结果，尚未验证长期收敛。 |
+| v3 高阶 RSI / 随机搜索真机对照 | 2026-12-10，16 NPU，单 seed，两组各 6 次，独立冷启动，新基线 132.961 | 随机最佳 **142.314（+7.03%）**；高阶最佳 **137.561（+3.46%）**；OOM 分别 **2/6、3/6**。共同实际算力下随机领先 **3.57 个收益百分点**。 | [全部候选、预测误差与成本](reports/high-order-live.md)；本轮未证明高阶模型更优，赢家来自随机探索。 |
 
 仍需实测 EP、n-gram 投机解码和不同 prefill 预算在代表性流量下的收益。完整训练质量评估可使用 1,319 题留出集。
 
@@ -387,6 +388,18 @@ python -m unittest discover -s tests -p 'test_search_policy*.py' -v
 已完成 20 项搜索相关测试及 100 个 seed 的历史有限表回放，结果存于 [v2 回放](reports/search-policy-v2-evidence/replay.json)。回放仅查询 6 个历史配置，使用显式的合成单位成本；它不能验证真实算力节省、阶段边界收益或证明新版优于随机。下述 24 次真机结果仍全部属于 v1。
 
 ### v3：高阶、数值与物理特征模型
+
+2026-12-10 真机对照已完成：16 NPU，单 seed `20261210`，两组各 6 次，全部计入失败成本。**本轮随机搜索优于高阶 RSI，未证明高阶模型预测更准或搜索更有效。**
+
+| 对象 | 最佳 tokens/s/NPU | 相对新基线 | 成功 / OOM | 候选 NPU·小时 |
+|---|---:|---:|---:|---:|
+| 新基线 | 132.961 | — | 1 / 0 | 单独计 5.270 |
+| 随机搜索 | 142.314 | +7.03% | 4 / 2 | 26.324 |
+| 高阶 RSI | 137.561 | +3.46% | 3 / 3 | 24.161 |
+
+共同实际算力截面为 24.161 NPU·小时，随机搜索仍领先 **3.57 个收益百分点**。高阶组最佳配置来自 `epsilon_feasible` 随机探索，当时为一阶模型；四阶模型仅在该组最后一次尝试启用，且该次 OOM。高阶组成功样本上的预测 MAE 为 **3.234 个百分点**，高于恒零预测的 **2.388**。单 seed、短训练窗口均不支持统计显著结论。
+
+完整数据见 [12 次候选及预测误差大表](reports/high-order-live.md)、[CSV](reports/high-order-trials.csv)、[结果 JSON](reports/high-order-evidence/report.json) 和 [原始证据包](reports/high-order-evidence/raw-evidence.tar.gz)。源码/启动器指纹检查与 13 次运行（含基线）的独立指标核验均通过。基线和候选记录耗时合计 3.485 小时、55.755 NPU·小时。
 
 新增 [`search_policy_v3.py`](rsi/search_policy_v3.py)：最高四阶 ANOVA 交互核，KV/重计算层数/TP 的数值相似度，以及模型结构、HBM、H2D 和通信探针特征。观测足够后，每轮仅用本策略已有结果的留一验证，在 36 组交互阶数、核尺度和正则强度中选择模型；小样本可保留低阶模型。可行性过滤后，用成本归一化预期改进排序并保留 20% 随机探索。
 

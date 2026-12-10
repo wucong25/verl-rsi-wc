@@ -1,0 +1,804 @@
+{
+  "version": "numeric-physical-anova-v3",
+  "mode": "random",
+  "route": "uniform_random",
+  "observations_before": 5,
+  "model": {
+    "training_rows": 4,
+    "order": 4,
+    "lengthscale": 0.5,
+    "ridge": 1.0,
+    "loo_candidates": [
+      {
+        "order": 1,
+        "lengthscale": 0.5,
+        "ridge": 0.01,
+        "loo_mse": 0.0020461753724343827
+      },
+      {
+        "order": 1,
+        "lengthscale": 0.5,
+        "ridge": 0.1,
+        "loo_mse": 0.001959085336064268
+      },
+      {
+        "order": 1,
+        "lengthscale": 0.5,
+        "ridge": 1.0,
+        "loo_mse": 0.001693939330530779
+      },
+      {
+        "order": 1,
+        "lengthscale": 1.0,
+        "ridge": 0.01,
+        "loo_mse": 0.0031133495042762202
+      },
+      {
+        "order": 1,
+        "lengthscale": 1.0,
+        "ridge": 0.1,
+        "loo_mse": 0.002591016805879796
+      },
+      {
+        "order": 1,
+        "lengthscale": 1.0,
+        "ridge": 1.0,
+        "loo_mse": 0.001828099360003077
+      },
+      {
+        "order": 1,
+        "lengthscale": 2.0,
+        "ridge": 0.01,
+        "loo_mse": 0.0050850478865070185
+      },
+      {
+        "order": 1,
+        "lengthscale": 2.0,
+        "ridge": 0.1,
+        "loo_mse": 0.003383538717082788
+      },
+      {
+        "order": 1,
+        "lengthscale": 2.0,
+        "ridge": 1.0,
+        "loo_mse": 0.00191653942923293
+      },
+      {
+        "order": 2,
+        "lengthscale": 0.5,
+        "ridge": 0.01,
+        "loo_mse": 0.0018337772074529049
+      },
+      {
+        "order": 2,
+        "lengthscale": 0.5,
+        "ridge": 0.1,
+        "loo_mse": 0.0017901625487874882
+      },
+      {
+        "order": 2,
+        "lengthscale": 0.5,
+        "ridge": 1.0,
+        "loo_mse": 0.0016028589472533578
+      },
+      {
+        "order": 2,
+        "lengthscale": 1.0,
+        "ridge": 0.01,
+        "loo_mse": 0.0024983625234216863
+      },
+      {
+        "order": 2,
+        "lengthscale": 1.0,
+        "ridge": 0.1,
+        "loo_mse": 0.0022822560743445673
+      },
+      {
+        "order": 2,
+        "lengthscale": 1.0,
+        "ridge": 1.0,
+        "loo_mse": 0.0017502638594140347
+      },
+      {
+        "order": 2,
+        "lengthscale": 2.0,
+        "ridge": 0.01,
+        "loo_mse": 0.00365381138444115
+      },
+      {
+        "order": 2,
+        "lengthscale": 2.0,
+        "ridge": 0.1,
+        "loo_mse": 0.002975462807759173
+      },
+      {
+        "order": 2,
+        "lengthscale": 2.0,
+        "ridge": 1.0,
+        "loo_mse": 0.001871084565091787
+      },
+      {
+        "order": 3,
+        "lengthscale": 0.5,
+        "ridge": 0.01,
+        "loo_mse": 0.0017568648301066402
+      },
+      {
+        "order": 3,
+        "lengthscale": 0.5,
+        "ridge": 0.1,
+        "loo_mse": 0.0017257843197423552
+      },
+      {
+        "order": 3,
+        "lengthscale": 0.5,
+        "ridge": 1.0,
+        "loo_mse": 0.0015724566292922855
+      },
+      {
+        "order": 3,
+        "lengthscale": 1.0,
+        "ridge": 0.01,
+        "loo_mse": 0.002204857267264314
+      },
+      {
+        "order": 3,
+        "lengthscale": 1.0,
+        "ridge": 0.1,
+        "loo_mse": 0.0020810260182974895
+      },
+      {
+        "order": 3,
+        "lengthscale": 1.0,
+        "ridge": 1.0,
+        "loo_mse": 0.0016967434939463846
+      },
+      {
+        "order": 3,
+        "lengthscale": 2.0,
+        "ridge": 0.01,
+        "loo_mse": 0.0029044320299381424
+      },
+      {
+        "order": 3,
+        "lengthscale": 2.0,
+        "ridge": 0.1,
+        "loo_mse": 0.0025634334830482025
+      },
+      {
+        "order": 3,
+        "lengthscale": 2.0,
+        "ridge": 1.0,
+        "loo_mse": 0.001808332884302139
+      },
+      {
+        "order": 4,
+        "lengthscale": 0.5,
+        "ridge": 0.01,
+        "loo_mse": 0.001744211963439584
+      },
+      {
+        "order": 4,
+        "lengthscale": 0.5,
+        "ridge": 0.1,
+        "loo_mse": 0.0017149296455547002
+      },
+      {
+        "order": 4,
+        "lengthscale": 0.5,
+        "ridge": 1.0,
+        "loo_mse": 0.001567016710757463
+      },
+      {
+        "order": 4,
+        "lengthscale": 1.0,
+        "ridge": 0.01,
+        "loo_mse": 0.002130443643647551
+      },
+      {
+        "order": 4,
+        "lengthscale": 1.0,
+        "ridge": 0.1,
+        "loo_mse": 0.0020265430719153448
+      },
+      {
+        "order": 4,
+        "lengthscale": 1.0,
+        "ridge": 1.0,
+        "loo_mse": 0.001681749906720852
+      },
+      {
+        "order": 4,
+        "lengthscale": 2.0,
+        "ridge": 0.01,
+        "loo_mse": 0.0026824312492519766
+      },
+      {
+        "order": 4,
+        "lengthscale": 2.0,
+        "ridge": 0.1,
+        "loo_mse": 0.002422017639892025
+      },
+      {
+        "order": 4,
+        "lengthscale": 2.0,
+        "ridge": 1.0,
+        "loo_mse": 0.0017832089258994627
+      }
+    ],
+    "residual_scale": 0.03958556189771042
+  },
+  "cost_model": {
+    "training_rows": 6,
+    "order": 4,
+    "lengthscale": 0.5,
+    "ridge": 1.0,
+    "loo_candidates": [
+      {
+        "order": 1,
+        "lengthscale": 0.5,
+        "ridge": 0.01,
+        "loo_mse": 0.9853066182148832
+      },
+      {
+        "order": 1,
+        "lengthscale": 0.5,
+        "ridge": 0.1,
+        "loo_mse": 0.5495266942946461
+      },
+      {
+        "order": 1,
+        "lengthscale": 0.5,
+        "ridge": 1.0,
+        "loo_mse": 0.22315165694942707
+      },
+      {
+        "order": 1,
+        "lengthscale": 1.0,
+        "ridge": 0.01,
+        "loo_mse": 1.0207597002011406
+      },
+      {
+        "order": 1,
+        "lengthscale": 1.0,
+        "ridge": 0.1,
+        "loo_mse": 0.4913744040184857
+      },
+      {
+        "order": 1,
+        "lengthscale": 1.0,
+        "ridge": 1.0,
+        "loo_mse": 0.20983402384151092
+      },
+      {
+        "order": 1,
+        "lengthscale": 2.0,
+        "ridge": 0.01,
+        "loo_mse": 0.8355468816784284
+      },
+      {
+        "order": 1,
+        "lengthscale": 2.0,
+        "ridge": 0.1,
+        "loo_mse": 0.39396060943376193
+      },
+      {
+        "order": 1,
+        "lengthscale": 2.0,
+        "ridge": 1.0,
+        "loo_mse": 0.19860602558391247
+      },
+      {
+        "order": 2,
+        "lengthscale": 0.5,
+        "ridge": 0.01,
+        "loo_mse": 0.36369304460032664
+      },
+      {
+        "order": 2,
+        "lengthscale": 0.5,
+        "ridge": 0.1,
+        "loo_mse": 0.31321239462605605
+      },
+      {
+        "order": 2,
+        "lengthscale": 0.5,
+        "ridge": 1.0,
+        "loo_mse": 0.1980650318351785
+      },
+      {
+        "order": 2,
+        "lengthscale": 1.0,
+        "ridge": 0.01,
+        "loo_mse": 0.4855177932407977
+      },
+      {
+        "order": 2,
+        "lengthscale": 1.0,
+        "ridge": 0.1,
+        "loo_mse": 0.3720464298297927
+      },
+      {
+        "order": 2,
+        "lengthscale": 1.0,
+        "ridge": 1.0,
+        "loo_mse": 0.20671716346279126
+      },
+      {
+        "order": 2,
+        "lengthscale": 2.0,
+        "ridge": 0.01,
+        "loo_mse": 0.5638056783145599
+      },
+      {
+        "order": 2,
+        "lengthscale": 2.0,
+        "ridge": 0.1,
+        "loo_mse": 0.3728351582473126
+      },
+      {
+        "order": 2,
+        "lengthscale": 2.0,
+        "ridge": 1.0,
+        "loo_mse": 0.206572450348793
+      },
+      {
+        "order": 3,
+        "lengthscale": 0.5,
+        "ridge": 0.01,
+        "loo_mse": 0.2834299969265745
+      },
+      {
+        "order": 3,
+        "lengthscale": 0.5,
+        "ridge": 0.1,
+        "loo_mse": 0.25874647755359115
+      },
+      {
+        "order": 3,
+        "lengthscale": 0.5,
+        "ridge": 1.0,
+        "loo_mse": 0.18607712625399242
+      },
+      {
+        "order": 3,
+        "lengthscale": 1.0,
+        "ridge": 0.01,
+        "loo_mse": 0.3742184461213092
+      },
+      {
+        "order": 3,
+        "lengthscale": 1.0,
+        "ridge": 0.1,
+        "loo_mse": 0.31703869912886734
+      },
+      {
+        "order": 3,
+        "lengthscale": 1.0,
+        "ridge": 1.0,
+        "loo_mse": 0.19928055980693113
+      },
+      {
+        "order": 3,
+        "lengthscale": 2.0,
+        "ridge": 0.01,
+        "loo_mse": 0.45191467302159677
+      },
+      {
+        "order": 3,
+        "lengthscale": 2.0,
+        "ridge": 0.1,
+        "loo_mse": 0.34335446293485655
+      },
+      {
+        "order": 3,
+        "lengthscale": 2.0,
+        "ridge": 1.0,
+        "loo_mse": 0.20527020229115675
+      },
+      {
+        "order": 4,
+        "lengthscale": 0.5,
+        "ridge": 0.01,
+        "loo_mse": 0.269985151329912
+      },
+      {
+        "order": 4,
+        "lengthscale": 0.5,
+        "ridge": 0.1,
+        "loo_mse": 0.24878499277272972
+      },
+      {
+        "order": 4,
+        "lengthscale": 0.5,
+        "ridge": 1.0,
+        "loo_mse": 0.18352583499555766
+      },
+      {
+        "order": 4,
+        "lengthscale": 1.0,
+        "ridge": 0.01,
+        "loo_mse": 0.35508381312092835
+      },
+      {
+        "order": 4,
+        "lengthscale": 1.0,
+        "ridge": 0.1,
+        "loo_mse": 0.3058790686244545
+      },
+      {
+        "order": 4,
+        "lengthscale": 1.0,
+        "ridge": 1.0,
+        "loo_mse": 0.19714777292568864
+      },
+      {
+        "order": 4,
+        "lengthscale": 2.0,
+        "ridge": 0.01,
+        "loo_mse": 0.43112208524457896
+      },
+      {
+        "order": 4,
+        "lengthscale": 2.0,
+        "ridge": 0.1,
+        "loo_mse": 0.3361660245295078
+      },
+      {
+        "order": 4,
+        "lengthscale": 2.0,
+        "ridge": 1.0,
+        "loo_mse": 0.2042925577231612
+      }
+    ],
+    "residual_scale": 0.42839915382217747
+  },
+  "ranking": [
+    {
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "predicted_gain": 0.008193972036387023,
+      "sigma": 0.03346164891629281,
+      "predicted_seconds": 967.8376528573394,
+      "expected_improvement": 0.000412884165709412,
+      "score": 3.1644521407676576e-07,
+      "soft_risk": 0.2582239313445928,
+      "blocked": false,
+      "boundaries": [],
+      "boundary_conflicts": [],
+      "selected": false
+    },
+    {
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "predicted_gain": -0.003071458394072189,
+      "sigma": 0.031697568681941415,
+      "predicted_seconds": 1011.0463328627062,
+      "expected_improvement": 0.0001106831728013959,
+      "score": 1.0022485361804758e-07,
+      "soft_risk": 0.08448621278635265,
+      "blocked": false,
+      "boundaries": [],
+      "boundary_conflicts": [],
+      "selected": false
+    },
+    {
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "predicted_gain": 0.002885503572695368,
+      "sigma": 0.03441254748848305,
+      "predicted_seconds": 993.9662130106826,
+      "expected_improvement": 0.00032474529120635003,
+      "score": 2.4040288037536363e-07,
+      "soft_risk": 0.26418535672708204,
+      "blocked": false,
+      "boundaries": [],
+      "boundary_conflicts": [],
+      "selected": false
+    },
+    {
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "predicted_gain": 0.006658447199061781,
+      "sigma": 0.03311753712650704,
+      "predicted_seconds": 1028.157855673404,
+      "expected_improvement": 0.0003447320272740868,
+      "score": 3.0718268418752084e-07,
+      "soft_risk": 0.08383247018957013,
+      "blocked": false,
+      "boundaries": [],
+      "boundary_conflicts": [],
+      "selected": false
+    },
+    {
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "predicted_gain": 0.0037119887562243473,
+      "sigma": 0.031703398405890926,
+      "predicted_seconds": 1078.6527179834413,
+      "expected_improvement": 0.00020406354431111938,
+      "score": 1.6196935134628278e-07,
+      "soft_risk": 0.1438515799112138,
+      "blocked": false,
+      "boundaries": [],
+      "boundary_conflicts": [],
+      "selected": true
+    },
+    {
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "predicted_gain": -0.0027595779350098448,
+      "sigma": 0.033804773141632084,
+      "predicted_seconds": 1025.2172421058349,
+      "expected_improvement": 0.00018366240139908803,
+      "score": 1.5320775897190273e-07,
+      "soft_risk": 0.14478284653872805,
+      "blocked": false,
+      "boundaries": [],
+      "boundary_conflicts": [],
+      "selected": false
+    },
+    {
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "predicted_gain": 0.010655946952598942,
+      "sigma": 0.03585920408706336,
+      "predicted_seconds": 994.8489099473037,
+      "expected_improvement": 0.0007145967792358838,
+      "score": 6.572905097137934e-07,
+      "soft_risk": 0.08493185792595727,
+      "blocked": false,
+      "boundaries": [],
+      "boundary_conflicts": [],
+      "selected": false
+    },
+    {
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "predicted_gain": 0.000914872313606155,
+      "sigma": 0.03347882037066396,
+      "predicted_seconds": 1052.5980564273311,
+      "expected_improvement": 0.00023269409155550133,
+      "score": 2.0338047312884518e-07,
+      "soft_risk": 0.08000289435955699,
+      "blocked": false,
+      "boundaries": [],
+      "boundary_conflicts": [],
+      "selected": false
+    },
+    {
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "predicted_gain": 0.014927211908745094,
+      "sigma": 0.03169474785095882,
+      "predicted_seconds": 1047.8315383344793,
+      "expected_improvement": 0.0005145331794866059,
+      "score": 4.225380007388949e-07,
+      "soft_risk": 0.1395139109186697,
+      "blocked": false,
+      "boundaries": [],
+      "boundary_conflicts": [],
+      "selected": false
+    },
+    {
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "predicted_gain": 0.016513686830406608,
+      "sigma": 0.03313074920583826,
+      "predicted_seconds": 1043.0177815677744,
+      "expected_improvement": 0.0007260657564005682,
+      "score": 6.522393056910996e-07,
+      "soft_risk": 0.06303638799084418,
+      "blocked": false,
+      "boundaries": [],
+      "boundary_conflicts": [],
+      "selected": false
+    },
+    {
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "predicted_gain": 0.002449366835714343,
+      "sigma": 0.035875450465784484,
+      "predicted_seconds": 987.4722846838173,
+      "expected_improvement": 0.0004043207051303882,
+      "score": 2.9788166048192093e-07,
+      "soft_risk": 0.2724837483981136,
+      "blocked": false,
+      "boundaries": [],
+      "boundary_conflicts": [],
+      "selected": false
+    },
+    {
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "predicted_gain": 0.003929358907215445,
+      "sigma": 0.03593941716268977,
+      "predicted_seconds": 959.2392363536813,
+      "expected_improvement": 0.00045424757658488104,
+      "score": 4.2515139142334737e-07,
+      "soft_risk": 0.10220347434824247,
+      "blocked": false,
+      "boundaries": [],
+      "boundary_conflicts": [],
+      "selected": false
+    },
+    {
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "predicted_gain": 0.01924470483291624,
+      "sigma": 0.03381649592208632,
+      "predicted_seconds": 995.2224938231526,
+      "expected_improvement": 0.0009662029162835917,
+      "score": 8.861650845558132e-07,
+      "soft_risk": 0.08721924708848197,
+      "blocked": false,
+      "boundaries": [],
+      "boundary_conflicts": [],
+      "selected": false
+    },
+    {
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "predicted_gain": 0.013601183703579494,
+      "sigma": 0.0334867751428382,
+      "predicted_seconds": 1010.8313204008429,
+      "expected_improvement": 0.0006206132627615706,
+      "score": 4.4888266480699784e-07,
+      "soft_risk": 0.2688769576839872,
+      "blocked": false,
+      "boundaries": [],
+      "boundary_conflicts": [],
+      "selected": false
+    },
+    {
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "predicted_gain": 0.00557159284289715,
+      "sigma": 0.033491020149141244,
+      "predicted_seconds": 996.558630502393,
+      "expected_improvement": 0.0003387062675675799,
+      "score": 3.0846411001617037e-07,
+      "soft_risk": 0.09242136779910583,
+      "blocked": false,
+      "boundaries": [],
+      "boundary_conflicts": [],
+      "selected": false
+    },
+    {
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "predicted_gain": 0.009257157092775557,
+      "sigma": 0.034472841948091346,
+      "predicted_seconds": 1024.2914030110917,
+      "expected_improvement": 0.0005277940777761304,
+      "score": 4.7331176025459277e-07,
+      "soft_risk": 0.08144257886413162,
+      "blocked": false,
+      "boundaries": [],
+      "boundary_conflicts": [],
+      "selected": false
+    },
+    {
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "predicted_gain": 0.003278148045712056,
+      "sigma": 0.033137859977683724,
+      "predicted_seconds": 1071.8713198748467,
+      "expected_improvement": 0.0002638575855994749,
+      "score": 2.0985205334501195e-07,
+      "soft_risk": 0.14751589617436273,
+      "blocked": false,
+      "boundaries": [],
+      "boundary_conflicts": [],
+      "selected": false
+    },
+    {
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "predicted_gain": 0.015107716705938676,
+      "sigma": 0.03170554638193395,
+      "predicted_seconds": 1074.2492745025809,
+      "expected_improvement": 0.000522776005477408,
+      "score": 4.5715724010315256e-07,
+      "soft_risk": 0.060590332438972244,
+      "blocked": false,
+      "boundaries": [],
+      "boundary_conflicts": [],
+      "selected": false
+    }
+  ],
+  "null_predictions": {
+    "baseline_gain": 0.0,
+    "observed_mean_gain": 0.012161614339909116
+  }
+}

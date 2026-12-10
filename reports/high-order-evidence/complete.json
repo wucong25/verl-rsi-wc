@@ -1,0 +1,12 @@
+{
+  "complete": true,
+  "source_unchanged": true,
+  "search_unchanged": true,
+  "launcher_unchanged": true,
+  "candidate_seconds": {
+    "random": 5922.896499840077,
+    "high_order": 5436.243156890385
+  },
+  "baseline_seconds": 1185.6983100497164,
+  "per_policy_seconds_cap": 8157.150844975142
+}

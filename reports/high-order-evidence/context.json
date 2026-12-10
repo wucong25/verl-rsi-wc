@@ -1,0 +1,53 @@
+{
+  "cards": 16,
+  "hbm_capacity_gib": 64.0,
+  "weight_gib": 66.9654971063137,
+  "model_layers": 40,
+  "hidden_size": 2048,
+  "num_experts": 256,
+  "experts_per_token": 8,
+  "sequence_tokens": 3072,
+  "h2d_gb_s": 8.878397793950205,
+  "allreduce_algorithm_gb_s": 65.11809141261747,
+  "hardware_labels": [
+    "Ascend910"
+  ],
+  "measurement_scope": {
+    "mib": 128,
+    "ranks": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "collective": "all_reduce",
+    "h2d": "pinned host copy, wall clock including synchronization, CPU NUMA uncontrolled",
+    "bandwidth": "synthetic algorithm rate; NOT trace active bandwidth or physical utilization"
+  },
+  "sources": {
+    "config.json": {
+      "sha256": "a2619dc4d764affa76f420443393196d2bda5d8cfecfc7da235ff4a05a442ace"
+    },
+    "model.safetensors.index.json": {
+      "sha256": "d8d0b7ca4e61ae107e3e87a3ff21136b3ac7c789e64bb24267227ca804e04205"
+    },
+    "topology.json": {
+      "sha256": "e861a0509cd3d9542f9e4c333d0f528497f95728c7e85e3b16d2fea1abe62b81"
+    },
+    "probe.log": {
+      "sha256": "91bb1945fc6071f09c8ef9a653160bcaa030ff6f0e493886d8bf970508944663"
+    }
+  }
+}
