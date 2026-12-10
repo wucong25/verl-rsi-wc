@@ -53,9 +53,12 @@ def flatten(value, prefix=""):
     return result
 
 
-def audit_config(baseline, candidate, config):
+def audit_config(baseline, candidate, config, allowed_fields=None):
     before, after = flatten(baseline), flatten(candidate)
-    allowed = set(BASE) | {"trainer.default_local_dir",
+    fields = set(BASE) if allowed_fields is None else set(allowed_fields)
+    if set(config) - fields:
+        raise ValueError("Unexpected search dimensions")
+    allowed = (set(BASE) if allowed_fields is None else set(config)) | {"trainer.default_local_dir",
                           "ray_kwargs.ray_init.runtime_env.env_vars.VERL_FILE_LOGGER_PATH"}
     # Hydra interpolations propagate options; allow only the expected values.
     aliases = {ROLLOUT + "standalone_gpu_memory_utilization": ROLLOUT + "gpu_memory_utilization"}
@@ -67,13 +70,13 @@ def audit_config(baseline, candidate, config):
     for alias, source in aliases.items():
         if alias in before and before[alias] == before.get(source):
             allowed.add(alias)
-            if after.get(alias) != config[source]:
+            if after.get(alias) != config.get(source, before.get(source)):
                 raise ValueError(f"Unexpected alias value: {alias}")
     changed = {k: [before.get(k), after.get(k)] for k in before.keys() | after.keys()
                if before.get(k) != after.get(k)}
     if set(changed) - allowed:
         raise ValueError(f"Frozen fields changed: {sorted(set(changed) - allowed)}")
-    if set(config) != set(BASE):
+    if allowed_fields is None and set(config) != set(BASE):
         raise ValueError("Unexpected or missing search dimensions")
     for name, value in config.items():
         if after.get(name) != value:
@@ -147,21 +150,27 @@ def cleanup_trial(marker):
             time.sleep(2)
 
 
-def execute(stage, arm, config, timeout, snapshot):
+def execute(stage, arm, config, timeout, snapshot, allowed_fields=None, configuration_validator=None):
     import yaml
     directory = stage / arm
     directory.mkdir(parents=True, exist_ok=False)
     start = time.monotonic()
+    baseline_config = yaml.safe_load((stage / "baseline/resolved.yaml").read_text())
+    base_values = BASE if allowed_fields is None else flatten(baseline_config)
+    if set(config) - (set(BASE) if allowed_fields is None else set(allowed_fields)):
+        raise ValueError("Unapproved launch override")
     command = ["bash", str(stage / "run-arm.sh"), str(stage), arm]
-    command += [k + "=" + str(v) for k, v in config.items() if v != BASE[k]]
+    command += [k + "=" + ("null" if v is None else str(v)) for k, v in config.items() if v != base_values.get(k)]
     env = dict(os.environ, GEN_TP="8", RSI_SEARCH_TRIAL=str(directory))
     if code_snapshot(stage) != snapshot:
         raise RuntimeError("Frozen source fingerprint changed")
     with (directory / "compose-audit.log").open("w") as log:
         subprocess.run(command, env=env | {"RSI_Q35_COMPOSE_ONLY": "1"}, stdout=log,
                        stderr=subprocess.STDOUT, timeout=min(timeout, 120), check=True)
-    changes = audit_config(yaml.safe_load((stage / "baseline/resolved.yaml").read_text()),
-                           yaml.safe_load((directory / "resolved.yaml").read_text()), config)
+    resolved = yaml.safe_load((directory / "resolved.yaml").read_text())
+    changes = audit_config(baseline_config, resolved, config, allowed_fields)
+    if configuration_validator is not None:
+        configuration_validator(resolved)
     write(directory / "constraint-audit.json", changes)
     from .memory import sample_hbm
     status = None

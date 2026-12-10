@@ -1,0 +1,358 @@
+{
+  "schema": 1,
+  "model": {
+    "name": "qwen3_5_moe_text",
+    "layers": 40,
+    "hidden": 2048,
+    "heads": 16,
+    "kv_heads": 2,
+    "head_dim": 256,
+    "vocab": 248320,
+    "experts": 256,
+    "topk": 8,
+    "layer_types": [
+      "linear_attention",
+      "linear_attention",
+      "linear_attention",
+      "full_attention",
+      "linear_attention",
+      "linear_attention",
+      "linear_attention",
+      "full_attention",
+      "linear_attention",
+      "linear_attention",
+      "linear_attention",
+      "full_attention",
+      "linear_attention",
+      "linear_attention",
+      "linear_attention",
+      "full_attention",
+      "linear_attention",
+      "linear_attention",
+      "linear_attention",
+      "full_attention",
+      "linear_attention",
+      "linear_attention",
+      "linear_attention",
+      "full_attention",
+      "linear_attention",
+      "linear_attention",
+      "linear_attention",
+      "full_attention",
+      "linear_attention",
+      "linear_attention",
+      "linear_attention",
+      "full_attention",
+      "linear_attention",
+      "linear_attention",
+      "linear_attention",
+      "full_attention",
+      "linear_attention",
+      "linear_attention",
+      "linear_attention",
+      "full_attention"
+    ],
+    "layer_parameters": [
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 30939648,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 30939648,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 30939648,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 30939648,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 30939648,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 30939648,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 30939648,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 30939648,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 30939648,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 37394624,
+        "expert_parameters": 805306368
+      },
+      {
+        "dense_parameters": 30939648,
+        "expert_parameters": 805306368
+      }
+    ],
+    "embedding_parameters": 508559360,
+    "output_parameters": 508559360,
+    "tied_embeddings": false,
+    "extra_parameters": 1291214064,
+    "stored_bytes": 71903655008,
+    "linear_key_heads": 16,
+    "linear_value_heads": 32,
+    "linear_key_dim": 128,
+    "linear_value_dim": 128,
+    "linear_conv": 4
+  },
+  "script": {
+    "tp": 2,
+    "pp": 2,
+    "ep": 8,
+    "etp": 1,
+    "cp": 1,
+    "sequence_parallel": true,
+    "param_offload": true,
+    "optimizer_offload": true,
+    "distributed_optimizer": true,
+    "recompute_method": "uniform",
+    "recompute_layers": 1,
+    "recompute_granularity": "full",
+    "micro_batch": 1,
+    "dynamic_batch": true,
+    "micro_tokens": 8192,
+    "mini_batch": 32,
+    "epochs": 1,
+    "rollout_tp": 8,
+    "rollout_pp": 1,
+    "rollout_ep": 1,
+    "kv_utilization": 0.6,
+    "max_seqs": 256,
+    "prefill_tokens": 8192,
+    "free_cache": true,
+    "enforce_eager": false,
+    "cards": 16,
+    "batch": 32,
+    "rollout_n": 5,
+    "prompt_tokens": 1024,
+    "response_tokens": 2048,
+    "weight_bytes": 2,
+    "gradient_bytes": 4,
+    "optimizer_bytes": 12,
+    "ref_offload": false,
+    "ref_tp": 2,
+    "ref_pp": 2,
+    "ref_ep": 8,
+    "ref_etp": 1,
+    "cpu_optimizer_fraction": 1.0
+  },
+  "hardware": {
+    "cards": 16,
+    "capacity_gib": 64,
+    "compute_tflops": 100,
+    "hbm_gb_s": 800,
+    "h2d_gb_s": 8.878397793950205,
+    "d2h_gb_s": 8.878397793950205,
+    "placement": "default",
+    "collectives": [
+      {
+        "operation": "all_reduce",
+        "group": 16,
+        "payload_bytes": 134217728,
+        "algorithm_gb_s": 65.11809141261747,
+        "latency_us": 0
+      }
+    ],
+    "collective_fallback": {
+      "algorithm_gb_s": 65.11809141261747,
+      "latency_us": 10
+    },
+    "provenance": {
+      "config.json": {
+        "sha256": "a2619dc4d764affa76f420443393196d2bda5d8cfecfc7da235ff4a05a442ace"
+      },
+      "model.safetensors.index.json": {
+        "sha256": "d8d0b7ca4e61ae107e3e87a3ff21136b3ac7c789e64bb24267227ca804e04205"
+      },
+      "topology.json": {
+        "sha256": "e861a0509cd3d9542f9e4c333d0f528497f95728c7e85e3b16d2fea1abe62b81"
+      },
+      "probe.log": {
+        "sha256": "91bb1945fc6071f09c8ef9a653160bcaa030ff6f0e493886d8bf970508944663"
+      }
+    },
+    "assumptions": [
+      "compute_tflops=100 and hbm_gb_s=800 are unmeasured starting priors, NOT hardware specifications",
+      "D2H uses measured H2D as an unmeasured proxy",
+      "Unmeasured collectives/groups use the 16-rank all-reduce rate as an explicit proxy; latency 10us is assumed"
+    ]
+  },
+  "runtime": {
+    "prompt_mean": 204.65625,
+    "response_mean": 1848.0874633789062,
+    "activation_multiplier": 1,
+    "decode_tail_factor": 1.1,
+    "moe_imbalance": 1.1,
+    "comm_overlap": 0.3,
+    "transfer_overlap": 0.2,
+    "rollout_weight_retention": 0,
+    "rollout_cache_retention": 0,
+    "selective_recompute_fraction": 0.1,
+    "workspace_gib": 2,
+    "allocator_reserve_gib": 1,
+    "graph_gib": 1,
+    "load_temporary_fraction": 0.2,
+    "extra_resident_fraction": 1,
+    "forward_buffers": 8,
+    "logits_materialized_fraction": 0.1,
+    "reshard_buffer_gib": 1,
+    "optimizer_cpu_seconds": 0.1,
+    "other_seconds": 10,
+    "memory_uncertainty_gib": 3,
+    "safety_margin_gib": 2,
+    "trial_steps": 4,
+    "startup_seconds": 600
+  },
+  "provenance": {
+    "model": "Read-only safetensors tensor headers and config.json, Qwen3.5-35B-A3B",
+    "tensor_header_sha256": {
+      "model.safetensors-00001-of-00014.safetensors": "7258e5607c88f9c2a57442daa6b35fd03b67748b35dc675d80abcca8306f7b79",
+      "model.safetensors-00002-of-00014.safetensors": "da86c779827f550e37108c71f49389af9e4748e91f5e2fcafd909f9bfbae224f",
+      "model.safetensors-00003-of-00014.safetensors": "c76ecbb8846a36822ff25a2c9c1d0c4ff88d0457b6eec1e2c49691831710d19c",
+      "model.safetensors-00004-of-00014.safetensors": "96164d84e600787afa3382f0504814826c30cc01a588ae36ed7d6f762ddcf103",
+      "model.safetensors-00005-of-00014.safetensors": "6fe09c76fda2966a878cf8022df68219304b383332816298be251bf469522de0",
+      "model.safetensors-00006-of-00014.safetensors": "d046e1c1f93c5b860bf19fe945348d47d37db065374e602b8edade922ac55251",
+      "model.safetensors-00007-of-00014.safetensors": "fa9f8f3a6ae48afa0282407bccb0aa76fff8895edcc881d83b4051fff74076da",
+      "model.safetensors-00008-of-00014.safetensors": "8cdb975ddd7c96811076c7d890c191ab8e7586b404ed4c591b70559285703a12",
+      "model.safetensors-00009-of-00014.safetensors": "0dcc9ac625c835a163f22100d3634400703465e662a72ef6dfff8861445b276e",
+      "model.safetensors-00010-of-00014.safetensors": "a804819b40437e86d369aded578d0391c280cf5303375b3ea704f911c364ed45",
+      "model.safetensors-00011-of-00014.safetensors": "cf48dc99f81ccef189f530e158589a2448e9a0ea24684049b7ba31a665bb8524",
+      "model.safetensors-00012-of-00014.safetensors": "1dc1ac0e6cbbf753f4b239475460e305ada18a244c06198962c87383b9c26883",
+      "model.safetensors-00013-of-00014.safetensors": "3141fc97fe31229a9e6680d12ca8c9dbca665f3cd9b70bfd1c82b836a8ff7c81",
+      "model.safetensors-00014-of-00014.safetensors": "d6d6f3155bd210da84591c715306d39d0ba4c1a7878db8bdcc65dc52054e85d2"
+    },
+    "resolved_script_sha256": "3ecfd069820c200c9df49899a4e6155aa64e24c4c063426880b7d1e5d75bfc94",
+    "runtime": "Lengths from baseline steps 2/3 only; all efficiency, retention and workspace constants are explicit unmeasured priors",
+    "software": "Frozen Qwen3.5/geo3k MindSpeed stage; see high-order-evidence protocol for code hashes"
+  }
+}

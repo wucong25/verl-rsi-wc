@@ -4,6 +4,8 @@
 
 ## 当前支持的功能
 
+新增 **[物理模型驱动 RSI](reports/physics-model.md)**：从真实模型 tensor header 与最终脚本配置建模各阶段计算、通信、传输和显存，用历史反馈校正残差、评估 OOM 风险并选择下一候选。支持预测失效回退、运行前封存预测、配置审计和预算内闭环。新版尚无训练收益证明。
+
 | 功能 | 入口 | 当前范围 |
 |---|---|---|
 | 单次 RL 训练和评估 | `rsi.data`、`rsi.launch` | GSM8K 数据准备、训练、checkpoint 恢复、独立留出评估。可选 CPU Adam、NPU BF16 Adam 和 NPU FP32 Adam，显存需求由拓扑和工作负载决定。 |
@@ -18,6 +20,22 @@
 | 隔离补丁与权重验收 | `rsi.sandbox`、`rsi.dgm`、`rsi.weights` | 评估调用方提供的 CPU PPO 补丁及候选树，用可信模型配置和 tokenizer 接收合规的 safetensors 分片。候选的隔离 NPU 训练仍受设备访问限制。 |
 
 ## 参考执行示例
+
+### 模型结构与物理成本驱动的 RSI
+
+详见[建模公式、边界与完整用法](reports/physics-model.md)，输入示例为 [Qwen3.5 模型/脚本/硬件画像](examples/physics-qwen35.json)。模型区分 MoE 总参数与激活参数，分别计算 actor/ref/rollout 的分片与驻留，包含重计算、CPU Adam、GQA KV 复制和线性注意力状态。
+
+```bash
+# 仅建模与提出下一轮候选，不启动训练。
+python -m rsi.physics_search plan \
+  --context examples/physics-qwen35.json \
+  --baseline reports/high-order-evidence/reference.json \
+  --output /tmp/physics-proposal.json
+```
+
+RSI 每轮先预测各阶段耗时与显存，再用已完成实验校正残差、评估风险并选择下一候选。预测持续不如常数对照时回退到覆盖探索；阶段未知的 OOM 不作为确定边界。`campaign --space` 支持受审计的 TP/PP/EP、microbatch 等执行参数空间，训练前检查最终配置是否与建模输入一致。
+
+[随机组历史回放](reports/physics-replay/random/replay.md)和[高阶组历史回放](reports/physics-replay/high_order/replay.md)保留预测与实测差距。当前画像仍包含未测量的 GEMM/HBM 效率和驻留先验，**历史回放尚未证明预测优于常数基线，也没有新版真机搜索优于随机搜索的证据**。本次没有增加训练实验；新训练需另计预算。代码修改方向会输出为 profiling 建议，不自动重写未经验证的训练源码。
 
 ### 1. 环境、数据和训练
 
