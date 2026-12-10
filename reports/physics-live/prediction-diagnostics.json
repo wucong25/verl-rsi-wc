@@ -1,0 +1,233 @@
+{
+  "trials": [
+    {
+      "trial": 1,
+      "route": "physics_cost_rank",
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "status": "oom",
+      "predicted_gain_percent": 7.830046014476011,
+      "actual_gain_percent": null,
+      "predicted_step_seconds": 140.4199253747003,
+      "actual_step_seconds": null,
+      "predicted_peak_gib": 58.60660641640425,
+      "predicted_upper_peak_gib": 61.60660641640425,
+      "actual_peak_gib": 63.82421875,
+      "risk_heuristic": 0.0,
+      "validation_before": {
+        "prospective_samples": 0,
+        "global_log_mae": null,
+        "local_log_mae": null,
+        "constant_log_mae": null,
+        "ranking_trusted": true,
+        "local_enabled": false,
+        "rule": "local: >=3 forecasts and 10% lower MAE; rank: beat constant after >=3 forecasts"
+      }
+    },
+    {
+      "trial": 2,
+      "route": "physical_coverage_exploration",
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "status": "ok",
+      "predicted_gain_percent": -12.483247107272843,
+      "actual_gain_percent": -3.2455275255011684,
+      "predicted_step_seconds": 173.01244063594038,
+      "actual_step_seconds": 159.42526957485825,
+      "predicted_peak_gib": 40.315234375,
+      "predicted_upper_peak_gib": 43.315234375,
+      "actual_peak_gib": 50.8515625,
+      "risk_heuristic": 1.8929286085488555e-05,
+      "validation_before": {
+        "prospective_samples": 0,
+        "global_log_mae": null,
+        "local_log_mae": null,
+        "constant_log_mae": null,
+        "ranking_trusted": true,
+        "local_enabled": false,
+        "rule": "local: >=3 forecasts and 10% lower MAE; rank: beat constant after >=3 forecasts"
+      }
+    },
+    {
+      "trial": 3,
+      "route": "physics_cost_rank",
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "status": "ok",
+      "predicted_gain_percent": 4.97967865635256,
+      "actual_gain_percent": 1.824886657174818,
+      "predicted_step_seconds": 138.45326542906648,
+      "actual_step_seconds": 150.97695642523468,
+      "predicted_peak_gib": 51.07477047890425,
+      "predicted_upper_peak_gib": 61.611098603904246,
+      "actual_peak_gib": 56.3623046875,
+      "risk_heuristic": 0.21050689365333994,
+      "validation_before": {
+        "prospective_samples": 1,
+        "global_log_mae": 0.08178821998318796,
+        "local_log_mae": 0.08178821998318796,
+        "constant_log_mae": 0.05155172933660607,
+        "ranking_trusted": true,
+        "local_enabled": false,
+        "rule": "local: >=3 forecasts and 10% lower MAE; rank: beat constant after >=3 forecasts"
+      }
+    },
+    {
+      "trial": 4,
+      "route": "physics_cost_rank",
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "status": "ok",
+      "predicted_gain_percent": 1.1079979504794002,
+      "actual_gain_percent": 1.0946361123356008,
+      "predicted_step_seconds": 149.75558137269425,
+      "actual_step_seconds": 151.3421956798993,
+      "predicted_peak_gib": 50.8515625,
+      "predicted_upper_peak_gib": 61.387890625,
+      "actual_peak_gib": 51.69140625,
+      "risk_heuristic": 7.050427197171793e-05,
+      "validation_before": {
+        "prospective_samples": 2,
+        "global_log_mae": 0.08419130186924556,
+        "local_log_mae": 0.08417631165767811,
+        "constant_log_mae": 0.04027804494748689,
+        "ranking_trusted": true,
+        "local_enabled": false,
+        "rule": "local: >=3 forecasts and 10% lower MAE; rank: beat constant after >=3 forecasts"
+      }
+    },
+    {
+      "trial": 5,
+      "route": "prediction_failed_coverage",
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "status": "ok",
+      "predicted_gain_percent": -13.314609835278768,
+      "actual_gain_percent": -5.759664743866255,
+      "predicted_step_seconds": 175.5945881121568,
+      "actual_step_seconds": 160.86207917006686,
+      "predicted_peak_gib": 50.861247573047876,
+      "predicted_upper_peak_gib": 61.39757569804787,
+      "actual_peak_gib": 46.615234375,
+      "risk_heuristic": 5.714083464120167e-06,
+      "validation_before": {
+        "prospective_samples": 3,
+        "global_log_mae": 0.05964052186247494,
+        "local_log_mae": 0.0654652573953381,
+        "constant_log_mae": 0.02701205808595514,
+        "ranking_trusted": false,
+        "local_enabled": false,
+        "rule": "local: >=3 forecasts and 10% lower MAE; rank: beat constant after >=3 forecasts"
+      }
+    },
+    {
+      "trial": 6,
+      "route": "prediction_failed_coverage",
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "status": "ok",
+      "predicted_gain_percent": 0.0,
+      "actual_gain_percent": 0.3299134841068696,
+      "predicted_step_seconds": 151.4148701450322,
+      "actual_step_seconds": 153.53769852011465,
+      "predicted_peak_gib": 50.8515625,
+      "predicted_upper_peak_gib": 61.387890625,
+      "actual_peak_gib": 41.380859375,
+      "risk_heuristic": 2.128351800319655e-05,
+      "validation_before": {
+        "prospective_samples": 4,
+        "global_log_mae": 0.06663802004376261,
+        "local_log_mae": 0.06622022207224564,
+        "constant_log_mae": 0.03544999514447306,
+        "ranking_trusted": false,
+        "local_enabled": false,
+        "rule": "local: >=3 forecasts and 10% lower MAE; rank: beat constant after >=3 forecasts"
+      }
+    }
+  ],
+  "successful_prediction_errors": {
+    "samples": 5,
+    "step_mape": 0.05681428316306079,
+    "baseline_step_mape": 0.02523618933830285,
+    "peak_mae_gib": 6.076084481328725
+  },
+  "historical_winner_config": {
+    "actor_rollout_ref.actor.megatron.param_offload": false,
+    "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+    "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+    "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+    "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+  },
+  "historical_winner_posthoc_audit": [
+    {
+      "trial": 1,
+      "already_tried": false,
+      "memory_safe_estimate": true,
+      "upper_peak_gib": 48.80660641640425
+    },
+    {
+      "trial": 2,
+      "already_tried": false,
+      "memory_safe_estimate": true,
+      "upper_peak_gib": 50.49297911494798
+    },
+    {
+      "trial": 3,
+      "already_tried": false,
+      "memory_safe_estimate": true,
+      "upper_peak_gib": 61.611098603904246
+    },
+    {
+      "trial": 4,
+      "already_tried": false,
+      "memory_safe_estimate": false,
+      "upper_peak_gib": 66.87926266640424
+    },
+    {
+      "trial": 5,
+      "already_tried": false,
+      "memory_safe_estimate": false,
+      "upper_peak_gib": 66.88894773945212
+    },
+    {
+      "trial": 6,
+      "already_tried": false,
+      "memory_safe_estimate": false,
+      "upper_peak_gib": 66.87926266640424
+    }
+  ],
+  "limits": [
+    "Historical winner used only for post-run diagnosis, never fed into the live policy",
+    "OOM peak is censored at capacity and excluded from successful prediction errors"
+  ]
+}

@@ -1,0 +1,347 @@
+{
+  "runs": {
+    "random": {
+      "baseline": {
+        "status": "ok",
+        "elapsed_seconds": 1185.6983100497164,
+        "throughput": 132.9606676967302,
+        "tokens": 656878,
+        "reward": 0.2081250101327896,
+        "hbm_gib": 53.0517578125,
+        "phases": {
+          "gen": 68.69768355018459,
+          "update_actor": 36.59120308980346,
+          "old_log_prob": 15.135517120128497,
+          "ref": 13.745415264973417
+        }
+      },
+      "startup_seconds": 0,
+      "rows": [
+        {
+          "trial": 1,
+          "status": "ok",
+          "qualified": true,
+          "throughput": 130.12704744668005,
+          "best_throughput": 132.9606676967302,
+          "best_gain_percent": 0.0,
+          "candidate_seconds": 1217.0773184797727,
+          "end_to_end_seconds": 2402.775628529489,
+          "route": "uniform_random",
+          "config": {
+            "actor_rollout_ref.actor.megatron.param_offload": true,
+            "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+            "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+          },
+          "sha256": "04fabdae4d815bc898e82c847b897217a8283f0dd78027aacc69ec4e1309c8d2"
+        },
+        {
+          "trial": 2,
+          "status": "oom",
+          "qualified": false,
+          "throughput": null,
+          "best_throughput": 132.9606676967302,
+          "best_gain_percent": 0.0,
+          "candidate_seconds": 1868.1176182799973,
+          "end_to_end_seconds": 3053.8159283297136,
+          "route": "uniform_random",
+          "config": {
+            "actor_rollout_ref.actor.megatron.param_offload": true,
+            "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+            "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+          },
+          "sha256": "17ba5f3526c586f5d4b8a4f2dae4f4e6a3a8708fcaf8a042d2e03ba421cf7091"
+        },
+        {
+          "trial": 3,
+          "status": "ok",
+          "qualified": true,
+          "throughput": 132.90917580751602,
+          "best_throughput": 132.9606676967302,
+          "best_gain_percent": 0.0,
+          "candidate_seconds": 3072.90105320001,
+          "end_to_end_seconds": 4258.599363249727,
+          "route": "uniform_random",
+          "config": {
+            "actor_rollout_ref.actor.megatron.param_offload": false,
+            "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+            "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+          },
+          "sha256": "1d455716ebd1121827e99c8e81583966038cad293ac602b015a17bbe1eeaa29f"
+        },
+        {
+          "trial": 4,
+          "status": "ok",
+          "qualified": true,
+          "throughput": 142.31384528761234,
+          "best_throughput": 142.31384528761234,
+          "best_gain_percent": 7.034544691228373,
+          "candidate_seconds": 4193.236665559933,
+          "end_to_end_seconds": 5378.934975609649,
+          "route": "uniform_random",
+          "config": {
+            "actor_rollout_ref.actor.megatron.param_offload": false,
+            "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+            "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+          },
+          "sha256": "a6117ce1e8fe1b54510dabf927b17ecfb18a2897e001016ff401d351ac1b5c6c"
+        },
+        {
+          "trial": 5,
+          "status": "oom",
+          "qualified": false,
+          "throughput": null,
+          "best_throughput": 142.31384528761234,
+          "best_gain_percent": 7.034544691228373,
+          "candidate_seconds": 4731.969047049992,
+          "end_to_end_seconds": 5917.667357099708,
+          "route": "uniform_random",
+          "config": {
+            "actor_rollout_ref.actor.megatron.param_offload": false,
+            "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+            "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+          },
+          "sha256": "6b57de75d6a05a7769e06847d826133be8e926dbc5d6cf0cd88abd77d0486800"
+        },
+        {
+          "trial": 6,
+          "status": "ok",
+          "qualified": true,
+          "throughput": 135.48518777897593,
+          "best_throughput": 142.31384528761234,
+          "best_gain_percent": 7.034544691228373,
+          "candidate_seconds": 5922.896499840077,
+          "end_to_end_seconds": 7108.594809889793,
+          "route": "uniform_random",
+          "config": {
+            "actor_rollout_ref.actor.megatron.param_offload": true,
+            "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+            "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+          },
+          "sha256": "de82ab77d00b9d2f8f995f6035a2f8b3672681a7527cb6c9dd911128ed906089"
+        }
+      ]
+    },
+    "physics": {
+      "baseline": {
+        "status": "ok",
+        "elapsed_seconds": 1178.6570321102627,
+        "throughput": 133.8604902582284,
+        "tokens": 648591,
+        "reward": 0.23343749344348907,
+        "hbm_gib": 53.115234375,
+        "phases": {
+          "gen": 67.63660700013861,
+          "update_actor": 36.51329428004101,
+          "old_log_prob": 14.747350410092622,
+          "ref": 12.937209645286202
+        },
+        "tokens_per_step": 324295.5,
+        "step_seconds": 151.4148701450322
+      },
+      "startup_seconds": 18.745802650228143,
+      "rows": [
+        {
+          "trial": 1,
+          "status": "oom",
+          "qualified": false,
+          "throughput": null,
+          "best_throughput": 133.8604902582284,
+          "best_gain_percent": 0.0,
+          "candidate_seconds": 525.6366590103135,
+          "end_to_end_seconds": 1723.0394937708043,
+          "route": "physics_cost_rank",
+          "config": {
+            "actor_rollout_ref.actor.megatron.param_offload": false,
+            "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+            "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+          },
+          "sha256": "9a468d855ac3e6262c9560214cc83b0336acc0e220cf3bd8e666b78169b4b1e5"
+        },
+        {
+          "trial": 2,
+          "status": "ok",
+          "qualified": true,
+          "throughput": 129.5160112011268,
+          "best_throughput": 133.8604902582284,
+          "best_gain_percent": 0.0,
+          "candidate_seconds": 1741.8585328203626,
+          "end_to_end_seconds": 2939.2613675808534,
+          "route": "physical_coverage_exploration",
+          "config": {
+            "actor_rollout_ref.actor.megatron.param_offload": true,
+            "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+            "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+          },
+          "sha256": "a7c3e6bdf1c681114ba073064f610b2198a7cd21bba8f74418c0e9b99d19ba42"
+        },
+        {
+          "trial": 3,
+          "status": "ok",
+          "qualified": true,
+          "throughput": 136.3032924841796,
+          "best_throughput": 136.3032924841796,
+          "best_gain_percent": 1.824886657174818,
+          "candidate_seconds": 2901.8389410604723,
+          "end_to_end_seconds": 4099.241775820963,
+          "route": "physics_cost_rank",
+          "config": {
+            "actor_rollout_ref.actor.megatron.param_offload": false,
+            "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+            "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+          },
+          "sha256": "b53d4eee00d7f1505ccc24626c7bde1986dce55e581c609c28773e3cd0d621f3"
+        },
+        {
+          "trial": 4,
+          "status": "ok",
+          "qualified": true,
+          "throughput": 135.32577552474444,
+          "best_throughput": 136.3032924841796,
+          "best_gain_percent": 1.824886657174818,
+          "candidate_seconds": 4085.111332770437,
+          "end_to_end_seconds": 5282.514167530928,
+          "route": "physics_cost_rank",
+          "config": {
+            "actor_rollout_ref.actor.megatron.param_offload": true,
+            "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+            "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+          },
+          "sha256": "464a1f79fdca7c55b4d723fd1d5645012acb991bc6f3bf7df243cf3f3de8a965"
+        },
+        {
+          "trial": 5,
+          "status": "ok",
+          "qualified": true,
+          "throughput": 126.15057479485868,
+          "best_throughput": 136.3032924841796,
+          "best_gain_percent": 1.824886657174818,
+          "candidate_seconds": 5315.038255540654,
+          "end_to_end_seconds": 6512.441090301145,
+          "route": "prediction_failed_coverage",
+          "config": {
+            "actor_rollout_ref.actor.megatron.param_offload": true,
+            "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+            "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+          },
+          "sha256": "e9a978e3ae5c6f68bd78a9d59b0827126c20da3d0bfc7b090f2dc9f466ed643e"
+        },
+        {
+          "trial": 6,
+          "status": "ok",
+          "qualified": true,
+          "throughput": 134.30211406548185,
+          "best_throughput": 136.3032924841796,
+          "best_gain_percent": 1.824886657174818,
+          "candidate_seconds": 6481.259778510779,
+          "end_to_end_seconds": 7678.66261327127,
+          "route": "prediction_failed_coverage",
+          "config": {
+            "actor_rollout_ref.actor.megatron.param_offload": true,
+            "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+            "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+            "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+          },
+          "sha256": "88fb5fe2e9b3f8f27ba122ecf6a7a8b4a252a28bd227d47a7c99708f2a29a847"
+        }
+      ]
+    }
+  },
+  "comparisons": {
+    "candidate_seconds": {
+      "common_seconds": 5922.896499840077,
+      "common_npu_hours": 26.323984443733675,
+      "arms": {
+        "random": {
+          "at_common_budget": {
+            "gain_percent": 7.034544691228373,
+            "throughput": 142.31384528761234
+          },
+          "mean_best_gain_percent": 2.054293774202346,
+          "threshold_seconds": {
+            "1": 4193.236665559933,
+            "3": 4193.236665559933,
+            "5": 4193.236665559933,
+            "7": 4193.236665559933
+          }
+        },
+        "physics": {
+          "at_common_budget": {
+            "gain_percent": 1.824886657174818,
+            "throughput": 136.3032924841796
+          },
+          "mean_best_gain_percent": 0.9308093818156179,
+          "threshold_seconds": {
+            "1": 2901.8389410604723,
+            "3": null,
+            "5": null,
+            "7": null
+          }
+        }
+      }
+    },
+    "end_to_end_seconds": {
+      "common_seconds": 7108.594809889793,
+      "common_npu_hours": 31.593754710621305,
+      "arms": {
+        "random": {
+          "at_common_budget": {
+            "gain_percent": 7.034544691228373,
+            "throughput": 142.31384528761234
+          },
+          "mean_best_gain_percent": 1.7116419953966924,
+          "threshold_seconds": {
+            "1": 5378.934975609649,
+            "3": 5378.934975609649,
+            "5": 5378.934975609649,
+            "7": 5378.934975609649
+          }
+        },
+        "physics": {
+          "at_common_budget": {
+            "gain_percent": 1.824886657174818,
+            "throughput": 136.3032924841796
+          },
+          "mean_best_gain_percent": 0.77254764766736,
+          "threshold_seconds": {
+            "1": 4099.241775820963,
+            "3": null,
+            "5": null,
+            "7": null
+          }
+        }
+      }
+    }
+  },
+  "devices": 16,
+  "kind": "single-seed prospective physics run versus historical random control",
+  "limits": [
+    "Cross-time control; baseline normalization cannot remove all environment drift",
+    "Model design followed historical experiments; runtime history is empty",
+    "Four training steps, throughput from steps 2 and 3; not long-run quality evidence",
+    "Best eligible candidate is distinct from controller provisional adoption"
+  ],
+  "baseline_drift_percent": 0.6767584557792583
+}

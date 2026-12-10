@@ -1,0 +1,9 @@
+{
+  "complete": true,
+  "stop": "attempt_budget",
+  "attempts": 6,
+  "seconds": 7659.916810621042,
+  "integrity": true,
+  "released": false,
+  "note": "Single adaptive campaign, not a random-search comparison"
+}

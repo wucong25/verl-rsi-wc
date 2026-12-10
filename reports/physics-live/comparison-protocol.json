@@ -1,0 +1,30 @@
+{
+  "source_commit": "6597795",
+  "source_normalized_sha256": "92fea682d3c185b3534fa1242639df55892824c54d81ea51945c312ef5bee95a",
+  "seed": 20261210,
+  "trials": 6,
+  "timeout": 1500,
+  "total_seconds": 10800,
+  "baseline_remeasured": true,
+  "history_imported": false,
+  "historical_random": "/data/verl-rsi/qwen35.Za3b8x/high-order-seed20261210/random",
+  "metrics": [
+    "time_to_3pct",
+    "time_to_5pct",
+    "best_throughput_by_trial",
+    "best_throughput_by_equal_device_seconds",
+    "time_averaged_best_gain"
+  ],
+  "limits": [
+    "cross-time historical control",
+    "one seed exploratory",
+    "model developed after historical data; no historical observations supplied at runtime"
+  ],
+  "target_snapshot": {
+    "/verl/verl": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+    "/verl/examples/grpo_trainer": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+    "/vllm/vllm": "346ad769e7fb4bf08d0faf0ef75a4877cd89e685dc028c5f4e5cf862c2f1ba84",
+    "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": "852116bf787b499f9ba31e41719743bce0cffc00a7e353e402aff79e0cfdb9bd"
+  },
+  "launcher_sha256": "ec45cb5244ebda740a47bd2ec39aacc5963e930f7c1fc91e9f4ec0e1051456ac"
+}

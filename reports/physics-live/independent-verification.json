@@ -1,0 +1,59 @@
+{
+  "verified": true,
+  "runs": [
+    {
+      "trial": "baseline",
+      "status": "ok",
+      "peak_gib": 53.115234375,
+      "memory_samples": 431,
+      "throughput": 133.8604902582284
+    },
+    {
+      "trial": "trial-001",
+      "status": "oom",
+      "peak_gib": 63.82421875,
+      "memory_samples": 190,
+      "throughput": null
+    },
+    {
+      "trial": "trial-002",
+      "status": "ok",
+      "peak_gib": 50.8515625,
+      "memory_samples": 446,
+      "throughput": 129.5160112011268
+    },
+    {
+      "trial": "trial-003",
+      "status": "ok",
+      "peak_gib": 56.3623046875,
+      "memory_samples": 425,
+      "throughput": 136.3032924841796
+    },
+    {
+      "trial": "trial-004",
+      "status": "ok",
+      "peak_gib": 51.69140625,
+      "memory_samples": 433,
+      "throughput": 135.32577552474444
+    },
+    {
+      "trial": "trial-005",
+      "status": "ok",
+      "peak_gib": 46.615234375,
+      "memory_samples": 451,
+      "throughput": 126.15057479485868
+    },
+    {
+      "trial": "trial-006",
+      "status": "ok",
+      "peak_gib": 41.380859375,
+      "memory_samples": 428,
+      "throughput": 134.30211406548185
+    }
+  ],
+  "protocol_sha256": "a925a367ea94fb9706e3a81b822d9ab990989516d35e7e6f5a73b8db13a034d1",
+  "limits": [
+    "Same-account integrity checks, not independent trusted hardware capture",
+    "HBM peak independently recalculated from saved sensor aggregate; no per-sample HBM trace"
+  ]
+}

@@ -12,7 +12,7 @@ python -m rsi toy --output /tmp/rsi-architecture-demo  # CPU 合成流程验证�
 python -m rsi report --run /tmp/rsi-architecture-demo
 ```
 
-新增 **[物理模型驱动 RSI](reports/physics-model.md)**：从真实模型 tensor header 与最终脚本配置建模各阶段计算、通信、传输和显存，用历史反馈校正残差、评估 OOM 风险并选择下一候选。支持预测失效回退、运行前封存预测、配置审计和预算内闭环。新版尚无训练收益证明。
+新增 **[物理模型驱动 RSI](reports/physics-model.md)**：从真实模型 tensor header 与最终脚本配置建模各阶段计算、通信、传输和显存，用历史反馈校正残差、评估 OOM 风险并选择下一候选。支持预测失效回退、运行前封存预测、配置审计和预算内闭环。[6 轮真机验证](reports/physics-live/README.md)最佳提升 **1.82%**，低于历史随机搜索的 **7.03%**，尚未证明更高的搜索效率。
 
 | 功能 | 入口 | 当前范围 |
 |---|---|---|
@@ -43,7 +43,7 @@ python -m rsi.physics_search plan \
 
 RSI 每轮先预测各阶段耗时与显存，再用已完成实验校正残差、评估风险并选择下一候选。预测持续不如常数对照时回退到覆盖探索；阶段未知的 OOM 不作为确定边界。`campaign --space` 支持受审计的 TP/PP/EP、microbatch 等执行参数空间，训练前检查最终配置是否与建模输入一致。
 
-[随机组历史回放](reports/physics-replay/random/replay.md)和[高阶组历史回放](reports/physics-replay/high_order/replay.md)保留预测与实测差距。当前画像仍包含未测量的 GEMM/HBM 效率和驻留先验，**历史回放尚未证明预测优于常数基线，也没有新版真机搜索优于随机搜索的证据**。本次没有增加训练实验；新训练需另计预算。代码修改方向会输出为 profiling 建议，不自动重写未经验证的训练源码。
+[随机组历史回放](reports/physics-replay/random/replay.md)和[高阶组历史回放](reports/physics-replay/high_order/replay.md)保留预测与实测差距。当前画像仍包含未测量的 GEMM/HBM 效率和驻留先验。新增 [6 轮真机对照](reports/physics-live/README.md)：物理 RSI 在 **48.36 分钟**找到 **+1.82%**，但未达到 +3%；历史随机在 **69.89 分钟**达到 **+7.03%**。按 ≥3% 收益目标和共同算力预算，随机搜索更优。新版最佳由模型排序选中，但预测误差仍高于常数基线；跨时段、单 seed 的结论仅供探索。代码修改方向会输出为 profiling 建议，不自动重写未经验证的训练源码。
 
 ### 1. 环境、数据和训练
 
@@ -327,6 +327,7 @@ bash scripts/run.sh -m unittest discover -s tests
 | Qwen3.5 固定算法与工作量筛选 | 16 NPU，geo3k，prompt 1024 / response 2048，train/mini-batch 32、micro 1、rollout n=5；代码不变。actor 参数常驻 + rollout 显存预算 0.4 + block 重计算 12 层 | **133.00 → 139.74 tokens/s/NPU，+5.07%**。稳态 token 数偏差 **-0.029%**；HBM **53.23 → 56.51 GiB**。 | `qwen35.Za3b8x/continuation-screen.json`；完整候选表见[实验报告](reports/qwen35-fixed-performance.md)。 |
 | Qwen3.5 反向顺序复测 | 相同配置先运行候选，再运行新基线；每组 4 步，比较第 2–3 步 | 新基线 **134.76**，候选 **140.16 tokens/s/NPU，+4.01%**；两次增益中位数 **4.54%**。HBM **53.01 → 56.92 GiB**。全部训练成功退出，3,119 个源码/配置文件指纹一致。 | [复测与配置示例](reports/qwen35-fixed-performance.md)；短窗口性能结果，尚未验证长期收敛。 |
 | v3 高阶 RSI / 随机搜索真机对照 | 2026-12-10，16 NPU，单 seed，两组各 6 次，独立冷启动，新基线 132.961 | 随机最佳 **142.314（+7.03%）**；高阶最佳 **137.561（+3.46%）**；OOM 分别 **2/6、3/6**。共同实际算力下随机领先 **3.57 个收益百分点**。 | [全部候选、预测误差与成本](reports/high-order-live.md)；本轮未证明高阶模型更优，赢家来自随机探索。 |
+| 物理建模 RSI / 历史随机 6 轮 | 2026-12-10，16 NPU，相同 23 种候选，新跑基线 133.860 和 6 次候选；不导入历史反馈 | 新版最佳 **136.303（+1.82%）**，候选累计 **48.36 min** 出现；6 轮 **108.02 min**，1 次 OOM。随机在 **69.89 min** 达到 **+7.03%**。共同预算下时间平均最佳提升 **0.93% vs 2.05%**。 | [完整表格、诊断和原始证据](reports/physics-live/README.md)；7 次运行核验通过，新版未达到 +3%，随机更优。 |
 
 仍需实测 EP、n-gram 投机解码和不同 prefill 预算在代表性流量下的收益。完整训练质量评估可使用 1,319 题留出集。
 

@@ -1,0 +1,117 @@
+"""Read-only verification against raw metrics, memory summaries and frozen records.
+
+Run inside the original source environment after all six attempts finish.
+HBM summaries are sensor aggregates, not independent per-sample traces.
+"""
+import argparse
+import json
+import math
+from pathlib import Path
+import statistics
+import sys
+
+
+def load(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def verify(stage, run):
+    import yaml
+    from rsi.core.identity import fingerprint
+    from rsi.record.integrity import source_digest
+    from rsi.plugins.targets.verl.qwen35 import audit_config, code_snapshot
+    from rsi.cli.physics import LAUNCH_FIELDS, validate_composed
+    from rsi.evaluate.checks import performance_checks
+    from rsi.adopt.performance import PerformanceGoal
+    from dataclasses import asdict
+
+    protocol, complete = load(run / "protocol.json"), load(run / "complete.json")
+    assert complete["complete"] and complete["integrity"] and complete["attempts"] == 6
+    assert not protocol["history"]
+    assert protocol["seal"]["rsi"] == source_digest()
+    assert protocol["seal"]["target"]["code"] == code_snapshot(stage)
+    import hashlib
+    assert protocol["seal"]["target"]["launcher"] == hashlib.sha256((stage / "run-arm.sh").read_bytes()).hexdigest()
+    original = yaml.safe_load((stage / "baseline/resolved.yaml").read_text())
+    baseline = load(run / "reference.json")
+    assert load(run / "baseline-receipt.json")["sha256"] == fingerprint(baseline)
+    records = [(run / "baseline", protocol["base"], baseline)]
+    checks = performance_checks(protocol["context"]["hardware"]["capacity_gib"])
+    assert checks.evaluate(baseline, baseline).passed
+    goal = PerformanceGoal(protocol["min_gain"])
+    parent = baseline
+    for i in range(1, 7):
+        directory = run / f"trial-{i:03d}"
+        row, proposal = load(directory / "observation.json"), load(run / f"proposal-{i:03d}.json")
+        assert row["task_id"] == protocol["task_id"]
+        assert row["proposal_sha"] == fingerprint(proposal)
+        chosen = [r for r in proposal["ranking"] if r.get("selected")]
+        assert len(chosen) == 1 and chosen[0]["config"] == row["config"]
+        assert chosen[0]["prediction"] == row["forecast"]
+        verdict = load(run / f"turns/{i:04d}/verdict.json")
+        assert verdict["observation_sha256"] == fingerprint(row)
+        evaluation = checks.evaluate(row["result"], baseline)
+        decision = goal.decide(evaluation, row["result"], parent)
+        assert verdict["evaluation"] == json.loads(json.dumps(asdict(evaluation)))
+        assert verdict["decision"] == asdict(decision)
+        if decision.adopt:
+            parent = row["result"]
+        records.append((directory, row["config"], row["result"]))
+    verified = []
+    for directory, config, result in records:
+        assert load(run / f"intents/{directory.name}.json")["config"] == config
+        resolved = yaml.safe_load((directory / "resolved.yaml").read_text())
+        expected_audit = audit_config(original, resolved, config, LAUNCH_FIELDS)
+        assert load(directory / "constraint-audit.json") == expected_audit
+        validate_composed(protocol["context"], config, resolved)
+        memory = load(directory / "memory-summary.json")
+        assert not memory.get("error") and memory["samples"] >= 2
+        assert set(memory["peak_gib_per_device"]) == set(map(str, range(16)))
+        peak = max(memory["peak_gib_per_device"].values())
+        assert math.isclose(peak, result["hbm_gib"], rel_tol=1e-10)
+        if result["status"] == "ok":
+            metrics = {}
+            for line in (directory / "metrics.jsonl").read_text().splitlines():
+                row = json.loads(line)
+                if "perf/total_num_tokens" in row["data"]:
+                    metrics[int(row["step"])] = row["data"]
+            assert set(metrics) == {1, 2, 3, 4}
+            samples = [metrics[2], metrics[3]]
+            tokens = sum(r["perf/total_num_tokens"] for r in samples)
+            seconds = sum(r["perf/time_per_step"] for r in samples)
+            assert result["tokens"] == tokens
+            assert math.isclose(result["throughput"], tokens / seconds / 16, rel_tol=1e-10)
+            assert math.isclose(result["step_seconds"], seconds / 2, rel_tol=1e-10)
+            assert math.isclose(result["reward"], statistics.mean(r["critic/score/mean"] for r in samples), rel_tol=1e-10)
+            for name in ("gen", "update_actor", "old_log_prob", "ref"):
+                assert math.isclose(result["phases"][name], statistics.mean(r["timing_s/" + name] for r in samples), rel_tol=1e-10)
+        elif result["status"] == "oom":
+            text = (directory / "run.log").read_text(errors="replace")
+            assert any(marker in text for marker in ("out of memory", "Out of memory", "207001"))
+        else:
+            raise ValueError(f"Status requires additional manual verification: {result['status']}")
+        verified.append({"trial": directory.name, "status": result["status"], "peak_gib": peak,
+                         "memory_samples": memory["samples"], "throughput": result.get("throughput")})
+    assert math.isclose(complete["seconds"], sum(r[2]["elapsed_seconds"] for r in records), rel_tol=1e-10)
+    assert load(run / "ledger.json")["incumbent_throughput"] == parent["throughput"]
+    return {"verified": True, "runs": verified, "protocol_sha256": fingerprint(protocol),
+            "limits": ["Same-account integrity checks, not independent trusted hardware capture",
+                       "HBM peak independently recalculated from saved sensor aggregate; no per-sample HBM trace"]}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, help="Original sealed source checkout")
+    parser.add_argument("--stage", required=True, type=Path)
+    parser.add_argument("--run", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    if args.source:
+        sys.path.insert(0, str(args.source.resolve()))
+    result = verify(args.stage, args.run)
+    args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print("VERIFIED", len(result["runs"]), "runs")
+
+
+if __name__ == "__main__":
+    main()

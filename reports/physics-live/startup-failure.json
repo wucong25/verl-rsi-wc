@@ -1,0 +1,11 @@
+{
+  "result": {
+    "status": "invalid_config",
+    "error": "Frozen fields changed: ['ray_kwargs.ray_init.runtime_env.env_vars.PYTHONPATH']",
+    "elapsed_seconds": 18.745802650228143
+  },
+  "training_started": false,
+  "original_run": "/data/verl-rsi/qwen35.Za3b8x/physics-seed20261210",
+  "recovery": "Remove controller-only PYTHONPATH injection, keep exact frozen launch environment",
+  "deducted_seconds": 19
+}
