@@ -31,6 +31,8 @@ python -m rsi report --run /tmp/rsi-architecture-demo
 
 ### 模型结构与物理成本驱动的 RSI
 
+新增 **[真机反馈驱动的模型自进化](reports/model-evolution/README.md)**：按阶段、卸载与并行布局更新残差，逐轮验证并选择性能/显存预测器；支持 OOM 下界、模型版本记录及 `python -m rsi evolve` 导入已完成实验。6 轮数据回放中 step MAPE **5.68% → 5.03%**，显存 MAE **6.08 → 6.55 GiB**；尚未证明整体预测或搜索更优。
+
 详见[建模公式、边界与完整用法](reports/physics-model.md)，输入示例为 [Qwen3.5 模型/脚本/硬件画像](examples/physics-qwen35.json)。模型区分 MoE 总参数与激活参数，分别计算 actor/ref/rollout 的分片与驻留，包含重计算、CPU Adam、GQA KV 复制和线性注意力状态。
 
 ```bash

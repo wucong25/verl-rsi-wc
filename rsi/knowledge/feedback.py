@@ -123,7 +123,7 @@ class FeedbackModel:
     def validation(self):
         pairs, null_errors = [], []
         for row, _, values in self.rows:
-            forecast = row.get("forecast", {})
+            forecast = row.get("forecast") or {}
             if "step" in values and forecast.get("validation_forecasts"):
                 f = forecast["validation_forecasts"]
                 pairs.append((abs(math.log(f["global"]/values["step"])), abs(math.log(f["local"]/values["step"]))))

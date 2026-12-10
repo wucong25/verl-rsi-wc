@@ -1,0 +1,440 @@
+{
+  "version": "feedback-evolution-v1",
+  "task_id": "2d9ea9a7d61c17b31859472e3f462abf996063b83810f310101ded5349fbb138",
+  "revision": "d7fb5d3f235c281d8034f49a54376fbc5f20624226fcc7e40b347fdb4af208d0",
+  "kind": "retrospective fixed-order prefix replay; NOT a new search experiment",
+  "table": [
+    {
+      "trial": "trial-001",
+      "status": "oom",
+      "actual_step_seconds": null,
+      "actual_peak_gib": 63.82421875,
+      "old_online_step_seconds": 140.4199253747003,
+      "legacy_replay_step_seconds": 140.41992537470034,
+      "evolved_step_seconds": 140.41992537470034,
+      "legacy_replay_peak_gib": 58.60660641640425,
+      "evolved_peak_gib": 58.60660641640425,
+      "evolved_upper_peak_gib": 61.60660641640425,
+      "step_expert": "global",
+      "peak_expert": "global",
+      "ranking_trusted": true,
+      "revision": "5ac0e75fe2aeaf0eca40dfec071a444a41bfe8ef2834d62e21caad80469b2214"
+    },
+    {
+      "trial": "trial-002",
+      "status": "ok",
+      "actual_step_seconds": 159.42526957485825,
+      "actual_peak_gib": 50.8515625,
+      "old_online_step_seconds": 173.01244063594038,
+      "legacy_replay_step_seconds": 173.01244063594035,
+      "evolved_step_seconds": 173.01244063594035,
+      "legacy_replay_peak_gib": 40.315234375,
+      "evolved_peak_gib": 40.315234375,
+      "evolved_upper_peak_gib": 43.315234375,
+      "step_expert": "global",
+      "peak_expert": "global",
+      "ranking_trusted": true,
+      "revision": "ffa2606d28447c851d4a68f2ac43bc7913939eea86a15af49c8b0d9089054412"
+    },
+    {
+      "trial": "trial-003",
+      "status": "ok",
+      "actual_step_seconds": 150.97695642523468,
+      "actual_peak_gib": 56.3623046875,
+      "old_online_step_seconds": 138.45326542906648,
+      "legacy_replay_step_seconds": 138.45326542906648,
+      "evolved_step_seconds": 138.45326542906648,
+      "legacy_replay_peak_gib": 51.07477047890425,
+      "evolved_peak_gib": 51.07477047890425,
+      "evolved_upper_peak_gib": 61.611098603904246,
+      "step_expert": "global",
+      "peak_expert": "global",
+      "ranking_trusted": true,
+      "revision": "c11b0e0f48834e0fb7cc223ecc3bccdfac84fdaf8eaf1b11bc8c51d73098006c"
+    },
+    {
+      "trial": "trial-004",
+      "status": "ok",
+      "actual_step_seconds": 151.3421956798993,
+      "actual_peak_gib": 51.69140625,
+      "old_online_step_seconds": 149.75558137269425,
+      "legacy_replay_step_seconds": 149.75558137269425,
+      "evolved_step_seconds": 149.75558137269425,
+      "legacy_replay_peak_gib": 50.8515625,
+      "evolved_peak_gib": 50.8515625,
+      "evolved_upper_peak_gib": 61.387890625,
+      "step_expert": "global",
+      "peak_expert": "global",
+      "ranking_trusted": true,
+      "revision": "ecb0732b187f3489d2cd47d98cc72aab8b3c618b3f9998942c0a913073c529aa"
+    },
+    {
+      "trial": "trial-005",
+      "status": "ok",
+      "actual_step_seconds": 160.86207917006686,
+      "actual_peak_gib": 46.615234375,
+      "old_online_step_seconds": 175.5945881121568,
+      "legacy_replay_step_seconds": 175.59458811215677,
+      "evolved_step_seconds": 151.37853291246574,
+      "legacy_replay_peak_gib": 50.861247573047876,
+      "evolved_peak_gib": 52.4033203125,
+      "evolved_upper_peak_gib": 56.7822265625,
+      "step_expert": "constant",
+      "peak_expert": "constant",
+      "ranking_trusted": false,
+      "revision": "0b9d719afdc031ba36a6ecac3979e31874e62040b5e4c49b3a6ba8407d791e1a"
+    },
+    {
+      "trial": "trial-006",
+      "status": "ok",
+      "actual_step_seconds": 153.53769852011465,
+      "actual_peak_gib": 41.380859375,
+      "old_online_step_seconds": 151.4148701450322,
+      "legacy_replay_step_seconds": 151.4148701450322,
+      "evolved_step_seconds": 151.4148701450322,
+      "legacy_replay_peak_gib": 50.8515625,
+      "evolved_peak_gib": 51.69140625,
+      "evolved_upper_peak_gib": 56.0703125,
+      "step_expert": "constant",
+      "peak_expert": "constant",
+      "ranking_trusted": false,
+      "revision": "f76555384e578af6446844aac057992c649ecda5ae3c4bbe86bd99780e1f6559"
+    }
+  ],
+  "errors": {
+    "legacy_replay": {
+      "step_mape": 0.0568142831630607,
+      "peak_mae_gib": 6.076084481328725
+    },
+    "evolved": {
+      "step_mape": 0.05028824208293832,
+      "peak_mae_gib": 6.55246777921915
+    },
+    "fixed_baseline": {
+      "step_mape": 0.02523618933830285
+    }
+  },
+  "source_files": {
+    "protocol.json": "42e913f38a95fe587d8952d879ba47da058221b146a95c37062bc4ded4d75269",
+    "complete.json": "eb1d1ab4b2da728b2d9ca5b86e12d99c708ea62ca936b913f4f9f9a4383e3a6c",
+    "reference.json": "4691c6fa5e6081d1e047bfb9e160b2b07962f7a3b6b138f84e96d7b6e352d287",
+    "history.json": "aa3c254ad33496b9a1045782e26a28db9eff577da43fa21d348c451f8943f15d",
+    "trial-001/observation.json": "9a468d855ac3e6262c9560214cc83b0336acc0e220cf3bd8e666b78169b4b1e5",
+    "trial-002/observation.json": "a7c3e6bdf1c681114ba073064f610b2198a7cd21bba8f74418c0e9b99d19ba42",
+    "trial-003/observation.json": "b53d4eee00d7f1505ccc24626c7bde1986dce55e581c609c28773e3cd0d621f3",
+    "trial-004/observation.json": "464a1f79fdca7c55b4d723fd1d5645012acb991bc6f3bf7df243cf3f3de8a965",
+    "trial-005/observation.json": "e9a978e3ae5c6f68bd78a9d59b0827126c20da3d0bfc7b090f2dc9f466ed643e",
+    "trial-006/observation.json": "88fb5fe2e9b3f8f27ba122ecf6a7a8b4a252a28bd227d47a7c99708f2a29a847"
+  },
+  "source_digest": "8e1cdc0650d74a4c607ca76171aeaf35ebf2bde97a3738153a3bf73d3be3cfe6",
+  "state": {
+    "version": "feedback-evolution-v1",
+    "revision": "d7fb5d3f235c281d8034f49a54376fbc5f20624226fcc7e40b347fdb4af208d0",
+    "experts": {
+      "step": {
+        "global": 152.21485381315833,
+        "local": 150.71866913144677,
+        "regime": 153.01906410624312,
+        "constant": 152.4762843325734
+      },
+      "peak": {
+        "global": 61.5333984375,
+        "local": 57.6892403585356,
+        "regime": 54.180859375,
+        "constant": 51.271484375
+      },
+      "gen": {
+        "global": 67.4281214132544,
+        "local": 64.18306602463645,
+        "regime": 68.059214734938,
+        "constant": 67.42844273510855
+      },
+      "old_log_prob": {
+        "global": 15.227510868441748,
+        "local": 15.10939872772316,
+        "regime": 14.859761030144314,
+        "constant": 15.307594210025854
+      },
+      "ref": {
+        "global": 14.026264968799063,
+        "local": 13.731416312396018,
+        "regime": 13.997871790081264,
+        "constant": 14.026293765055016
+      },
+      "update_actor": {
+        "global": 37.187326377187794,
+        "local": 36.96480530119724,
+        "regime": 36.705401876488175,
+        "constant": 36.30689871509094
+      },
+      "weight_sync": {
+        "global": 1.1333519966849506,
+        "local": 1.1333519966849506,
+        "regime": 1.1333519966849506,
+        "constant": 1.1333519966849506
+      },
+      "other": {
+        "global": 10,
+        "local": 10,
+        "regime": 10,
+        "constant": 10
+      },
+      "memory:parameter_load": {
+        "global": 15.081018491089344,
+        "local": 15.081018491089344,
+        "regime": 15.081018491089344,
+        "constant": 15.081018491089344
+      },
+      "memory:gen": {
+        "global": 44.891372041404246,
+        "local": 44.891372041404246,
+        "regime": 44.891372041404246,
+        "constant": 44.891372041404246
+      },
+      "memory:update_actor": {
+        "global": 24.83769994080067,
+        "local": 24.83769994080067,
+        "regime": 24.83769994080067,
+        "constant": 24.83769994080067
+      },
+      "memory:old_log_prob": {
+        "global": 14.297197207808495,
+        "local": 14.297197207808495,
+        "regime": 14.297197207808495,
+        "constant": 14.297197207808495
+      },
+      "memory:ref": {
+        "global": 14.297197207808495,
+        "local": 14.297197207808495,
+        "regime": 14.297197207808495,
+        "constant": 14.297197207808495
+      },
+      "memory:weight_sync": {
+        "global": 14.982744082808495,
+        "local": 14.982744082808495,
+        "regime": 14.982744082808495,
+        "constant": 14.982744082808495
+      }
+    },
+    "selection": {
+      "step": {
+        "selected": "constant",
+        "samples": 5,
+        "errors": {
+          "global": 0.056094931246259354,
+          "local": 0.05849268651519105,
+          "regime": 0.03762949487983505,
+          "constant": 0.031144511326827787
+        },
+        "recorded_samples": 0,
+        "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"
+      },
+      "peak": {
+        "selected": "constant",
+        "samples": 5,
+        "errors": {
+          "global": 6.076084481328725,
+          "local": 5.397505838509391,
+          "regime": 7.21176465421915,
+          "constant": 4.8330078125
+        },
+        "recorded_samples": 0,
+        "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"
+      },
+      "gen": {
+        "selected": "constant",
+        "samples": 5,
+        "errors": {
+          "global": 0.2158317080958896,
+          "local": 0.23052253562424316,
+          "regime": 0.12950868735854099,
+          "constant": 0.056906670769910794
+        },
+        "recorded_samples": 0,
+        "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"
+      },
+      "old_log_prob": {
+        "selected": "constant",
+        "samples": 5,
+        "errors": {
+          "global": 0.08236126929326315,
+          "local": 0.08300098079543,
+          "regime": 0.08323379644679141,
+          "constant": 0.03003695940985878
+        },
+        "recorded_samples": 0,
+        "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"
+      },
+      "ref": {
+        "selected": "global",
+        "samples": 5,
+        "errors": {
+          "global": 0.027489205354151145,
+          "local": 0.035984444489244455,
+          "regime": 0.047176937160498006,
+          "constant": 0.02730795837770141
+        },
+        "recorded_samples": 0,
+        "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"
+      },
+      "update_actor": {
+        "selected": "global",
+        "samples": 5,
+        "errors": {
+          "global": 0.01482528447625992,
+          "local": 0.015528065716238281,
+          "regime": 0.015420321007057968,
+          "constant": 0.021135135875819513
+        },
+        "recorded_samples": 0,
+        "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"
+      },
+      "weight_sync": {
+        "selected": "global",
+        "samples": 0,
+        "errors": {},
+        "recorded_samples": 0,
+        "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"
+      },
+      "other": {
+        "selected": "global",
+        "samples": 0,
+        "errors": {},
+        "recorded_samples": 0,
+        "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"
+      },
+      "memory:parameter_load": {
+        "selected": "global",
+        "samples": 0,
+        "errors": {},
+        "recorded_samples": 0,
+        "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"
+      },
+      "memory:gen": {
+        "selected": "global",
+        "samples": 0,
+        "errors": {},
+        "recorded_samples": 0,
+        "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"
+      },
+      "memory:update_actor": {
+        "selected": "global",
+        "samples": 0,
+        "errors": {},
+        "recorded_samples": 0,
+        "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"
+      },
+      "memory:old_log_prob": {
+        "selected": "global",
+        "samples": 0,
+        "errors": {},
+        "recorded_samples": 0,
+        "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"
+      },
+      "memory:ref": {
+        "selected": "global",
+        "samples": 0,
+        "errors": {},
+        "recorded_samples": 0,
+        "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"
+      },
+      "memory:weight_sync": {
+        "selected": "global",
+        "samples": 0,
+        "errors": {},
+        "recorded_samples": 0,
+        "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"
+      }
+    },
+    "memory_error_scope": "regime",
+    "memory_error_samples": 2,
+    "censored_oom": [
+      {
+        "config": {
+          "actor_rollout_ref.actor.megatron.param_offload": false,
+          "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+          "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+          "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+          "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+        },
+        "stage": "unknown",
+        "lower_bound_gib": 63.82421875,
+        "exact_match": false
+      }
+    ],
+    "diagnostics": {
+      "phase_error_priority": [
+        "gen",
+        "old_log_prob",
+        "ref",
+        "update_actor"
+      ],
+      "phase_validation": {
+        "gen": {
+          "selected": "constant",
+          "samples": 5,
+          "errors": {
+            "global": 0.2158317080958896,
+            "local": 0.23052253562424316,
+            "regime": 0.12950868735854099,
+            "constant": 0.056906670769910794
+          },
+          "recorded_samples": 0,
+          "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"
+        },
+        "old_log_prob": {
+          "selected": "constant",
+          "samples": 5,
+          "errors": {
+            "global": 0.08236126929326315,
+            "local": 0.08300098079543,
+            "regime": 0.08323379644679141,
+            "constant": 0.03003695940985878
+          },
+          "recorded_samples": 0,
+          "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"
+        },
+        "ref": {
+          "selected": "global",
+          "samples": 5,
+          "errors": {
+            "global": 0.027489205354151145,
+            "local": 0.035984444489244455,
+            "regime": 0.047176937160498006,
+            "constant": 0.02730795837770141
+          },
+          "recorded_samples": 0,
+          "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"
+        },
+        "update_actor": {
+          "selected": "global",
+          "samples": 5,
+          "errors": {
+            "global": 0.01482528447625992,
+            "local": 0.015528065716238281,
+            "regime": 0.015420321007057968,
+            "constant": 0.021135135875819513
+          },
+          "recorded_samples": 0,
+          "rule": ">=3 prefix-only errors and >=10% reduction vs global; separate gate per target"
+        }
+      },
+      "next_measurements": [
+        "Collect per-stage allocated/reserved HBM and allocation-failure stage; aggregate peaks cannot identify residency",
+        "Profile gen before changing kernel/transfer coefficients",
+        "Retain coverage exploration until step predictor beats the constant control"
+      ],
+      "parameter_update_scope": "phase residuals and expert selection; hardware bandwidth/compute specifications unchanged"
+    },
+    "limits": [
+      "Replay validation is not prospective evidence",
+      "Memory upper bound is heuristic, not a capacity guarantee",
+      "Phase residuals do not identify compute or bandwidth separately"
+    ]
+  },
+  "limits": [
+    "Integrity record and history consistency checked; raw training verification remains separate",
+    "Algorithm developed after this experiment; replay is not a blind test",
+    "No counterfactual throughput inferred for unmeasured configurations"
+  ]
+}

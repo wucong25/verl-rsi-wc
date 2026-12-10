@@ -18,6 +18,7 @@ from rsi.core.identity import key
 
 
 from rsi.knowledge.feedback import FeedbackModel, similarity, classify_oom
+from rsi.knowledge.evolution import EvolvingFeedbackModel
 
 
 def direction(before, after):
@@ -43,7 +44,7 @@ class PhysicsPolicy:
             raise ValueError("Duplicate candidates")
         self.seed, self.observed = seed, copy.deepcopy(list(records))
         self.identity = task_id(context)
-        FeedbackModel(context, self.observed)  # Reject incompatible history early.
+        EvolvingFeedbackModel(context, self.observed)  # Reject incompatible history early.
 
     def observe(self, config, result, forecast=None):
         if any(key(apply_candidate(self.context["script"], row["config"])) == key(apply_candidate(self.context["script"], config)) for row in self.observed):
@@ -55,7 +56,7 @@ class PhysicsPolicy:
 
     def propose(self, baseline):
         records = [{"task_id": self.identity, "config": self.base, "result": baseline}] + self.observed
-        model = FeedbackModel(self.context, records)
+        model = EvolvingFeedbackModel(self.context, records)
         reference = model.prediction(self.base)
         capacity = self.context["hardware"]["capacity_gib"]
         valid = [row for row in self.observed if eligible(row["result"], baseline, capacity)]
@@ -130,6 +131,7 @@ class PhysicsPolicy:
             route = "needs_memory_measurement_or_smaller_candidates"
         return (selected["config"] if selected else None), {
             "version": VERSION, "task_id": self.identity, "observations_before": len(self.observed),
+            "model_revision": model.revision, "model_evolution": reference["evolution"],
             "route": route, "validation": model.validation(), "incumbent_config": incumbent["config"] if incumbent else self.base,
             "ranking": ranking, "limits": ["Risk and uncertainty are heuristic, not calibrated probabilities",
                                             "Analytical feasibility does not guarantee no OOM",
