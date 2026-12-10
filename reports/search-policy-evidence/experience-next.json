@@ -1,0 +1,1820 @@
+{
+  "task": {
+    "model": "Qwen3.5-35B-A3B",
+    "hardware": "Ascend-16x64GiB",
+    "cards": 16,
+    "hbm_gib": 64,
+    "algorithm": "grpo",
+    "precision": "bfloat16",
+    "backend": "mindspeed-megatron",
+    "sequence": [
+      1024,
+      2048
+    ],
+    "batch": [
+      32,
+      32,
+      1
+    ],
+    "dataset": "geo3k",
+    "rollout_n": 5,
+    "source_code": {
+      "/verl/verl": {
+        "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+        "files": 402
+      },
+      "/verl/examples/grpo_trainer": {
+        "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+        "files": 48
+      },
+      "/vllm/vllm": {
+        "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+        "files": 2481
+      },
+      "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+        "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+        "files": 188
+      }
+    }
+  },
+  "observations": [
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "result": {
+        "status": "ok",
+        "throughput": 124.99011654549412,
+        "tokens": 654304,
+        "reward": 0.2109374925494194,
+        "hbm_gib": 52.732421875,
+        "phases": {
+          "gen": 61.73059233510867,
+          "update_actor": 38.816612790105864,
+          "old_log_prob": 15.30349925509654,
+          "ref": 13.572849384974688
+        },
+        "gain": -0.060215085400366686
+      },
+      "source": "rollout-tp4"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "ok",
+        "throughput": 136.18185588983198,
+        "tokens": 653609,
+        "reward": 0.23624999821186066,
+        "hbm_gib": 56.32421875,
+        "phases": {
+          "gen": 68.11745023494586,
+          "update_actor": 35.574015269987285,
+          "old_log_prob": 13.739999810000882,
+          "ref": 13.184888405026868
+        },
+        "gain": 0.023934190515474407
+      },
+      "source": "resident-kv40"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "ok",
+        "throughput": 136.90184975950103,
+        "tokens": 660135,
+        "reward": 0.21375000476837158,
+        "hbm_gib": 53.232421875,
+        "phases": {
+          "gen": 67.23293161997572,
+          "update_actor": 35.6462853399571,
+          "old_log_prob": 14.76555738504976,
+          "ref": 13.939746559830382
+        },
+        "gain": 0.029347733570079804
+      },
+      "source": "block12"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "ok",
+        "throughput": 139.74269627222765,
+        "tokens": 657367,
+        "reward": 0.22500000149011612,
+        "hbm_gib": 56.5146484375,
+        "phases": {
+          "gen": 66.70399292535149,
+          "update_actor": 34.198902474949136,
+          "old_log_prob": 13.768831215100363,
+          "ref": 13.402602074900642
+        },
+        "gain": 0.05070770003096148
+      },
+      "source": "combined"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "oom",
+        "hbm_gib": 63.9755859375,
+        "gain": -0.25
+      },
+      "source": "resident-actor"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "oom",
+        "hbm_gib": 63.857421875,
+        "gain": -0.25
+      },
+      "source": "block-one"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "result": {
+        "status": "ok",
+        "elapsed_seconds": 1183.191289740149,
+        "throughput": 132.17406533025422,
+        "tokens": 660092,
+        "reward": 0.19687500596046448,
+        "hbm_gib": 57.2529296875,
+        "phases": {
+          "gen": 61.18276958959177,
+          "update_actor": 34.533589974744245,
+          "old_log_prob": 13.956206639995798,
+          "ref": 13.086224514991045
+        },
+        "gain": -0.002771378987036055
+      },
+      "source": "policy-benchmark-v2/random/trial-001"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "result": {
+        "status": "oom",
+        "elapsed_seconds": 526.9044557702728,
+        "exit_code": 1,
+        "hbm_gib": 63.982421875,
+        "gain": -0.25
+      },
+      "source": "policy-benchmark-v3/random/trial-002"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "oom",
+        "elapsed_seconds": 655.087703670375,
+        "exit_code": 1,
+        "hbm_gib": 63.98046875,
+        "gain": -0.25
+      },
+      "source": "policy-benchmark-v3/random/trial-003"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "result": {
+        "status": "oom",
+        "elapsed_seconds": 662.8936826596037,
+        "exit_code": 1,
+        "hbm_gib": 63.98046875,
+        "gain": -0.25
+      },
+      "source": "policy-benchmark-v3/random/trial-004"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "ok",
+        "elapsed_seconds": 1170.4843020099215,
+        "throughput": 137.617040795753,
+        "tokens": 659658,
+        "reward": 0.21656250208616257,
+        "hbm_gib": 56.2734375,
+        "phases": {
+          "gen": 67.14198239496909,
+          "update_actor": 36.22694117994979,
+          "old_log_prob": 13.646286050090566,
+          "ref": 13.387781925266609
+        },
+        "gain": 0.03829485366688479
+      },
+      "source": "policy-benchmark-v3/random/trial-005"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "result": {
+        "status": "oom",
+        "elapsed_seconds": 663.667773460038,
+        "exit_code": 1,
+        "hbm_gib": 63.9814453125,
+        "gain": -0.25
+      },
+      "source": "policy-benchmark-v3/random/trial-006"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "oom",
+        "elapsed_seconds": 523.2581946696155,
+        "exit_code": 1,
+        "hbm_gib": 63.9697265625,
+        "gain": -0.25
+      },
+      "source": "policy-benchmark-v3/fixed/trial-001"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "result": {
+        "status": "ok",
+        "elapsed_seconds": 1228.3531153900549,
+        "throughput": 127.93051800155526,
+        "tokens": 662649,
+        "reward": 0.20531250536441803,
+        "hbm_gib": 52.7763671875,
+        "phases": {
+          "gen": 61.745990234892815,
+          "update_actor": 36.86166794016026,
+          "old_log_prob": 15.295747139956802,
+          "ref": 14.054723204812035
+        },
+        "gain": -0.03478815050895334
+      },
+      "source": "policy-benchmark-v3/fixed/trial-002"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "oom",
+        "elapsed_seconds": 652.4717155196704,
+        "exit_code": 1,
+        "hbm_gib": 63.9794921875,
+        "gain": -0.25
+      },
+      "source": "policy-benchmark-v3/fixed/trial-003"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "ok",
+        "elapsed_seconds": 1161.42509366991,
+        "throughput": 135.3997735391586,
+        "tokens": 652163,
+        "reward": 0.23343750089406967,
+        "hbm_gib": 41.556640625,
+        "phases": {
+          "gen": 67.0432844448369,
+          "update_actor": 36.530192465055734,
+          "old_log_prob": 14.713324934942648,
+          "ref": 13.327532140072435
+        },
+        "gain": 0.021565986599157982
+      },
+      "source": "policy-benchmark-v3/fixed/trial-004"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "ok",
+        "elapsed_seconds": 1155.6871407399885,
+        "throughput": 137.56546235731838,
+        "tokens": 653606,
+        "reward": 0.2278124913573265,
+        "hbm_gib": 53.0869140625,
+        "phases": {
+          "gen": 67.19144313503057,
+          "update_actor": 34.724621414905414,
+          "old_log_prob": 14.448473175056279,
+          "ref": 13.273379374993965
+        },
+        "gain": 0.037905703988347916
+      },
+      "source": "policy-benchmark-v3/fixed/trial-005"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "result": {
+        "status": "oom",
+        "elapsed_seconds": 661.8068063501269,
+        "exit_code": 1,
+        "hbm_gib": 63.98046875,
+        "gain": -0.25
+      },
+      "source": "policy-benchmark-v3/fixed/trial-006"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "result": {
+        "status": "ok",
+        "elapsed_seconds": 1213.7321759699844,
+        "throughput": 129.64534808388015,
+        "tokens": 653796,
+        "reward": 0.22218749672174454,
+        "hbm_gib": 51.462890625,
+        "phases": {
+          "gen": 60.07954646483995,
+          "update_actor": 35.53600635007024,
+          "old_log_prob": 14.986755904974416,
+          "ref": 13.864420019788668
+        },
+        "gain": -0.021850078021014463
+      },
+      "source": "policy-benchmark-v3/rsi/trial-001"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "result": {
+        "status": "ok",
+        "elapsed_seconds": 1198.1525023598224,
+        "throughput": 129.92977065977303,
+        "tokens": 654807,
+        "reward": 0.2081250101327896,
+        "hbm_gib": 57.291015625,
+        "phases": {
+          "gen": 60.1613987700548,
+          "update_actor": 36.63022433500737,
+          "old_log_prob": 14.280629874905571,
+          "ref": 13.100094994995743
+        },
+        "gain": -0.01970416284140708
+      },
+      "source": "policy-benchmark-v3/rsi/trial-002"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "oom",
+        "elapsed_seconds": 525.746534589678,
+        "exit_code": 1,
+        "hbm_gib": 63.818359375,
+        "gain": -0.25
+      },
+      "source": "policy-benchmark-v3/rsi/trial-003"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "ok",
+        "elapsed_seconds": 1162.2365891500376,
+        "throughput": 134.5200115702476,
+        "tokens": 655107,
+        "reward": 0.20812498033046722,
+        "hbm_gib": 41.1611328125,
+        "phases": {
+          "gen": 67.07105994503945,
+          "update_actor": 37.63705566013232,
+          "old_log_prob": 14.881708160042763,
+          "ref": 13.412343055009842
+        },
+        "gain": 0.014928346961724959
+      },
+      "source": "policy-benchmark-v3/rsi/trial-004"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "result": {
+        "status": "ok",
+        "elapsed_seconds": 1219.5239786501043,
+        "throughput": 128.64332731950518,
+        "tokens": 656533,
+        "reward": 0.20531250536441803,
+        "hbm_gib": 46.5947265625,
+        "phases": {
+          "gen": 60.20923251006752,
+          "update_actor": 37.447198290145025,
+          "old_log_prob": 14.666504835011438,
+          "ref": 13.444968240102753
+        },
+        "gain": -0.029410137421376104
+      },
+      "source": "policy-benchmark-v3/rsi/trial-005"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "oom",
+        "elapsed_seconds": 638.3758023800328,
+        "exit_code": 1,
+        "hbm_gib": 63.974609375,
+        "gain": -0.25
+      },
+      "source": "policy-benchmark-v3/rsi/trial-006"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "ok",
+        "elapsed_seconds": 1140.253412350081,
+        "throughput": 139.35267643836795,
+        "tokens": 654227,
+        "reward": 0.22499999403953552,
+        "hbm_gib": 56.9189453125,
+        "phases": {
+          "gen": 67.80773383495398,
+          "update_actor": 32.9302310498897,
+          "old_log_prob": 14.276184930000454,
+          "ref": 13.837729614926502
+        },
+        "gain": 0.05138990021887779
+      },
+      "source": "policy-benchmark-v3/rsi-memory/trial-001"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "result": {
+        "status": "ok",
+        "elapsed_seconds": 1204.1928771403618,
+        "throughput": 132.63727271825672,
+        "tokens": 659930,
+        "reward": 0.22218750417232513,
+        "hbm_gib": 57.28125,
+        "phases": {
+          "gen": 61.02544587501325,
+          "update_actor": 33.65360352490097,
+          "old_log_prob": 14.460538710001856,
+          "ref": 13.864039390347898
+        },
+        "gain": 0.0007234341869899463
+      },
+      "source": "policy-benchmark-v3/rsi-memory/trial-002"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "ok",
+        "elapsed_seconds": 1171.6915233503096,
+        "throughput": 135.53061696214553,
+        "tokens": 654707,
+        "reward": 0.2278124913573265,
+        "hbm_gib": 51.6474609375,
+        "phases": {
+          "gen": 68.0458670547232,
+          "update_actor": 35.0816881400533,
+          "old_log_prob": 15.15631602006033,
+          "ref": 13.733665714971721
+        },
+        "gain": 0.02255317577237337
+      },
+      "source": "policy-benchmark-v3/rsi-memory/trial-003"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "result": {
+        "status": "ok",
+        "elapsed_seconds": 1219.5545441000722,
+        "throughput": 131.9156291252627,
+        "tokens": 652909,
+        "reward": 0.23906250298023224,
+        "hbm_gib": 51.30078125,
+        "phases": {
+          "gen": 60.00302923005074,
+          "update_actor": 34.3922672548797,
+          "old_log_prob": 14.360996425151825,
+          "ref": 13.296487654792145
+        },
+        "gain": -0.004721231854764363
+      },
+      "source": "policy-benchmark-v3/rsi-memory/trial-004"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "oom",
+        "elapsed_seconds": 643.7129925796762,
+        "exit_code": 1,
+        "hbm_gib": 63.9814453125,
+        "gain": -0.25
+      },
+      "source": "policy-benchmark-v3/rsi-memory/trial-005"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "oom",
+        "elapsed_seconds": 525.2361515299417,
+        "exit_code": 1,
+        "hbm_gib": 63.958984375,
+        "gain": -0.25
+      },
+      "source": "policy-benchmark-v3/rsi-memory/trial-006"
+    }
+  ]
+}

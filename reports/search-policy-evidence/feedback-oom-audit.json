@@ -1,0 +1,21 @@
+{
+  "actual_proposal_reproduced": true,
+  "counterfactual": "Same RNG/history/seen set, only latest OOM feedback withheld as timeout; diagnostic, not new hardware experiment",
+  "choice_with_feedback": {
+    "actor_rollout_ref.actor.megatron.param_offload": true,
+    "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+    "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+    "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+    "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+  },
+  "choice_without_feedback": {
+    "actor_rollout_ref.actor.megatron.param_offload": true,
+    "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+    "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+    "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+    "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+  },
+  "choice_changed": true,
+  "scores_changed": true,
+  "selected_oom_penalty": 0.00771714776193285
+}

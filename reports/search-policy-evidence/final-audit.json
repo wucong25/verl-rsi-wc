@@ -1,0 +1,68 @@
+{
+  "source_rehashed": true,
+  "search_rehashed": true,
+  "trials": 24,
+  "trials_per_policy": 6,
+  "resolved_configs_match": true,
+  "experience_records": 30,
+  "all_current_observations_inherited": true,
+  "baseline_raw_metrics_match": true,
+  "migration_hashes_match": true,
+  "oom_log_evidence": [
+    {
+      "trial": "fixed/trial-001",
+      "log_sha256": "f5a297f8cd960b29bb28e60db758bf16ca2de1499aa7b96a25dacc59fbc441ec",
+      "excerpt": "\u001b[36m(vLLMHttpServer pid=3475778)\u001b[0m terminate called after throwing an instance of 'std::runtime_error'\n\u001b[36m(vLLMHttpServer pid=3475778)\u001b[0m   what():  aclrtMallocPhysical failed with acl error code: 207001(OOM: Out of Memory, allocation failed) /vllm-ascend/csrc/camem_allocator.cpp:67\n"
+    },
+    {
+      "trial": "fixed/trial-003",
+      "log_sha256": "844db39b1b8ceeeab42c796fae56e4e1657488a7c4a71d351b7dbc90e4414931",
+      "excerpt": "\u001b[36m(WorkerDict pid=15483)\u001b[0m E1209 18:51:42.508541 15483 ../torch_npu/csrc/core/npu/NPUCachingAllocator.cpp:1380] [rank:7] NPU out of memory. Tried to allocate 72.00 MiB (NPU 0; 61.28 GiB total capacity; 54.78 GiB already allocated; 54.78 GiB current active; 54.88 MiB free; 55.80 GiB reserved in total by PyTorch).If reserved memory is >> allocated memory try setting max_split_size_mb to avoid fragmentation.\n\u001b[36m(WorkerDict pid=15483)\u001b[0m [rank7]:[E1209 18:51:42.127189310 shim_common.cpp:460] Exception in aoti_torch: NPU out of memory. Tried to allocate 72.00 MiB (NPU 0; 61.28 GiB total capacity; 54.78 GiB already allocated; 54.78 GiB current active; 54.88 MiB free; 55.80 GiB reserved in total by PyTorch).If reserved memory is >> allocated memory try setting max_split_size_mb to avoid fragmentation.\n\u001b[36m(WorkerDict pid=15483)\u001b[0m Exception raised from malloc at ../torch_npu/csrc/core/npu/NPUCachingAllocator.cpp:1381 (most recent call first):"
+    },
+    {
+      "trial": "fixed/trial-006",
+      "log_sha256": "f6f78400548a2d4959a4687e28f73afd71a393ea344b06a5149ee08c968fbcd4",
+      "excerpt": "           ^^^^^^^^^^^^^^^^^^^^^^^^^\ntorch.OutOfMemoryError: NPU out of memory. Tried to allocate 26.00 MiB (NPU 0; 61.28 GiB total capacity; 54.75 GiB already allocated; 54.75 GiB current active; 21.48 MiB free; 55.74 GiB reserved in total by PyTorch).If reserved memory is >> allocated memory try setting max_split_size_mb to avoid fragmentation.\n"
+    },
+    {
+      "trial": "random/trial-002",
+      "log_sha256": "7c3f961e462957cbeb989cd738690acd63e9e02f5381c16699bbb4d013c011c6",
+      "excerpt": "\u001b[36m(vLLMHttpServer pid=4135550)\u001b[0m ERROR 12-09 18:40:50 [async_llm.py:843]   File \"/vllm/vllm/v1/engine/core_client.py\", line 1175, in get_output_async\u001b[36m(vLLMHttpServer pid=4135550)\u001b[0m terminate called after throwing an instance of 'std::runtime_error'\u001b[32m [repeated 5x across cluster]\u001b[0m\n\u001b[36m(vLLMHttpServer pid=4135550)\u001b[0m   what():  aclrtMallocPhysical failed with acl error code: 207001(OOM: Out of Memory, allocation failed) /vllm-ascend/csrc/camem_allocator.cpp:67\u001b[32m [repeated 5x across cluster]\u001b[0m\n"
+    },
+    {
+      "trial": "random/trial-003",
+      "log_sha256": "9812052f5a04a8ef2be5cc556c8a52c3f27ce6410706899715b91b1f2fba50f2",
+      "excerpt": "\u001b[36m(TaskRunnerV1 pid=250953)\u001b[0m     return func(*args, **kwargs)\u001b[32m [repeated 5x across cluster]\u001b[0m\n\u001b[36m(WorkerDict pid=263444)\u001b[0m E1209 19:22:09.335270 263444 ../torch_npu/csrc/core/npu/NPUCachingAllocator.cpp:1380] [rank:3] NPU out of memory. Tried to allocate 30.00 MiB (NPU 0; 61.28 GiB total capacity; 54.84 GiB already allocated; 54.84 GiB current active; 20.86 MiB free; 55.76 GiB reserved in total by PyTorch).If reserved memory is >> allocated memory try setting max_split_size_mb to avoid fragmentation.\n\u001b[36m(AgentLoopWorkerTQ pid=297778)\u001b[0m Using dataset class: RLHFDataset\u001b[32m [repeated 7x across cluster]\u001b[0m"
+    },
+    {
+      "trial": "random/trial-004",
+      "log_sha256": "29bef635bbfc5ab8fc62511617a4662697b5326cab805cb8c61922782766cd83",
+      "excerpt": "           ^^^^^^^^^^^^^^^^^^^\ntorch.OutOfMemoryError: NPU out of memory. Tried to allocate 108.00 MiB (NPU 0; 61.28 GiB total capacity; 54.64 GiB already allocated; 54.64 GiB current active; 46.40 MiB free; 55.70 GiB reserved in total by PyTorch).If reserved memory is >> allocated memory try setting max_split_size_mb to avoid fragmentation.\n"
+    },
+    {
+      "trial": "random/trial-006",
+      "log_sha256": "2db7eb627e44cc6d3dbc0a07b4d39c0decdd1513530143225d88f76b0b1c5bbf",
+      "excerpt": "           ^^^^^^^^^^^^^^^^^^^\ntorch.OutOfMemoryError: NPU out of memory. Tried to allocate 110.00 MiB (NPU 0; 61.28 GiB total capacity; 54.69 GiB already allocated; 54.69 GiB current active; 75.59 MiB free; 55.67 GiB reserved in total by PyTorch).If reserved memory is >> allocated memory try setting max_split_size_mb to avoid fragmentation.\n"
+    },
+    {
+      "trial": "rsi/trial-003",
+      "log_sha256": "d4d1384f0906b28b62c5e7a93893a2d7f6a680ef80a5b489365aa1d8da3c4bb0",
+      "excerpt": "\u001b[36m(vLLMHttpServer pid=380519)\u001b[0m terminate called after throwing an instance of 'std::runtime_error'\n\u001b[36m(vLLMHttpServer pid=380519)\u001b[0m   what():  aclrtMallocPhysical failed with acl error code: 207001(OOM: Out of Memory, allocation failed) /vllm-ascend/csrc/camem_allocator.cpp:67\n"
+    },
+    {
+      "trial": "rsi/trial-006",
+      "log_sha256": "0c3074dfce28af3c08c62761a9874478019317bb97d85eed8fb6dd77103e7e50",
+      "excerpt": "           ^^^^^^^^^^^^^^^^^^^\ntorch.OutOfMemoryError: NPU out of memory. Tried to allocate 108.00 MiB (NPU 0; 61.27 GiB total capacity; 54.44 GiB already allocated; 54.44 GiB current active; 95.03 MiB free; 55.41 GiB reserved in total by PyTorch).If reserved memory is >> allocated memory try setting max_split_size_mb to avoid fragmentation.\n"
+    },
+    {
+      "trial": "rsi-memory/trial-005",
+      "log_sha256": "d46e124d221aca6e5986fea89ab8c81f6d22f4f5a4ac61fba67b6c41b1890143",
+      "excerpt": "           ^^^^^^^^^^^^^^^^^^^\ntorch.OutOfMemoryError: NPU out of memory. Tried to allocate 108.00 MiB (NPU 0; 61.27 GiB total capacity; 54.33 GiB already allocated; 54.33 GiB current active; 102.38 MiB free; 55.46 GiB reserved in total by PyTorch).If reserved memory is >> allocated memory try setting max_split_size_mb to avoid fragmentation.\n"
+    },
+    {
+      "trial": "rsi-memory/trial-006",
+      "log_sha256": "a43fd44fa8dc2af9c2c31da09d69eb3a419a3d26bd450577ebd2eec059bcd955",
+      "excerpt": "\u001b[36m(vLLMHttpServer pid=1743536)\u001b[0m terminate called after throwing an instance of 'std::runtime_error'\n\u001b[36m(vLLMHttpServer pid=1743536)\u001b[0m   what():  aclrtMallocPhysical failed with acl error code: 207001(OOM: Out of Memory, allocation failed) /vllm-ascend/csrc/camem_allocator.cpp:67\n"
+    }
+  ]
+}

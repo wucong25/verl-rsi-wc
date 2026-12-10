@@ -1,0 +1,102 @@
+{
+  "raw_metrics_match": true,
+  "trials_checked": 24,
+  "trials": [
+    {
+      "trial": "fixed\\trial-001",
+      "status": "oom"
+    },
+    {
+      "trial": "fixed\\trial-002",
+      "status": "ok"
+    },
+    {
+      "trial": "fixed\\trial-003",
+      "status": "oom"
+    },
+    {
+      "trial": "fixed\\trial-004",
+      "status": "ok"
+    },
+    {
+      "trial": "fixed\\trial-005",
+      "status": "ok"
+    },
+    {
+      "trial": "fixed\\trial-006",
+      "status": "oom"
+    },
+    {
+      "trial": "random\\trial-001",
+      "status": "ok"
+    },
+    {
+      "trial": "random\\trial-002",
+      "status": "oom"
+    },
+    {
+      "trial": "random\\trial-003",
+      "status": "oom"
+    },
+    {
+      "trial": "random\\trial-004",
+      "status": "oom"
+    },
+    {
+      "trial": "random\\trial-005",
+      "status": "ok"
+    },
+    {
+      "trial": "random\\trial-006",
+      "status": "oom"
+    },
+    {
+      "trial": "rsi\\trial-001",
+      "status": "ok"
+    },
+    {
+      "trial": "rsi\\trial-002",
+      "status": "ok"
+    },
+    {
+      "trial": "rsi\\trial-003",
+      "status": "oom"
+    },
+    {
+      "trial": "rsi\\trial-004",
+      "status": "ok"
+    },
+    {
+      "trial": "rsi\\trial-005",
+      "status": "ok"
+    },
+    {
+      "trial": "rsi\\trial-006",
+      "status": "oom"
+    },
+    {
+      "trial": "rsi-memory\\trial-001",
+      "status": "ok"
+    },
+    {
+      "trial": "rsi-memory\\trial-002",
+      "status": "ok"
+    },
+    {
+      "trial": "rsi-memory\\trial-003",
+      "status": "ok"
+    },
+    {
+      "trial": "rsi-memory\\trial-004",
+      "status": "ok"
+    },
+    {
+      "trial": "rsi-memory\\trial-005",
+      "status": "oom"
+    },
+    {
+      "trial": "rsi-memory\\trial-006",
+      "status": "oom"
+    }
+  ]
+}

@@ -33,7 +33,17 @@ def read_campaign(directory):
               "policies": {}}
     for mode in POLICIES:
         rows = [json.loads(p.read_text()) for p in sorted((directory / mode).glob("trial-*/observation.json"))]
+        configs = [fingerprint(row["config"]) for row in rows]
+        space = {fingerprint(config) for config in protocol["space"]}
+        if len(set(configs)) != len(configs) or not set(configs) <= space:
+            raise ValueError(f"Duplicate or out-of-space observations: {mode}")
+        if len(rows) > protocol["trials"]:
+            raise ValueError(f"Observation count exceeds protocol: {mode}")
         summary = summarize(rows, baseline, 64, 16)
+        expected = min(protocol["trials"], len(space))
+        if (result["complete"] and len(rows) < expected
+                and summary["device_seconds"] < protocol["device_seconds_cap"]):
+            raise ValueError(f"Completion marker has missing observations: {mode}")
         elapsed = 0
         best = baseline["throughput"]
         curve = []
@@ -111,7 +121,8 @@ def markdown(report):
                              f"{number(r, 'throughput')} | {number(r, 'hbm_gib')} | "
                              f"{number(r, 'reward')} | {number(r, 'elapsed_seconds')} |")
     lines += ["", "只有满足 token 工作量 ±5%、训练 reward 降幅 ≤0.03、物理显存 ≤64GiB 且无 OOM 的配置，"
-              "才计入最佳吞吐。有效配置另外要求吞吐提高至少 3%。", "",
+              "才计入最佳吞吐。最佳值包含可保留的共同基线；0% 表示没有合格候选超过基线，"
+              "不表示测得了持平的新配置。有效配置另外要求吞吐提高至少 3%。", "",
               "以上是等实验次数和等算力**上限**对照，实际消耗另列；历史经验成本未包含在新实验预算内。"
               "同任务经验复用不等于跨模型或跨硬件迁移。单个搜索 seed 不足以证明统计显著优势。", ""]
     lines += ["## 相同实际算力截面对照", "",
@@ -121,6 +132,16 @@ def markdown(report):
     for campaign in report["campaigns"]:
         scores = " | ".join(f"{campaign['best_at_common_compute'][p]:.3f}" for p in POLICIES)
         lines.append(f"| {campaign['seed']} | {campaign['common_consumed_device_seconds'] / 3600:.3f} | {scores} |")
+    lines += ["", "## 算力成本口径", "",
+              "| seed | 每组预算上限 NPU·小时 | 四组实际合计 NPU·小时 | 共同基线 NPU·小时 |",
+              "|---|---:|---:|---:|"]
+    for campaign in report["campaigns"]:
+        total = sum(row["device_seconds"] for row in campaign["policies"].values())
+        lines.append(f"| {campaign['seed']} | {campaign['budget_device_seconds'] / 3600:.3f} | "
+                     f"{total / 3600:.3f} | {campaign['baseline_device_seconds'] / 3600:.3f} |")
+    lines += ["", "实际成本按整次尝试的墙钟时间 × 16 个 NPU 计入，包含启动、测量与失败；"
+              "这是设备占用预算，不是芯片活跃时间或能耗。共同基线另计一次。"
+              "历史学习成本不在该表内，不能据此声称经验组的全生命周期成本更低。"]
     lines.append("")
     return "\n".join(lines)
 

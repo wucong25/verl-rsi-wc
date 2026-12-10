@@ -308,3 +308,34 @@ bash scripts/run.sh -m unittest discover -s tests
 新增 `rsi.qwen35_search`：瓶颈采集 → 候选评分 → 完整配置/代码指纹审计 → 真机实验 → 反馈更新。`rsi.search_policy` 保存并继承收益、OOM 边界和配置组合经验；`rsi.search_report` 对比随机、固定规则、冷启动 RSI 和继承经验 RSI 的最佳吞吐、首次有效配置次数、OOM 比例及实际算力。
 
 当前严格适配器冻结 Qwen3.5/geo3k 的算法、序列、所有 batch 和训练/推理代码。历史回放与真机结果分开，继承已知最优配置只算同任务复用；跨模型/硬件迁移效果尚未验证。完整协议、执行命令、限制和证据见 [RSI 搜索闭环与对照](reports/search-policy-loop.md)。
+
+已完成 24 次真机候选实验：每组 6 次、每次 1,500 秒上限、16 NPU，单组预算上限 40 NPU·小时。共同新基线为 **132.541 tokens/s/NPU**；有效配置要求合格吞吐提升至少 3%。
+
+| 策略 | 最佳吞吐 tokens/s/NPU | 相对基线 | 首次有效配置 | OOM | 实际 NPU·小时 |
+|---|---:|---:|---:|---:|---:|
+| 随机搜索 | 137.617 | +3.83% | 第 5 次 | 4/6 | 21.610 |
+| 固定规则 | 137.565 | +3.79% | 第 5 次 | 3/6 | 23.924 |
+| 冷启动 RSI | 134.520 | +1.49% | 未找到 | 2/6 | 26.479 |
+| 经验 RSI | 139.353 | +5.14% | 第 1 次 | 2/6 | 26.243 |
+
+**本轮没有证明冷启动 RSI 优于随机或固定规则。** 经验组更早复现了历史优胜配置，支持同任务经验复用；尚不能证明跨模型、跨硬件迁移或统计显著优势。每组均完成 6 次；在共同实际算力截面 21.610 NPU·小时处，最佳吞吐与上表一致。四组实际合计 98.256 NPU·小时，共同基线另计 5.305；历史学习成本不包含在内。
+
+完整 24 次大表、显存、reward、耗时和预算口径见[实测报告](reports/search-policy-live.md)，结论与未达成项见[验收清单](reports/search-acceptance.md)。两份反事实决策审计确认性能反馈与 OOM 反馈确实改变下一轮候选，但不把这项审计当作吞吐收益证明。
+
+```bash
+# 在原训练容器内执行新一轮；STAGE 保存原始脚本与基线。
+# 原 run-arm.sh 会 source CANN 和 ATB 环境；输出目录必须是新目录。
+python -m rsi.qwen35_search \
+  --stage "$STAGE" --output "$STAGE/new-policy-campaign" \
+  --experience reports/search-policy-evidence/experience-next.json \
+  --trials 6 --timeout 1500 --seed 17
+
+# 只复核本轮已有证据，不启动训练。
+mkdir -p /tmp/rsi-search-evidence
+tar -xzf reports/search-policy-evidence/search-live-evidence.tar.gz -C /tmp/rsi-search-evidence
+python reports/search-policy-evidence/verify_raw_metrics.py /tmp/rsi-search-evidence
+python -m rsi.search_report /tmp/rsi-search-evidence/policy-benchmark-v3 \
+  --output /tmp/search-policy-live
+```
+
+`experience-next.json` 保留 6 条历史记录和 24 条本轮记录，包含任务描述、配置、结果与来源。新任务只能将兼容经验作为软先验，并重新建立基线实测；当前严格适配器不会自动适配另一模型或硬件。

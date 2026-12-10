@@ -124,6 +124,20 @@ class SearchPolicyTest(unittest.TestCase):
                 report = search_report.aggregate([result])
                 self.assertIsNone(report["comparisons"]["rsi_minus_random"]["paired_bootstrap_95pct"])
                 self.assertIn("random", search_report.markdown(report))
+                # A completion marker alone cannot certify a complete comparison.
+                missing = args.output / "random/trial-002/observation.json"
+                saved = missing.read_text()
+                missing.unlink()
+                with self.assertRaisesRegex(ValueError, "missing observations"):
+                    search_report.read_campaign(args.output)
+                missing.write_text(saved)
+                duplicate = json.loads(saved)
+                first = json.loads((args.output / "random/trial-001/observation.json").read_text())
+                duplicate["config"] = first["config"]
+                missing.write_text(json.dumps(duplicate))
+                with self.assertRaisesRegex(ValueError, "Duplicate"):
+                    search_report.read_campaign(args.output)
+                missing.write_text(saved)
                 with self.assertRaises(ValueError):
                     search_report.aggregate([result, result])
                 with self.assertRaises(ValueError):
