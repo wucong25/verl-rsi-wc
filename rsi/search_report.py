@@ -1,6 +1,7 @@
 """Summarize live search campaigns without converting replay into hardware evidence."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import random
@@ -24,6 +25,7 @@ def read_campaign(directory):
     completion = (json.loads((directory / "complete.json").read_text())
                   if (directory / "complete.json").exists() else {})
     result = {"seed": protocol["seed"], "baseline": baseline,
+              "policy_version": protocol.get("policy_version", "v1"),
               "protocol_fingerprint": fingerprint({k: v for k, v in protocol.items()
                                                     if k not in ("seed", "baseline")}),
               "complete": (completion.get("complete") is True and completion.get("source_unchanged") is True
@@ -43,7 +45,27 @@ def read_campaign(directory):
         expected = min(protocol["trials"], len(space))
         if (result["complete"] and len(rows) < expected
                 and summary["device_seconds"] < protocol["device_seconds_cap"]):
-            raise ValueError(f"Completion marker has missing observations: {mode}")
+            # Exhaustion is legitimate only if the saved terminal ranking shows
+            # every remaining candidate blocked; independently reconstruct below.
+            from .search_policy_v2 import PolicyV2, VERSION
+            terminal = directory / mode / "exhausted.json"
+            if protocol.get("policy_version") != VERSION or not terminal.exists():
+                raise ValueError(f"Completion marker has missing observations: {mode}")
+            history_path = directory / "experience-input.json"
+            if hashlib.sha256(history_path.read_bytes()).hexdigest() != protocol["experience_sha256"]:
+                raise ValueError("Exhaustion input experience hash mismatch")
+            original = json.loads(history_path.read_text())["observations"]
+            from .qwen35_search import BASE
+            engine = PolicyV2(mode, protocol["space"], BASE, protocol["task"], protocol["seed"], original)
+            for row in rows:
+                chosen, _ = engine.propose(baseline)
+                if chosen != row["config"]:
+                    raise ValueError(f"Exhaustion replay mismatch: {mode}")
+                engine.observe(chosen, row["result"])
+            chosen, ranking = engine.propose(baseline)
+            saved = json.loads(terminal.read_text())
+            if chosen is not None or saved.get("ranking") != ranking or saved.get("observations") != len(rows):
+                raise ValueError(f"Unverified exhaustion: {mode}")
         elapsed = 0
         best = baseline["throughput"]
         curve = []
@@ -88,7 +110,9 @@ def aggregate(campaigns):
 
 
 def markdown(report):
-    lines = ["# 搜索策略实测对照", "", "由 observation.json 生成；吞吐单位为 tokens/s/NPU。", "",
+    versions = ", ".join(sorted({c.get("policy_version", "v1") for c in report["campaigns"]}))
+    lines = ["# 搜索策略实测对照", "", "由 observation.json 生成；吞吐单位为 tokens/s/NPU。",
+             f"策略版本：{versions}。", "",
              "| seed | 策略 | 实验数 | 最佳吞吐 | 相对新基线 | 首次有效配置 | OOM 比例 | 实际 NPU·小时 |",
              "|---|---|---:|---:|---:|---:|---:|---:|"]
     for campaign in report["campaigns"]:

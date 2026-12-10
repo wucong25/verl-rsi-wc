@@ -1,0 +1,421 @@
+{
+  "schema": 1,
+  "task": {
+    "model": "Qwen3.5-35B-A3B",
+    "hardware": "Ascend-16x64GiB",
+    "cards": 16,
+    "hbm_gib": 64,
+    "algorithm": "grpo",
+    "precision": "bfloat16",
+    "backend": "mindspeed-megatron",
+    "sequence": [
+      1024,
+      2048
+    ],
+    "batch": [
+      32,
+      32,
+      1
+    ],
+    "dataset": "geo3k",
+    "rollout_n": 5,
+    "source_code": {
+      "/verl/verl": {
+        "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+        "files": 402
+      },
+      "/verl/examples/grpo_trainer": {
+        "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+        "files": 48
+      },
+      "/vllm/vllm": {
+        "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+        "files": 2481
+      },
+      "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+        "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+        "files": 188
+      }
+    }
+  },
+  "baseline": {
+    "status": "ok",
+    "throughput": 132.99864107601934,
+    "tokens": 657557,
+    "reward": 0.19968751817941666,
+    "hbm_gib": 53.2265625,
+    "phases": {
+      "gen": 68.74208714999259,
+      "update_actor": 37.156969534931704,
+      "old_log_prob": 14.893119380343705,
+      "ref": 13.724365515168756
+    }
+  },
+  "observations": [
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 4
+      },
+      "result": {
+        "status": "ok",
+        "throughput": 124.99011654549412,
+        "tokens": 654304,
+        "reward": 0.2109374925494194,
+        "hbm_gib": 52.732421875,
+        "phases": {
+          "gen": 61.73059233510867,
+          "update_actor": 38.816612790105864,
+          "old_log_prob": 15.30349925509654,
+          "ref": 13.572849384974688
+        },
+        "gain": -0.060215085400366686
+      },
+      "source": "rollout-tp4"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "ok",
+        "throughput": 136.18185588983198,
+        "tokens": 653609,
+        "reward": 0.23624999821186066,
+        "hbm_gib": 56.32421875,
+        "phases": {
+          "gen": 68.11745023494586,
+          "update_actor": 35.574015269987285,
+          "old_log_prob": 13.739999810000882,
+          "ref": 13.184888405026868
+        },
+        "gain": 0.023934190515474407
+      },
+      "source": "resident-kv40"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "ok",
+        "throughput": 136.90184975950103,
+        "tokens": 660135,
+        "reward": 0.21375000476837158,
+        "hbm_gib": 53.232421875,
+        "phases": {
+          "gen": 67.23293161997572,
+          "update_actor": 35.6462853399571,
+          "old_log_prob": 14.76555738504976,
+          "ref": 13.939746559830382
+        },
+        "gain": 0.029347733570079804
+      },
+      "source": "block12"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "ok",
+        "throughput": 139.74269627222765,
+        "tokens": 657367,
+        "reward": 0.22500000149011612,
+        "hbm_gib": 56.5146484375,
+        "phases": {
+          "gen": 66.70399292535149,
+          "update_actor": 34.198902474949136,
+          "old_log_prob": 13.768831215100363,
+          "ref": 13.402602074900642
+        },
+        "gain": 0.05070770003096148
+      },
+      "source": "combined"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": false,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "oom",
+        "hbm_gib": 63.9755859375,
+        "gain": -0.25
+      },
+      "source": "resident-actor"
+    },
+    {
+      "task": {
+        "model": "Qwen3.5-35B-A3B",
+        "hardware": "Ascend-16x64GiB",
+        "cards": 16,
+        "hbm_gib": 64,
+        "algorithm": "grpo",
+        "precision": "bfloat16",
+        "backend": "mindspeed-megatron",
+        "sequence": [
+          1024,
+          2048
+        ],
+        "batch": [
+          32,
+          32,
+          1
+        ],
+        "dataset": "geo3k",
+        "rollout_n": 5,
+        "source_code": {
+          "/verl/verl": {
+            "sha256": "d6a0d2f44e9bec3a11a8517d5be90190044d6886ad5249b9ab59a029b2047b04",
+            "files": 402
+          },
+          "/verl/examples/grpo_trainer": {
+            "sha256": "2456fe47b68e84454ea6bc33aff0fa2b5785c08626b03c08d78d53dbcef3d20a",
+            "files": 48
+          },
+          "/vllm/vllm": {
+            "sha256": "6000c1a8caa6b3f731d36180e8935d000f3c7098e677e716eacf626ebc4848fc",
+            "files": 2481
+          },
+          "/data/verl-rsi/qwen35.Za3b8x/mindspeed-bridge": {
+            "sha256": "8bd43eebcaeaf771f0ed9c8410941dd5126b0ab4cac2733e949ab19aed0b08eb",
+            "files": 188
+          }
+        }
+      },
+      "config": {
+        "actor_rollout_ref.actor.megatron.param_offload": true,
+        "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+        "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+        "actor_rollout_ref.rollout.tensor_model_parallel_size": 8
+      },
+      "result": {
+        "status": "oom",
+        "hbm_gib": 63.857421875,
+        "gain": -0.25
+      },
+      "source": "block-one"
+    }
+  ],
+  "historical_cost": "Wall times unavailable in published evidence; do not claim equal total historical compute.",
+  "out_of_space": [
+    "pp1-ep16",
+    "offload-50"
+  ],
+  "lessons": [
+    "resident-actor with KV=.6 exhausted HBM; KV=.4 combination succeeded",
+    "block1 exhausted activation memory; block12 succeeded",
+    "rolloutTP4 reduced end-to-end throughput despite faster generation",
+    "resident+KV.4+block12 improved performance; revalidate before reuse"
+  ]
+}

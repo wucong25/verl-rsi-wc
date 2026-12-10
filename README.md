@@ -307,6 +307,8 @@ bash scripts/run.sh -m unittest discover -s tests
 
 ### 候选评分公式
 
+本节为保留的 **v1** 评分；新增 **v2** 的可行性过滤、交互模型和成本排序见下节。为保持旧实验含义，命令默认仍为 v1，运行新版须显式指定 `--policy-version v2` 并使用新输出目录。
+
 当前 `rsi` 和 `rsi-memory` 使用固定权重的启发式评分，选择尚未尝试且分数最高的配置。冷启动只使用本轮观测，经验组另外使用兼容的历史记录。随机组采用无放回随机抽样，固定规则组按预先确定的顺序执行，不使用此公式。实现见 [`Policy.propose`](rsi/search_policy.py)。
 
 $$
@@ -358,6 +360,31 @@ $$
 最终采纳依据独立的实测门槛：本轮 Qwen3.5 协议要求状态 `ok`、指标有限且吞吐为正、token 工作量偏差不超过 5%、reward 降幅不超过 0.03、物理 HBM 不超过 64 GiB；有效配置进一步要求吞吐提高至少 3%。四步训练用第 2–3 步计算稳态吞吐，不能替代长期收敛或独立留出质量评估。
 
 当前权重不会自行学习更新，字段距离未区分参数影响，显存余量、OOM 失败阶段、通信/H2D 和单次实验成本尚未直接进入此评分。阶段奖励只提供粗粒度方向；同任务经验复用和反馈改变选择也不能单独证明搜索策略优于随机。下述实测对照保留了这一限制。
+
+### v2：可行性、参数交互与实验成本
+
+新增 [`search_policy_v2.py`](rsi/search_policy_v2.py)，通过 `--policy-version v2` 启用。v1 算法保留，旧实验数据和结果不改写；v2 尚未完成新的真机对照。
+
+- **先判断可行性**：采集设备 OOM 的局部 traceback，区分参数加载、rollout 和 actor update；证据不足或阶段冲突记为 `unknown`。同任务、同 rollout TP 下，根据卸载、KV 预算与 block 重计算方向推导不可行区域。跨任务记录不建立硬边界；未知阶段只排除完全相同的已知设备 OOM 配置。成功记录若反驳某条边界，该边界停用并记录冲突。被排除的候选不会因探索奖励再次入选。
+- **学习参数组合**：将重计算方法和层数合为一个类别，使用卸载、KV 预算、重计算、TP 四个维度的主效应与全部六组两两交互，拟合带正则化的收益模型。每轮用已测数据重新拟合，不读取未选候选的结果，也不再给“改了 rollout 参数”无方向的阶段奖励。
+- **结合成本并保留探索**：用同任务实际尝试耗时拟合成本，包括成功、失败与超时；以收益、模型不确定度和软 OOM 风险计算效用，再按相对基线耗时排序。20% 概率在未被排除的候选中均匀探索。随机探索不越过硬边界；没有可选配置时保存 `exhausted.json` 并停止该组，报告会重建决策验证停止原因。
+
+详细公式、边界假设、证据要求和局限见 [v2 策略说明](reports/search-policy-v2.md)。这些边界是当前 Qwen 适配器内的保守推断，不是精确的显存容量模型；未被排除不代表保证可运行。硬件拓扑、通信带宽和 H2D 尚未成为该收益模型的输入。
+
+```bash
+# 新版真机对照：新目录、独立基线；保持与 v1 相同的四组和候选空间。
+python -m rsi.qwen35_search \
+  --stage "$STAGE" --output "$STAGE/policy-v2-seed17" \
+  --experience reports/search-policy-evidence/experience-next.json \
+  --policy-version v2 --trials 6 --timeout 1500 --seed 17
+
+# 仅做历史有限表回放，不启动训练；旧记录缺少阶段/成本时不补造。
+python -m rsi.search_replay --evidence reports/qwen35-evidence \
+  --output /tmp/rsi-v2-replay --policy-version v2 --seeds 100 --trials 3
+python -m unittest discover -s tests -p 'test_search_policy*.py' -v
+```
+
+已完成 20 项搜索相关测试及 100 个 seed 的历史有限表回放，结果存于 [v2 回放](reports/search-policy-v2-evidence/replay.json)。回放仅查询 6 个历史配置，使用显式的合成单位成本；它不能验证真实算力节省、阶段边界收益或证明新版优于随机。下述 24 次真机结果仍全部属于 v1。
 
 ### 自动闭环与实测对照
 

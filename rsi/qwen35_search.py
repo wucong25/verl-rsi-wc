@@ -18,6 +18,7 @@ import subprocess
 import time
 
 from .search_policy import Policy, eligible, fingerprint, summarize, write
+from .search_policy_v2 import PolicyV2, SETTINGS, VERSION, classify_oom
 
 ACTOR = "actor_rollout_ref.actor.megatron."
 TRANSFORMER = ACTOR + "override_transformer_config."
@@ -98,7 +99,7 @@ def code_snapshot(stage):
 
 def search_snapshot():
     return {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
-            for name in ("search_policy.py", "qwen35_search.py")}
+            for name in ("search_policy.py", "search_policy_v2.py", "qwen35_search.py")}
 
 
 def read_result(directory):
@@ -188,7 +189,8 @@ def execute(stage, arm, config, timeout, snapshot):
         status = "oom" if any(s in text for s in ("out of memory", "Out of memory", "207001")) else "error"
     if status:
         return {"status": status, "elapsed_seconds": elapsed, "exit_code": code,
-                "hbm_gib": max(memory["peak_gib_per_device"].values(), default=0)}
+                "hbm_gib": max(memory["peak_gib_per_device"].values(), default=0),
+                **(classify_oom(text) if status == "oom" else {})}
     if memory.get("error") or memory["samples"] < 2 or len(memory["peak_gib_per_device"]) != 16:
         return {"status": "invalid_measurement", "elapsed_seconds": elapsed, "memory": memory}
     # read_result also accepts historical per-sample records; current summary is
@@ -233,6 +235,9 @@ def campaign(args):
                     "experience_sha256": hashlib.sha256(args.experience.read_bytes()).hexdigest(),
                     "code": code_snapshot(stage), "search_code": search_snapshot(), "baseline": baseline,
                     "note": "Equal trial and device-time ceilings, not equal realized consumption. Warm history cost excluded and disclosed."}
+        policy_version = getattr(args, "policy_version", "v1")
+        if policy_version == "v2":
+            protocol.update(version=2, policy_version=VERSION, policy_settings=SETTINGS)
         protocol_path = output / "protocol.json"
         if protocol_path.exists():
             previous = json.loads(protocol_path.read_text())
@@ -253,6 +258,13 @@ def campaign(args):
                        "timestamp": time.time(), "reuse": "Completed measurements remain charged; all policies receive the same extension"})
                 completion.unlink()
         write(protocol_path, protocol)
+        if policy_version == "v2":
+            history_path = output / "experience-input.json"
+            if history_path.exists():
+                if hashlib.sha256(history_path.read_bytes()).hexdigest() != protocol["experience_sha256"]:
+                    raise ValueError("Frozen input experience changed")
+            else:
+                history_path.write_bytes(args.experience.read_bytes())
         reference_path = output / "reference.json"
         if reference_path.exists():
             baseline = json.loads(reference_path.read_text())
@@ -265,17 +277,24 @@ def campaign(args):
             baseline = reference
             write(reference_path, baseline)
         results = {p: [] for p in POLICIES}
-        engines = {p: Policy(p, candidates(), BASE, task, args.seed, memories) for p in POLICIES}
+        policy_class = PolicyV2 if policy_version == "v2" else Policy
+        engines = {p: policy_class(p, candidates(), BASE, task, args.seed, memories) for p in POLICIES}
+        stopped = set()
         order = list(POLICIES)
         random.Random(args.seed).shuffle(order)
         # Round-robin policies avoid assigning all time drift to one strategy.
         for iteration in range(args.trials):
             for mode in order[iteration % 4:] + order[:iteration % 4]:
+                if mode in stopped:
+                    continue
                 if search_snapshot() != protocol["search_code"]:
                     raise RuntimeError("Search implementation changed during campaign")
                 engine = engines[mode]
                 config, ranking = engine.propose(baseline)
                 if config is None:
+                    write(output / mode / "exhausted.json", {"reason": "no admissible untried candidate",
+                          "observations": len(results[mode]), "ranking": ranking})
+                    stopped.add(mode)
                     continue
                 directory = output / mode / f"trial-{iteration + 1:03d}"
                 record_path = directory / "observation.json"
@@ -322,6 +341,8 @@ def main():
     parser.add_argument("--trials", type=int, default=3)
     parser.add_argument("--timeout", type=int, default=1500)
     parser.add_argument("--seed", type=int, default=17)
+    parser.add_argument("--policy-version", choices=("v1", "v2"), default="v1",
+                        help="v2 uses feasibility boundaries, interaction regression and cost-aware exploration; use a NEW campaign")
     parser.add_argument("--extend-budget", action="store_true",
                         help="Audited extension after the prior campaign finishes; no policy/space/seed changes")
     parser.add_argument("--budget-reason", default="Explicitly requested equal-budget extension")

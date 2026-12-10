@@ -11,6 +11,7 @@ import statistics
 
 from .qwen35_search import ACTOR, BASE, ROLLOUT, TRANSFORMER, POLICIES
 from .search_policy import Policy, eligible, fingerprint, summarize, write
+from .search_policy_v2 import PolicyV2
 
 
 def import_experience(evidence):
@@ -53,20 +54,24 @@ def import_experience(evidence):
                         "resident+KV.4+block12 improved performance; revalidate before reuse"]}
 
 
-def replay(experience, seeds=100, trials=3):
+def replay(experience, seeds=100, trials=3, policy_version="v1"):
     observations = experience["observations"]
     table = {fingerprint(r["config"]): r["result"] for r in observations}
     space = sorted([r["config"] for r in observations],
                    key=lambda c: (sum(c[k] != BASE[k] for k in BASE), fingerprint(c)))
     summaries = {p: [] for p in POLICIES}
     traces = []
-    baseline = experience["baseline"]
+    baseline = experience["baseline"] | {"elapsed_seconds": 1}
+    policy_class = PolicyV2 if policy_version == "v2" else Policy
+    unit_memories = [r | {"result": r["result"] | {"elapsed_seconds": 1}} for r in observations]
     for seed in range(seeds):
         for mode in POLICIES:
-            engine = Policy(mode, space, BASE, experience["task"], seed, observations)
+            engine = policy_class(mode, space, BASE, experience["task"], seed, unit_memories)
             rows = []
             for step in range(min(trials, len(space))):
                 config, ranking = engine.propose(baseline)
+                if config is None:
+                    break
                 # Only the selected outcome is revealed. Equal one-unit query cost
                 # is explicit because historical startup/OOM wall times are absent.
                 result = table[fingerprint(config)] | {"elapsed_seconds": 1}
@@ -86,7 +91,9 @@ def replay(experience, seeds=100, trials=3):
                            "success_fraction": len(hits) / len(rows),
                            "mean_first_effective_if_success": statistics.mean(hits) if hits else None,
                            "mean_oom_fraction": statistics.mean(r["oom_fraction"] for r in rows)}
-    return {"kind": "retrospective finite-table replay", "seeds": seeds, "trials_per_policy": trials,
+    return {"kind": "retrospective finite-table replay", "policy_version": policy_version,
+            "cost_basis": "synthetic unit cost for baseline, history and queries; does not validate cost-aware ranking",
+            "seeds": seeds, "trials_per_policy": trials,
             "candidate_count": len(space), "aggregate": aggregate, "runs": summaries, "example_traces": traces,
             "limits": ["Equal query counts only; wall-time compute equivalence is NOT demonstrated",
                        "Warm RSI sees historical same-task outcomes, including the winner; measures reuse, not discovery",
@@ -101,12 +108,13 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--seeds", type=int, default=100)
     parser.add_argument("--trials", type=int, default=3)
+    parser.add_argument("--policy-version", choices=("v1", "v2"), default="v1")
     args = parser.parse_args()
     if args.seeds < 1 or args.trials < 1:
         parser.error("positive seeds and trials required")
     experience = import_experience(args.evidence)
     write(args.output / "experience.json", experience)
-    write(args.output / "replay.json", replay(experience, args.seeds, args.trials))
+    write(args.output / "replay.json", replay(experience, args.seeds, args.trials, args.policy_version))
 
 
 if __name__ == "__main__":
