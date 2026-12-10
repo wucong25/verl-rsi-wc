@@ -1,6 +1,6 @@
 # verl-rsi 架构
 
-本版按 [OmniRSI v0.1 架构](https://github.com/verl-project/verl-rsi/blob/omni_rsi/docs/architecture.md) 的职责边界重构：搜索提出建议，controller 管理预算和恢复，评估读取实测证据，采纳独立裁决。参考链接读取失败时使用了用户提供的本地 omni_rsi 副本，文件指纹见 [reference-architecture.json](reference-architecture.json)。没有声称与远端分支当前 HEAD 完全一致。
+架构按职责划分：搜索提出建议，controller 管理预算和恢复，评估读取实测证据，采纳独立裁决。
 
 ## 运行链路
 
@@ -65,7 +65,7 @@ flowchart TD
    默认 `min_gain=0.03`。达到门槛才更新已采纳父配置。搜索可以从其他可行实测点学习，不等于它们已被采纳。
 8. 原始结果连同原预测反馈给 knowledge/search。所有尝试，包括 OOM、错误和组合配置失败，都计入预算。逐轮重算裁决并保存 report。
 
-**此采纳是探索期临时结论，不是发布证据。** 物理 campaign 尚未实现参考项目的分段 L4、paired confidence lower bound、real-length recheck、独立 holdout clean confirmation 和交付复测，因此 `released` 始终为 false。原 `perf` 专项流程已有的配对确认仍走自己的协议，不能据此宣称物理 controller 已拥有同样能力。
+**此采纳是探索期临时结论，不是发布证据。** 物理 campaign 尚未实现分段 L4、paired confidence lower bound、real-length recheck、独立 holdout clean confirmation 和交付复测，因此 `released` 始终为 false。原 `perf` 专项流程已有的配对确认仍走自己的协议，不能据此宣称物理 controller 已拥有同样能力。
 
 ## 记录、恢复和停止
 
@@ -135,7 +135,7 @@ python -m rsi schedule --help
 - 旧实验 JSON/CSV、README 实验数值和失败结果保持原样。历史 replay 不启动训练，也不伪造新结果。
 - 旧 CLI 和 Python 导入兼容；旧 campaign 的源码指纹与新版不同，**不允许在新版中原地继续旧 campaign**。需要原版源码恢复旧运行，或新目录和新预算；历史实测可经同 context history 显式作为 warm start 导入。
 - 代码组织已整体迁移，物理建模 RSI 已接入统一循环。PBT 的多成员 checkpoint/并行生命周期和 perf 的配对确认属于专项 workflow，没有硬套单候选循环。
-- 只有单账号完整性检测；没有实现参考项目 root / rsi-coder / rsi-gate 三主体隔离、外部可信采集器封存和受信任发布。源码/记录 hash 不能防止同账号攻击者同时改证据与 seal。
+- 只有单账号完整性检测；没有实现管理员、代码修改者与评估裁决者三主体隔离、外部可信采集器封存和受信任发布。源码/记录 hash 不能防止同账号攻击者同时改证据与 seal。
 - 没有外部 coding-agent backend、rsi-ctl 服务或自动训练源码重写。本次 `agent` 是提案边界，与禁止子 agent 的执行要求一致。
 - `tests/test_architecture.py` 检查包依赖、进程入口、训练框架导入边界，并覆盖预算、停止/恢复、中断防重跑、原始结果篡改检测、错误预测不能采纳、相对父配置裁决及源码变化拒绝。
 

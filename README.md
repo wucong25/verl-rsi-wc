@@ -1,10 +1,10 @@
 # verl-rsi
 
-在 Ascend 上运行 Qwen3-30B-A3B 强化学习和性能进化。verl 负责 RL，`model_engine=megatron` 使用 MindSpeed 训练，vLLM 负责 rollout 和独立推理。实验结构参考 OpenRSI 和 OmniRSI，保留候选、实测数据、裁决和入选配置。
+在 Ascend 上运行 Qwen3-30B-A3B 强化学习和性能进化。verl 负责 RL，`model_engine=megatron` 使用 MindSpeed 训练，vLLM 负责 rollout 和独立推理。实验结构参考 OpenRSI，保留候选、实测数据、裁决和入选配置。
 
 ## 当前支持的功能
 
-架构已按 OmniRSI 的职责边界重构，详见 **[架构图、模块分工与迁移说明](docs/architecture.md)**。物理建模 RSI 使用 `analyze → search → evaluate → adopt` 统一控制循环，区分预测、实测和临时采纳；新增 `python -m rsi` 入口、逐轮记录、预算与恢复校验。PBT、kernel、schedule、推理等保留专用 workflow；旧 `python -m rsi.<模块>` 命令继续可用。新版源码不能直接续跑使用旧源码指纹的 campaign。
+架构按分析、搜索、评估与采纳的职责划分，详见 **[架构图、模块分工与迁移说明](docs/architecture.md)**。物理建模 RSI 使用 `analyze → search → evaluate → adopt` 统一控制循环，区分预测、实测和临时采纳；新增 `python -m rsi` 入口、逐轮记录、预算与恢复校验。PBT、kernel、schedule、推理等保留专用 workflow；旧 `python -m rsi.<模块>` 命令继续可用。新版源码不能直接续跑使用旧源码指纹的 campaign。
 
 ```bash
 python -m rsi --help
