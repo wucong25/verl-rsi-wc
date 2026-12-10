@@ -14,6 +14,8 @@ python -m rsi report --run /tmp/rsi-architecture-demo
 
 新增 **[物理模型驱动 RSI](reports/physics-model.md)**：从真实模型 tensor header 与最终脚本配置建模各阶段计算、通信、传输和显存，用历史反馈校正残差、评估 OOM 风险并选择下一候选。支持预测失效回退、运行前封存预测、配置审计和预算内闭环。[6 轮真机验证](reports/physics-live/README.md)最佳提升 **1.82%**，低于历史随机搜索的 **7.03%**，尚未证明更高的搜索效率。
 
+[反馈自进化模型热启动实验](reports/evolution-live/README.md)预算 6 次，实际执行 2 次后因无满足显存安全余量的剩余候选而停止：1 次成功、1 次 worker 异常，最佳提升 **0.36%**，含基线耗时 **43.94 分钟**。反馈触发了显存预测模型切换，但尚未证明搜索收益改善；详见[停止原因与模型反馈分析](reports/evolution-live/analysis.md)。
+
 | 功能 | 入口 | 当前范围 |
 |---|---|---|
 | 单次 RL 训练和评估 | `rsi.data`、`rsi.launch` | GSM8K 数据准备、训练、checkpoint 恢复、独立留出评估。可选 CPU Adam、NPU BF16 Adam 和 NPU FP32 Adam，显存需求由拓扑和工作负载决定。 |

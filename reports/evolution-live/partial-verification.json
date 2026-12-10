@@ -1,0 +1,35 @@
+{
+  "verified": true,
+  "campaign_complete": false,
+  "stop": "needs_memory_measurement_or_smaller_candidates",
+  "attempts": 2,
+  "runs": [
+    {
+      "trial": "baseline",
+      "status": "ok",
+      "peak_gib": 53.1328125,
+      "memory_samples": 432,
+      "throughput": 133.57996199810694
+    },
+    {
+      "trial": "trial-001",
+      "status": "ok",
+      "peak_gib": 57.2978515625,
+      "memory_samples": 436,
+      "throughput": 134.05989393728134
+    },
+    {
+      "trial": "trial-002",
+      "status": "error",
+      "peak_gib": 16.0732421875,
+      "memory_samples": 94,
+      "throughput": null
+    }
+  ],
+  "protocol_sha256": "62b4c1a320d3d0852131834b202cfb2f6b7cecef236b0b87d84b001d62cedcac",
+  "limits": [
+    "Same-account integrity checks, not independent trusted hardware capture",
+    "Worker exit is verified as an error, not attributed to device or host OOM",
+    "HBM peak independently recalculated from saved sensor aggregate; no per-sample HBM trace"
+  ]
+}

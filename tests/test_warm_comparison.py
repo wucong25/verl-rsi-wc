@@ -49,6 +49,22 @@ class WarmComparisonTest(unittest.TestCase):
                 write(warm / "protocol.json", dict(protocol, history=changed["records"]))
                 with self.assertRaisesRegex(ValueError, "exactly the historical"):
                     build(warm, old, random, history)
+                write(history, dict(task_id="same", records=inherited))
+                write(warm / "protocol.json", dict(protocol, history=inherited))
+                write(warm / "complete.json", dict(complete=False, integrity=True, attempts=2,
+                      stop="needs_memory_measurement_or_smaller_candidates", seconds=40))
+                for i in range(3, 7):
+                    (warm / f"trial-{i:03d}/observation.json").unlink()
+                with self.assertRaisesRegex(ValueError, "requires independent"):
+                    build(warm, old, random, history)
+                from rsi.core.identity import fingerprint
+                proof = root / "verified.json"
+                write(proof, dict(verified=True, campaign_complete=False, attempts=2,
+                      protocol_sha256=fingerprint(dict(protocol, history=inherited)),
+                      stop="needs_memory_measurement_or_smaller_candidates"))
+                partial = build(warm, old, random, history, verification=proof)
+                self.assertFalse(partial["warm_completion"]["complete"])
+                self.assertEqual(partial["comparisons"]["end_to_end_seconds"]["common_seconds"], 40)
 
 
 if __name__ == "__main__":

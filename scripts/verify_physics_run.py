@@ -1,6 +1,7 @@
 """Read-only verification against raw metrics, memory summaries and frozen records.
 
-Run inside the original source environment after all six attempts finish.
+Run inside the original source environment after the controller exits.
+Early policy stops require an explicit flag and deterministic stop replay.
 HBM summaries are sensor aggregates, not independent per-sample traces.
 """
 import argparse
@@ -15,7 +16,7 @@ def load(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def verify(stage, run, history_path=None):
+def verify(stage, run, history_path=None, allow_policy_stop=False):
     import yaml
     from rsi.core.identity import fingerprint
     from rsi.record.integrity import source_digest
@@ -26,7 +27,16 @@ def verify(stage, run, history_path=None):
     from dataclasses import asdict
 
     protocol, complete = load(run / "protocol.json"), load(run / "complete.json")
-    assert complete["complete"] and complete["integrity"] and complete["attempts"] == 6
+    assert complete["integrity"]
+    attempts = complete["attempts"]
+    early = not complete["complete"]
+    if early:
+        assert allow_policy_stop and complete["stop"] == "needs_memory_measurement_or_smaller_candidates"
+        assert 0 < attempts < protocol["budget"]["trials"]
+    else:
+        assert attempts == protocol["budget"]["trials"]
+    assert len(list(run.glob("trial-*/observation.json"))) == attempts
+    assert len(list((run / "intents").glob("*.json"))) == attempts + 1
     if history_path is None:
         assert not protocol["history"], "Warm runs require the original --history file"
     else:
@@ -48,7 +58,7 @@ def verify(stage, run, history_path=None):
     assert checks.evaluate(baseline, baseline).passed
     goal = PerformanceGoal(protocol["min_gain"])
     parent = baseline
-    for i in range(1, 7):
+    for i in range(1, attempts + 1):
         directory = run / f"trial-{i:03d}"
         row, proposal = load(directory / "observation.json"), load(run / f"proposal-{i:03d}.json")
         expected_config, expected_proposal = policy.propose(baseline)
@@ -70,6 +80,10 @@ def verify(stage, run, history_path=None):
         records.append((directory, row["config"], row["result"]))
         policy.observe(row["config"], row["result"], row["forecast"])
     assert load(run / "history.json")["records"] == policy.observed
+    if early:
+        config, audit = policy.propose(baseline)
+        assert config is None and audit == load(run / "stop.json")
+        assert audit["route"] == complete["stop"]
     verified = []
     for directory, config, result in records:
         assert load(run / f"intents/{directory.name}.json")["config"] == config
@@ -101,14 +115,20 @@ def verify(stage, run, history_path=None):
         elif result["status"] == "oom":
             text = (directory / "run.log").read_text(errors="replace")
             assert any(marker in text for marker in ("out of memory", "Out of memory", "207001"))
+        elif result["status"] == "error":
+            text = (directory / "run.log").read_text(errors="replace")
+            assert result["exit_code"] != 0 and "ray.exceptions.ActorDiedError" in text
+            assert result.get("throughput") is None
         else:
             raise ValueError(f"Status requires additional manual verification: {result['status']}")
         verified.append({"trial": directory.name, "status": result["status"], "peak_gib": peak,
                          "memory_samples": memory["samples"], "throughput": result.get("throughput")})
     assert math.isclose(complete["seconds"], sum(r[2]["elapsed_seconds"] for r in records), rel_tol=1e-10)
     assert load(run / "ledger.json")["incumbent_throughput"] == parent["throughput"]
-    return {"verified": True, "runs": verified, "protocol_sha256": fingerprint(protocol),
+    return {"verified": True, "campaign_complete": not early, "stop": complete["stop"],
+            "attempts": attempts, "runs": verified, "protocol_sha256": fingerprint(protocol),
             "limits": ["Same-account integrity checks, not independent trusted hardware capture",
+                       "Worker exit is verified as an error, not attributed to device or host OOM",
                        "HBM peak independently recalculated from saved sensor aggregate; no per-sample HBM trace"]}
 
 
@@ -119,10 +139,11 @@ def main():
     parser.add_argument("--run", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--history", type=Path, help="Exact warm-start history used at launch")
+    parser.add_argument("--allow-policy-stop", action="store_true", help="Verify a replayable policy stop without claiming all trials completed")
     args = parser.parse_args()
     if args.source:
         sys.path.insert(0, str(args.source.resolve()))
-    result = verify(args.stage, args.run, args.history)
+    result = verify(args.stage, args.run, args.history, args.allow_policy_stop)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print("VERIFIED", len(result["runs"]), "runs")
 

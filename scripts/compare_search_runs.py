@@ -26,14 +26,14 @@ def cost(result):
     return value
 
 
-def trajectory(root, arm=None, startup_seconds=0):
+def trajectory(root, arm=None, startup_seconds=0, expected_attempts=6):
     baseline = load(root / "reference.json")
     checks = performance_checks(64)
     if not checks.evaluate(baseline, baseline).passed:
         raise ValueError("Invalid baseline")
     trial_root = root / arm if arm else root
     paths = sorted(trial_root.glob("trial-*/observation.json"))
-    if len(paths) != 6:
+    if len(paths) != expected_attempts or not paths:
         raise ValueError(f"Expected six completed attempts, found {len(paths)}")
     elapsed, best, rows = 0., baseline["throughput"], []
     for index, path in enumerate(paths, 1):
@@ -100,14 +100,14 @@ def compare(runs):
     return result
 
 
-def diagnostics(physics, random):
+def diagnostics(physics, random, attempts=6):
     baseline = load(physics / "reference.json")
     historical = [load(p) for p in sorted((random / "random").glob("trial-*/observation.json"))]
     old_base = load(random / "reference.json")
     qualified = [r for r in historical if performance_checks(64).evaluate(r["result"], old_base).passed]
     winner = max(qualified, key=lambda r: r["result"]["throughput"])["config"]
     rows, winner_audit = [], []
-    for i in range(1, 7):
+    for i in range(1, attempts + 1):
         proposal = load(physics / f"proposal-{i:03d}.json")
         selected = next(r for r in proposal["ranking"] if r.get("selected"))
         prediction = selected["prediction"]
