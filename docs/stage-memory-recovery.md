@@ -84,6 +84,6 @@ python -m rsi recover prepare \
 
 输出 `measurement-*/observation.json`、阶段事件、HBM trace、`stage-memory.json`、`measurement-history.json` 和 `branch-complete.json`。另外生成 `recovery-history.json`，合并父实验已有反馈和本次测量，供后续**新 campaign** 显式用 `--history` 导入，不必丢弃此前学习结果。测量历史保留相同模型/工作负载 task identity；`measurement_only` 保证其耗时不训练步时预测器，也不会作为历史吞吐赢家。阶段覆盖是否完整单独记录，不把“命令退出成功”当成三阶段测量完成。
 
-验证状态：已通过 CPU 合成采样、异常、预算、预测门槛和回归测试；尚未用新的阶段测量分支完成一次真机训练，不能宣称已经修复搜索性能或证明所有实际 worker 路径覆盖完整。
+初版仅通过 CPU 合成采样、异常、预算、预测门槛和回归测试。后续已完成[16 卡真机闭环验证](../reports/closed-loop/README.md)，其中两次测量覆盖三个阶段，仍出现一次设备 OOM，复测没有新增合格收益。新版协议见[自适应复测](closed-loop.md)。
 
 本次验证：远程隔离环境执行 `python -m unittest discover -s tests -q`，**121 项通过**；本地与远程 129 个运行源码文件的换行归一化摘要一致。真实 launcher 的 Hydra compose、采集环境传递和配置审计通过，训练进程入口被测试拦截，未启动训练。使用真实停止记录生成了 1 次、1500 秒的测量协议，仅准备未执行。首次 compose 暴露 CANN 重排路径问题，修复后复核通过，审计仍拒绝未声明路径变更。

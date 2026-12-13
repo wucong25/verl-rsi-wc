@@ -83,3 +83,13 @@ class ClosedLoopTest(unittest.TestCase):
         self.assertEqual(summary["common_seconds"],5)
         self.assertAlmostEqual(summary["scores"]["a"]["time_weighted_gain"],.06)
         self.assertEqual(summary["scores"]["b"]["time_weighted_gain"],0)
+
+    def test_device_oom_counted_separately_from_uncensored_error(self):
+        row = observation(self.c, self.space[0])
+        f = EvolvingFeedbackModel(self.c, [self.base]).prediction(row["config"])
+        row.update(forecast_origin="pre_run", forecast=f,
+                   result=dict(status="oom",oom_kind="device",hbm_gib=63.,elapsed_seconds=10))
+        report = evaluate(self.c, self.base, [], [row])
+        self.assertEqual(report["safety"]["device_oom_rate"], 1.)
+        self.assertAlmostEqual(report["safety"]["max_sampled_excess_gib"],63.-f["upper_peak_gib"])
+        self.assertEqual(report["memory"]["peak"]["n"],0)

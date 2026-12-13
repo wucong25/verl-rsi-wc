@@ -18,6 +18,8 @@ python -m rsi report --run /tmp/rsi-architecture-demo
 
 新增[阶段显存约束、自适应测量和搜索效率评估](docs/closed-loop.md)。`python -m rsi recover prepare --mode adaptive` 从已完成的[阶段测量](docs/stage-memory-recovery.md)开始，每轮更新模型，按聚合及分阶段显存上界筛选候选，最后关闭采集复测。测量耗时计入预算，测量吞吐不计入收益。`python -m rsi.cli.efficiency` 可复核预测、单侧低估、排序和等时长收益。
 
+[16 卡闭环实测与四次尝试明细](reports/closed-loop/README.md)记录了两次完整采集、一次更新阶段 OOM 和一次无采集复测。复测吞吐比基线低 0.19%，奖励未达标，没有新增合格收益。
+
 | 功能 | 入口 | 当前范围 |
 |---|---|---|
 | 单次 RL 训练和评估 | `rsi.data`、`rsi.launch` | GSM8K 数据准备、训练、checkpoint 恢复、独立留出评估。可选 CPU Adam、NPU BF16 Adam 和 NPU FP32 Adam，显存需求由拓扑和工作负载决定。 |
