@@ -12,7 +12,7 @@ from rsi.core.identity import fingerprint, key
 from rsi.core.metrics import eligible
 from rsi.knowledge.feedback import FeedbackModel, analytical, similarity
 
-VERSION = "feedback-evolution-v2"
+VERSION = "feedback-evolution-v3"
 EXPERTS = ("global", "local", "regime", "constant")
 REGIME_FIELDS = ("param_offload", "optimizer_offload", "tp", "pp", "ep", "rollout_tp")
 
@@ -201,7 +201,30 @@ class EvolvingFeedbackModel(FeedbackModel):
                 error = max(error, similarity(raw, old)**4*gap)
             bounds.append({"config": row["config"], "stage": observed.get("oom_stage", "unknown"),
                            "lower_bound_gib": observed.get("hbm_gib"), "exact_match": exact})
-        result.update(memory_error_gib=error, upper_peak_gib=values["peak"]+error)
+        aggregate = values["peak"] + error
+        limits = {"aggregate": aggregate}
+        for phase, info in result["stage_memory"].items():
+            target = "memory:" + phase
+            if not info["measured_stage_samples"]:
+                info.update(active=False, upper_gib=None)
+                continue
+            # The first label calibrates the offset. Its uncalibrated analytical
+            # error is not an out-of-sample residual of a calibrated predictor.
+            history = [e for e in self.errors if e["target"] == target]
+            if len(history) == info["measured_stage_samples"]:
+                history = history[1:]
+            regional = [e for e in history if regime(e["raw"]) == regime(raw)]
+            use_region = len(regional) >= 3
+            checks = regional if use_region else history
+            name = choices[target]["selected"]
+            margin = max([self.context["runtime"]["memory_uncertainty_gib"]] +
+                         [e["actual"] - e["forecasts"][name] for e in checks])
+            limits[phase] = info["estimated_gib"] + margin
+            info.update(active=True, upper_gib=limits[phase], error_gib=margin,
+                        scope="regime" if use_region else "global", validation_samples=len(checks))
+        result.update(memory_error_gib=error, aggregate_upper_gib=aggregate,
+                      upper_peak_gib=max(limits.values()), limiting_stage=max(limits, key=limits.get),
+                      memory_bounds_gib=limits)
         result["evolution"] = {"version": VERSION, "revision": self.revision,
                                "experts": shadows, "selection": choices,
                                "memory_error_scope": "regime" if len(matched) >= 2 else "global",

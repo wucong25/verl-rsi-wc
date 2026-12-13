@@ -1,0 +1,164 @@
+"""Evaluate recorded search costs and verified prefix forecasts."""
+import math
+import statistics
+from collections import defaultdict
+
+from rsi.core.metrics import eligible
+from rsi.evaluate.search_metrics import ordering, memory_metrics
+
+
+def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon=None):
+    """Compare only forecasts reproduced from their exact pre-run prefix."""
+    from rsi.knowledge.evolution import EvolvingFeedbackModel
+    from rsi.analyze.inputs import task_id
+    from rsi.core.identity import fingerprint
+    from rsi.knowledge.feedback import targets
+
+    if any(v is not None and (not math.isfinite(v) or v <= 0) for v in (horizon, reference_rate)):
+        raise ValueError("Reference and horizon must be positive")
+    prefix = [{"task_id": task_id(context), "config": baseline["config"], "result": baseline["result"]}] + list(prior)
+    base = baseline["result"]
+    capacity = context["hardware"]["capacity_gib"]
+    rate = base["throughput"]
+    best, elapsed, area = rate, 0., 0.
+    hits = {str(t): None for t in (3, 5, 7)}
+    pairs, control, curve = [], [], []
+    memory = defaultdict(list, {"peak": []})
+    probes = failures = ooms = accepted = verified = 0
+    for row in attempts:
+        if row.get("task_id") != prefix[0]["task_id"]:
+            raise ValueError("Mismatched workload")
+        result = row["result"]
+        cost = result["elapsed_seconds"]
+        if not math.isfinite(cost) or cost < 0:
+            raise ValueError("Invalid execution cost")
+        if horizon is not None and elapsed + cost > horizon:
+            area += (horizon-elapsed)*(best/rate-1)
+            elapsed = horizon
+            break
+        area += cost*(best/rate-1)
+        elapsed += cost
+        probe = bool(result.get("measurement_only"))
+        probes += probe
+        ooms += result["status"] == "oom"
+        ok = eligible(result, base, capacity)
+        failures += not ok
+        if ok and not probe:
+            best = max(best, result["throughput"])
+            accepted += 1
+        forecast = row.get("forecast")
+        matched = False
+        if forecast and row.get("forecast_origin") == "pre_run":
+            expected = EvolvingFeedbackModel(context, prefix).prediction(row["config"])
+            matched = fingerprint(forecast) == fingerprint(expected)
+        if ok and matched:
+            verified += 1
+            actual = targets(result, forecast["raw"])
+            if "step" in actual:
+                pairs.append((forecast["step_seconds"], actual["step"]))
+                control.append((forecast["evolution"]["experts"]["step"]["constant"], actual["step"]))
+            if "peak" in actual:
+                memory["peak"].append((actual["peak"], forecast["peak_gib"], forecast["upper_peak_gib"]))
+            for stage, info in forecast["stage_memory"].items():
+                if "memory:"+stage in actual:
+                    memory[stage].append((actual["memory:"+stage], info["estimated_gib"], info.get("upper_gib")))
+        prefix.append(row)
+        gain = best/rate-1
+        for t in hits:
+            if gain + 1e-12 >= int(t)/100 and hits[t] is None:
+                hits[t] = elapsed
+        curve.append(dict(seconds=elapsed, gain=gain, status=result["status"], probe=probe,
+                          forecast_verified=matched, route=row.get("route")))
+    n = len(curve)
+    def errors(values):
+        return {"mape": statistics.mean(abs(x/y-1) for x,y in values) if values else None,
+                "log_mae": statistics.mean(abs(math.log(x/y)) for x,y in values) if values else None}
+    return {"attempts": n, "measurements": probes, "eligible_speed_trials": accepted,
+            "seconds": elapsed, "oom_rate": ooms/n if n else None, "failed_or_rejected": failures,
+            "best_rate_including_baseline": best, "gain": best/rate-1, "time_to_percent_s": hits,
+            "gain_auc_seconds": area, "time_weighted_gain": area/elapsed if elapsed else None,
+            "reference_rate": reference_rate, "relative_regret": 1-best/reference_rate if reference_rate else None,
+            "verified_eligible": verified, "step": errors(pairs), "constant": errors(control),
+            "ordering": ordering(pairs), "memory": {s: memory_metrics(v) for s,v in memory.items()},
+            "curve": curve}
+
+
+def campaign_report(directory, **options):
+    """Check durable proposal receipts; old versions count only toward search cost."""
+    import json
+    from rsi.agent.proposal import harvest
+    from rsi.core.identity import fingerprint
+    def load(name):
+        return json.loads((directory / name).read_text(encoding="utf-8"))
+
+    branch = (directory / "branch-protocol.json").exists()
+    if branch:
+        from pathlib import Path
+        from rsi.cli.recover import parent_data, previous_measurements
+        plan = load("branch-protocol.json")
+        parent = Path(plan["parent"])
+        protocol, _, base, rows = parent_data(parent)
+        if fingerprint(plan) != load("branch-protocol-sha.json")["sha256"] or fingerprint(protocol) != plan["parent_protocol_sha"]:
+            raise ValueError("Branch or parent modified")
+        prior = protocol["history"] + rows
+        attempts = previous_measurements(Path(plan["previous"]), parent, protocol) if plan.get("previous") else []
+        if attempts and fingerprint(attempts) != plan["previous_sha"]:
+            raise ValueError("Previous branch modified")
+        for i in range(1, load("branch-complete.json")["attempts"]+1):
+            row = load(f"measurement-{i:03d}/observation.json")
+            if row["branch_protocol_sha"] != fingerprint(plan):
+                raise ValueError("Branch receipt mismatch")
+            if plan["mode"] == "adaptive":
+                decision = load(f"decision-{i:03d}.json")
+                if (decision["telemetry"] != row["result"]["measurement_only"]
+                        or any(row[k] != decision["proposal"][k] for k in ("config","forecast","route","forecast_origin"))):
+                    raise ValueError("Decision mismatch")
+            attempts.append(row)
+    else:
+        protocol, base = load("protocol.json"), load("reference.json")
+        prior, attempts = protocol["history"], []
+        for i in range(1, load("complete.json")["attempts"]+1):
+            row = load(f"trial-{i:03d}/observation.json")
+            audit = load(f"proposal-{i:03d}.json")
+            _, forecast, digest = harvest(row["config"], audit)
+            if forecast != row["forecast"] or digest != row["proposal_sha"]:
+                raise ValueError("Proposal mismatch")
+            attempts.append(dict(row, forecast_origin="pre_run", route=audit["route"]))
+    return evaluate(protocol["context"], dict(config=protocol["base"], result=base), prior, attempts, **options)
+
+
+def compare_recovery(report, published, parent_baseline):
+    """Include original parent costs and gains, never its inherited training history."""
+    from rsi.evaluate.search_metrics import compare_curves
+    curves = {}
+    for name, run in published["runs"].items():
+        curves[name] = [dict(seconds=v["candidate_seconds"], gain=v["best_gain_percent"]/100)
+                        for v in run["rows"]]
+    if published["runs"]["warm_evolved"]["baseline"] != parent_baseline:
+        raise ValueError("Historical baseline differs from stopped parent")
+    curve = curves.pop("warm_evolved")
+    last = curve[-1]
+    curves["warm_plus_recovery"] = curve + [
+        dict(seconds=last["seconds"]+v["seconds"], gain=max(last["gain"], v["gain"]))
+        for v in report["curve"]]
+    return compare_curves(curves)
+
+
+if __name__ == "__main__":
+    import argparse
+    import json
+    from pathlib import Path
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("directory", type=Path)
+    cli.add_argument("--reference-rate", type=float)
+    cli.add_argument("--horizon", type=float)
+    cli.add_argument("--historical-comparison", type=Path)
+    args = cli.parse_args()
+    historical = args.historical_comparison
+    del args.historical_comparison
+    report = campaign_report(**vars(args))
+    if historical:
+        plan = json.loads((args.directory / "branch-protocol.json").read_text())
+        baseline = json.loads((Path(plan["parent"]) / "reference.json").read_text())
+        report["historical_candidate_cost"] = compare_recovery(report, json.loads(historical.read_text()), baseline)
+    print(json.dumps(report, indent=2, allow_nan=False))

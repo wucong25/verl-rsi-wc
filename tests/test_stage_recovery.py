@@ -166,7 +166,7 @@ class StageRecoveryTest(unittest.TestCase):
             row=observation(c,candidates()[0]);row["result"]["elapsed_seconds"]=100
             (trial/"observation.json").write_text(json.dumps(row))
             (root/"run-arm.sh").write_text("# frozen test launcher")
-            p=dict(context=c,task_id=row["task_id"],base=BASE,history=[],budget=dict(trials=6,total_seconds=3000,timeout=1500),
+            p=dict(context=c,task_id=row["task_id"],base=BASE,history=[],space=candidates(),budget=dict(trials=6,total_seconds=3000,timeout=1500),
                    seal={"target":{"code":{},"launcher":hashlib.sha256((root/"run-arm.sh").read_bytes()).hexdigest()}})
             complete=dict(integrity=True,stop="needs_memory_measurement_or_smaller_candidates",attempts=1,seconds=600)
             for name,value in [("protocol",p),("complete",complete),("reference",base)]:
@@ -178,9 +178,10 @@ class StageRecoveryTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"budget"):
                 prepare(parent,root/"over","measure_known_safe",6,1500)
             def execute(stage,arm,config,*args,**kwargs):
-                self.assertTrue(kwargs["telemetry"])
+                telemetry = kwargs["telemetry"]
                 (stage/arm).mkdir()
-                return dict(base,elapsed_seconds=10,measurement_only=True,missing_stages=[],stage_hbm_gib={"gen":35})
+                return dict(base,elapsed_seconds=10,measurement_only=telemetry,missing_stages=[],
+                            stage_hbm_gib={"gen":35,"parameter_load":37,"update_actor":39} if telemetry else {})
             with patch("rsi.cli.recover.exclusive",side_effect=lambda *a:nullcontext()), \
                  patch("rsi.cli.recover.device_lease",side_effect=lambda *a:nullcontext()), \
                  patch("rsi.cli.physics.verify_stage_context"), \
@@ -192,6 +193,19 @@ class StageRecoveryTest(unittest.TestCase):
                 self.assertTrue(history["records"][-1]["result"]["measurement_only"])
                 with self.assertRaisesRegex(ValueError,"duplicate"):
                     run(root/"new",root)
+                from rsi.cli.efficiency import campaign_report
+                child=root/"adaptive"
+                prepare(parent,child,"adaptive",3,2200,root/"new")
+                rows=run(child,root)
+                self.assertEqual([x["result"]["measurement_only"] for x in rows],[True,True,False])
+                self.assertEqual(len({x["forecast"]["evolution"]["revision"] for x in rows}),3)
+                report=campaign_report(child)
+                self.assertEqual(report["attempts"],4)
+                self.assertEqual(report["measurements"],3)
+                self.assertEqual(report["ordering"]["pairs"],1)
+                self.assertEqual(report["memory"]["gen"]["bounds"],2)
+                self.assertEqual(report["verified_eligible"],3)
+                self.assertEqual(report["seconds"],40)
             self.assertEqual(before,{str(p):p.read_bytes() for p in parent.rglob("*") if p.is_file()})
 
 

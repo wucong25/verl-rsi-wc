@@ -107,11 +107,15 @@ class PhysicsPolicy:
             startup = []
             for row in records:
                 result = row["result"]
+                if result.get("measurement_only"):
+                    continue
                 if result.get("status") == "ok" and result.get("step_seconds") and result.get("elapsed_seconds"):
                     startup.append(max(0., result["elapsed_seconds"]-per_trial_steps*result["step_seconds"]))
             cost = (statistics.median(startup) if startup else self.context["runtime"]["startup_seconds"]) + per_trial_steps*estimate["step_seconds"]
             ranking.append({"config": config, "prediction": estimate, "predicted_gain": gain,
                             "predicted_seconds": cost, "score": optimistic*(1-risk)/cost,
+                            "blocking_stages": [s for s, limit in estimate["memory_bounds_gib"].items()
+                                                if limit > capacity-margin],
                             "risk_heuristic": risk, "memory_safe_estimate": memory_safe,
                             "blocked": bool(reasons), "reasons": reasons,
                             "direction": direction(current, estimate), "selected": False})

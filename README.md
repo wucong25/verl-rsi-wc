@@ -16,7 +16,7 @@ python -m rsi report --run /tmp/rsi-architecture-demo
 
 [反馈自进化模型热启动实验](reports/evolution-live/README.md)预算 6 次，实际执行 2 次后因无满足显存安全余量的剩余候选而停止：1 次成功、1 次 worker 异常，最佳提升 **0.36%**，含基线耗时 **43.94 分钟**。反馈触发了显存预测模型切换，但尚未证明搜索收益改善；详见[停止原因与模型反馈分析](reports/evolution-live/analysis.md)。
 
-新增[阶段显存采集、模型切换验证与独立恢复分支](docs/stage-memory-recovery.md)：`python -m rsi recover prepare/run` 为已停止的实验创建独立预算的阶段测量；分别记录参数加载、rollout 和 actor update 的物理显存与异常。显存切换检查单侧低估误差并审计安全候选集合；性能排序须至少 3 条新版前瞻样本且误差比常数控制低 10%。测量运行不贡献性能收益，当前尚无新版阶段测量真机训练结果。
+新增[阶段显存约束、自适应测量和搜索效率评估](docs/closed-loop.md)。`python -m rsi recover prepare --mode adaptive` 从已完成的[阶段测量](docs/stage-memory-recovery.md)开始，每轮更新模型，按聚合及分阶段显存上界筛选候选，最后关闭采集复测。测量耗时计入预算，测量吞吐不计入收益。`python -m rsi.cli.efficiency` 可复核预测、单侧低估、排序和等时长收益。
 
 | 功能 | 入口 | 当前范围 |
 |---|---|---|
