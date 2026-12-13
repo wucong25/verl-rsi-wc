@@ -36,16 +36,24 @@ def parent_data(parent):
     return protocol, complete, baseline, rows
 
 
-def previous_measurements(path, parent, protocol):
+def previous_measurements(path, parent, protocol, seen=()):
+    path = path.resolve()
+    if path in seen or path.parent != parent.parent:
+        raise ValueError("Invalid previous measurement chain")
     plan = load(path / "branch-protocol.json")
     done = load(path / "branch-complete.json")
     rows = [load(p) for p in sorted(path.glob("measurement-*/observation.json"))]
     if (fingerprint(plan) != load(path / "branch-protocol-sha.json")["sha256"]
             or plan["parent"] != str(parent) or plan["parent_protocol_sha"] != fingerprint(protocol)
-            or not plan["measurement_only"] or not rows or len(rows) != done["attempts"]
+            or not done["measurement_only"] or not rows or len(rows) != done["attempts"]
             or any(r["branch_protocol_sha"] != fingerprint(plan) or not r["result"]["measurement_only"]
                    or r["task_id"] != protocol["task_id"] for r in rows)):
         raise ValueError("Invalid previous measurement branch")
+    if plan.get("previous"):
+        prefix = previous_measurements(Path(plan["previous"]), parent, protocol, (*seen, path))
+        if fingerprint(prefix) != plan["previous_sha"]:
+            raise ValueError("Previous measurement chain changed")
+        return prefix + rows
     return rows
 
 
@@ -171,7 +179,10 @@ def run(output, stage):
             previous = previous_measurements(Path(plan["previous"]), parent, protocol)
             if fingerprint(previous) != plan["previous_sha"]:
                 raise ValueError("Previous observations changed")
-            for j, row in enumerate(previous, 1):
+            indices = {}
+            for row in previous:
+                branch = row["branch_protocol_sha"]
+                j = indices[branch] = indices.get(branch, 0) + 1
                 receipt = state["reservations"].get(f"{row['branch_protocol_sha']}:{j}", {})
                 if receipt.get("state") != "finished" or receipt.get("charged_seconds") != row["result"]["elapsed_seconds"]:
                     raise ValueError("Missing or unreconciled measurement charge")

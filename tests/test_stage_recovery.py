@@ -210,6 +210,9 @@ class StageRecoveryTest(unittest.TestCase):
                 self.assertEqual(report["memory"]["gen"]["bounds"],2)
                 self.assertEqual(report["verified_eligible"],3)
                 self.assertEqual(report["seconds"],40)
+                # A branch containing a speed retest cannot become measurement history.
+                with self.assertRaisesRegex(ValueError,"Invalid previous"):
+                    prepare(parent,root/"bad","adaptive",1,500,child)
             self.assertEqual(before,{str(p):p.read_bytes() for p in parent.rglob("*") if p.is_file()})
 
 
