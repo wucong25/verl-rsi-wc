@@ -49,7 +49,7 @@ def previous_measurements(path, parent, protocol):
     return rows
 
 
-def prepare(parent, output, mode, trials, seconds, previous=None):
+def prepare(parent, output, mode, trials, seconds, previous=None, timeout=None):
     parent, output = parent.resolve(), output.resolve()
     protocol, complete, baseline, rows = parent_data(parent)
     remaining = protocol["budget"]["total_seconds"]-complete["seconds"]
@@ -63,6 +63,8 @@ def prepare(parent, output, mode, trials, seconds, previous=None):
     threshold = cap-context["runtime"]["safety_margin_gib"]
     records = [{"task_id": protocol["task_id"], "config": protocol["base"], "result": baseline}]
     records += protocol["history"] + rows
+    if timeout is not None and not 120 <= timeout <= seconds:
+        raise ValueError("Explicit branch timeout must fit the branch budget")
     extra = {}
     if mode == "adaptive":
         if not previous or previous.resolve().parent != parent.parent:
@@ -104,6 +106,9 @@ def prepare(parent, output, mode, trials, seconds, previous=None):
             "configs": configs[:trials], **extra, "budget": {"trials": trials if extra else min(trials, len(configs)), "seconds": seconds},
             "threshold_gib": threshold, "measurement_only": not extra, "released": False,
             "source": source_digest(), "note": "Independent budget. Only adaptive final retest excludes instrumentation. No automatic release."}
+    if timeout is not None:
+        plan["budget"]["timeout"] = timeout
+        plan["parent_timeout"] = protocol["budget"]["timeout"]
     output.mkdir(parents=True, exist_ok=False)
     write(output / "branch-protocol.json", plan)
     write(output / "branch-protocol-sha.json", {"sha256": fingerprint(plan)})
@@ -188,7 +193,7 @@ def run(output, stage):
                 config = proposal["config"]
             else:
                 config = plan["configs"][i-1]
-            timeout = min(protocol["budget"]["timeout"], plan["budget"]["seconds"]-spent)
+            timeout = min(plan["budget"].get("timeout", protocol["budget"]["timeout"]), plan["budget"]["seconds"]-spent)
             if timeout < 120:
                 break
             directory = output / f"measurement-{i:03d}"
@@ -248,6 +253,7 @@ def main():
     p.add_argument("--output", required=True, type=Path)
     p.add_argument("--mode", choices=("measure_known_safe", "smaller_space", "adaptive"), required=True)
     p.add_argument("--previous", type=Path)
+    p.add_argument("--timeout", type=float, help="Explicit separate per-attempt limit within shared budget")
     p.add_argument("--trials", type=int, required=True)
     p.add_argument("--seconds", type=float, required=True)
     r = sub.add_parser("run")
@@ -255,7 +261,7 @@ def main():
     r.add_argument("--stage", type=Path, required=True)
     args = cli.parse_args()
     if args.action == "prepare":
-        plan = prepare(args.parent, args.output, args.mode, args.trials, args.seconds, args.previous)
+        plan = prepare(args.parent, args.output, args.mode, args.trials, args.seconds, args.previous, args.timeout)
         print(json.dumps({"prepared": True, "training_launched": False, "budget": plan["budget"]}))
     else:
         run(args.output, args.stage)

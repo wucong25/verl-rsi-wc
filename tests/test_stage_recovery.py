@@ -195,7 +195,11 @@ class StageRecoveryTest(unittest.TestCase):
                     run(root/"new",root)
                 from rsi.cli.efficiency import campaign_report
                 child=root/"adaptive"
-                prepare(parent,child,"adaptive",3,2200,root/"new")
+                with self.assertRaisesRegex(ValueError,"timeout"):
+                    prepare(parent,child,"adaptive",3,2200,root/"new",2300)
+                plan=prepare(parent,child,"adaptive",3,2200,root/"new",2000)
+                self.assertEqual(plan["budget"]["timeout"],2000)
+                self.assertEqual(plan["parent_timeout"],1500)
                 rows=run(child,root)
                 self.assertEqual([x["result"]["measurement_only"] for x in rows],[True,True,False])
                 self.assertEqual(len({x["forecast"]["evolution"]["revision"] for x in rows}),3)
