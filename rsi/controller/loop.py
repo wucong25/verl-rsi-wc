@@ -62,6 +62,10 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
         protocol["stop_above_rate"] = spec.stop_above_rate
     if spec.boundary:
         protocol["boundary"] = True
+    protocol["require_reward"] = spec.require_reward
+    protocol["evolve_neighbors"] = spec.evolve_neighbors
+    if spec.max_peak_gib is not None:
+        protocol["max_peak_gib"] = spec.max_peak_gib
     store.freeze("protocol.json", protocol)
 
     def intact():

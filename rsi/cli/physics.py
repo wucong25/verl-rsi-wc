@@ -11,14 +11,14 @@ from pathlib import Path
 import statistics
 
 import rsi.plugins.targets.verl.qwen35 as adapter
-from rsi.analyze.inputs import ALIASES, apply_candidate, load_document, model_profile, script_profile, tensor_inventory, task_id
+from rsi.analyze.inputs import EXECUTION_FIELDS, apply_candidate, load_document, model_profile, script_profile, tensor_inventory, task_id
 from rsi.analyze.physics import VERSION, predict
 from rsi.search.physics import FeedbackModel, PhysicsPolicy, classify_oom
 from rsi.record.io import write
 
 # Freeze optimizer semantics and training workload. Allow only modeled execution
 # knobs, with actual Hydra composition checked before starting accelerator work.
-LAUNCH_FIELDS = {name for name, alias in ALIASES.items() if alias not in ("mini_batch", "epochs", "cp", "rollout_ep")}
+LAUNCH_FIELDS = EXECUTION_FIELDS
 
 
 def validate_composed(context, config, resolved):
@@ -90,8 +90,12 @@ def extended_space(context, seeds):
     return list(unique.values())
 
 
-def plan(context, baseline, history=(), space=None, seed=0, boundary=False):
-    engine = PhysicsPolicy(context, space or adapter.candidates(), adapter.BASE, seed, history, boundary)
+def plan(context, baseline, history=(), space=None, seed=0, boundary=False, *,
+         require_reward=True, evolve_neighbors=None):
+    if evolve_neighbors is None:
+        evolve_neighbors = space is None
+    engine = PhysicsPolicy(context, adapter.candidates() if space is None else space, adapter.BASE, seed,
+                           history, boundary, require_reward=require_reward, evolve_neighbors=evolve_neighbors)
     chosen, audit = engine.propose(baseline)
     return {"next_config": chosen, **audit}
 
@@ -168,11 +172,16 @@ def campaign(args):
     target = FrozenVerlTarget(stage, context, space, adapter, verify_stage_context,
                               validate_composed, enrich, LAUNCH_FIELDS)
     gain = getattr(args, "min_gain", .03)
+    require_reward = not getattr(args, "ignore_reward", False)
+    evolve_neighbors = not boundary and (getattr(args, "evolve_neighbors", False) or not getattr(args, "space", None))
+    peak_limit = context["hardware"]["capacity_gib"] - context["runtime"]["safety_margin_gib"]
     spec = RunSpec(output, context, task_id(context), args.seed,
-                   Budget(args.trials, args.timeout, args.total_seconds), gain, getattr(args, "stop_above_rate", None), boundary)
+                   Budget(args.trials, args.timeout, args.total_seconds), gain, getattr(args, "stop_above_rate", None),
+                   boundary, require_reward, evolve_neighbors, peak_limit)
     return run(spec, target,
-               lambda history: PhysicsPolicy(context, space, adapter.BASE, args.seed, history, boundary),
-               performance_checks(context["hardware"]["capacity_gib"]), PerformanceGoal(gain),
+               lambda history: PhysicsPolicy(context, space, adapter.BASE, args.seed, history, boundary,
+                                             require_reward=require_reward, evolve_neighbors=evolve_neighbors),
+               performance_checks(peak_limit, require_reward=require_reward), PerformanceGoal(gain),
                history)
 
 
@@ -197,6 +206,9 @@ def main():
             sub.add_argument("--arm", choices=("random", "high_order"), required=True)
         else:
             sub.add_argument("--boundary", action="store_true", help="Separate measurement-only run")
+            sub.add_argument("--ignore-reward", action="store_true", help="Throughput-only experiment; retain workload and memory checks")
+            sub.add_argument("--evolve-neighbors", action="store_true", default=None,
+                             help="Generate local mutations even with an explicit --space")
             sub.add_argument("--history", type=Path)
             sub.add_argument("--seed", type=int, default=20261210)
         if name == "plan":
@@ -232,7 +244,8 @@ def main():
         if args.command == "plan":
             baseline = enrich(load_document(args.baseline))
             result = plan(context, baseline, read_history(args.history, task_id(context)),
-                          load_document(args.space) if args.space else None, args.seed, args.boundary)
+                          load_document(args.space) if args.space else None, args.seed, args.boundary,
+                          require_reward=not args.ignore_reward, evolve_neighbors=args.evolve_neighbors)
             write(args.output, result)
         else:
             replay(context, args.evidence, args.output, args.arm)

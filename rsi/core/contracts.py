@@ -21,6 +21,9 @@ class RunSpec:
     min_gain: float = .03
     stop_above_rate: float | None = None
     boundary: bool = False
+    require_reward: bool = True
+    evolve_neighbors: bool = False
+    max_peak_gib: float | None = None
 
 
 @dataclass(frozen=True)

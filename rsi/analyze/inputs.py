@@ -50,6 +50,8 @@ ALIASES = {
     ROLLOUT + "free_cache_engine": "free_cache",
     ROLLOUT + "enforce_eager": "enforce_eager",
 }
+EXECUTION_FIELDS = {name for name, alias in ALIASES.items()
+                    if alias not in ("mini_batch", "epochs", "cp", "rollout_ep")}
 
 
 def flatten(value, prefix=""):

@@ -12,7 +12,7 @@ from rsi.core.identity import fingerprint, key
 from rsi.core.metrics import eligible
 from rsi.knowledge.feedback import FeedbackModel, analytical, similarity
 
-VERSION = "feedback-evolution-v5"
+VERSION = "feedback-evolution-v6"
 EXPERTS = ("global", "local", "regime", "constant")
 REGIME_FIELDS = ("param_offload", "optimizer_offload", "tp", "pp", "ep", "rollout_tp")
 
@@ -107,8 +107,8 @@ class EvolvingFeedbackModel(FeedbackModel):
                 if row["result"].get("status") == "ok" and value is not None:
                     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
                         raise ValueError(f"Invalid measured {name}")
-            if anchor and all(k in anchor for k in ("tokens", "reward", "throughput", "hbm_gib")):
-                if not eligible(row["result"], anchor, context["hardware"]["capacity_gib"]):
+            if anchor and all(k in anchor for k in ("tokens", "throughput", "hbm_gib")):
+                if not eligible(row["result"], anchor, context["hardware"]["capacity_gib"], require_reward=False):
                     measured.clear()
         # Measurements, not forecasts, determine the revision. Replaying a
         # saved revision produces identical predictions and decisions.
@@ -122,7 +122,7 @@ class EvolvingFeedbackModel(FeedbackModel):
                 if not math.isfinite(value) or value <= 0:
                     raise ValueError("Evolution requires finite positive measurements")
             model = FeedbackModel(context, prefix)
-            model.rows = self.rows[:len(prefix)]  # Keep rejected quality/workload out of calibration.
+            model.rows = self.rows[:len(prefix)]  # Use only comparable, successful measurements.
             saved = (row.get("forecast") or {}).get("evolution", {})
             prefix_revision = fingerprint({"version": VERSION, "context": context,
                                           "records": [{k: r[k] for k in ("config", "result")} for r in prefix]})

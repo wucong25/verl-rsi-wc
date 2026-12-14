@@ -7,6 +7,7 @@ import unittest
 from rsi.analyze.inputs import task_id
 from rsi.analyze.physics import predict
 from rsi.cli.evolve import evolve
+from rsi.evaluate.checks import performance_checks
 from rsi.knowledge.evolution import EvolvingFeedbackModel, experts
 from rsi.plugins.targets.verl.qwen35 import BASE, ACTOR, ROLLOUT, candidates
 
@@ -99,14 +100,19 @@ class EvolutionTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             EvolvingFeedbackModel(c, [row])
 
-    def test_failed_quality_cannot_train_speed_or_memory(self):
+    def test_failed_quality_trains_speed_and_memory_with_comparable_work(self):
         c = context()
         anchor = observation(c, BASE)
         bad = observation(c, candidates()[0], seconds=1, peak=1)
         bad["result"]["reward"] = 0
         model = EvolvingFeedbackModel(c, [anchor, bad])
-        self.assertEqual(model.prediction(BASE)["calibration_samples"]["step"], 1)
-        self.assertEqual(model.selection("peak")["samples"], 0)
+        self.assertEqual(model.prediction(BASE)["calibration_samples"]["step"], 2)
+        self.assertEqual(model.selection("peak")["samples"], 1)
+        self.assertFalse(performance_checks(62).evaluate(bad["result"], anchor["result"]).passed)
+        self.assertTrue(performance_checks(62, require_reward=False).evaluate(bad["result"], anchor["result"]).passed)
+        bad["result"]["tokens"] = 90
+        self.assertFalse(performance_checks(62, require_reward=False).evaluate(bad["result"], anchor["result"]).passed)
+        self.assertEqual(EvolvingFeedbackModel(c, [anchor, bad]).prediction(BASE)["calibration_samples"]["step"], 1)
 
     def test_import_consistency_and_no_evidence_overwrite(self):
         c = context()

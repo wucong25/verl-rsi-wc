@@ -46,3 +46,23 @@ python -m rsi physics campaign --context "$CTX" --stage "$STAGE" --history "$HIS
   --output "$STAGE/probe-v5"
 python -m rsi.cli.efficiency "$STAGE/probe-v5"
 ~~~
+
+## 收益筛选与历史配置邻域
+
+新版普通搜索先检查显存上界，再按预计吞吐筛选。乐观吞吐为预计吞吐乘以最多 1.10 的不确定度补偿。低于实测基线 90% 的候选被排除。覆盖探索优先选择乐观吞吐达到基线的候选，否则仅在剩余候选中距最高乐观吞吐 1% 以内的范围探索。全部低于收益门槛时以 `no_viable_gain` 停止。
+
+默认空间围绕最多三个达到基线的历史配置做单项变更，重计算方法和层数作为一项。历史峰值有余量时，还尝试单独增加 0.05 的 KV 比例或 25% 的动态微批 token 上限。邻域预计吞吐为锚点实测吞吐乘以锚点和候选的预测步时之比。候选仍需通过原有阶段、切换和 OOM 约束，普通搜索的采纳也检查实测峰值是否超过安全门槛。传入固定候选文件时，可加 `--evolve-neighbors` 启用扩展。
+
+执行成功、工作量相近的 Reward 不合格样本可校准步时和显存。默认保留 Reward 门槛。使用 `--ignore-reward` 时，整个实验按吞吐评估，仍检查工作量和显存。该模式与有 Reward 门槛的历史随机实验口径不同。
+
+以下命令使用历史反馈生成只读计划。
+
+~~~bash
+python -m rsi physics plan --context "$CTX" --baseline "$BASELINE" \
+  --history "$HISTORY" --space expanded.json --evolve-neighbors \
+  --ignore-reward --output throughput-plan.json
+~~~
+
+含同样参数的 physics campaign 会启动有预算上限的实验。Reward 设置和邻域扩展开关均随实验协议保存。
+
+在 Ascend 环境重跑 135 项测试全部通过。使用 v5 的 31 条反馈和原候选池做离线规划，关闭 Reward 门槛时，29 个通过显存检查的候选中有 10 个未通过收益筛选。首选预计吞吐为 143.17 tokens/s/NPU，显存上界为 59.58 GiB。保留 Reward 门槛时首选预计为 143.68 tokens/s/NPU，显存上界为 61.48 GiB。两组首选均通过 Hydra 配置审计，性能和峰值预测还需新增训练实测。

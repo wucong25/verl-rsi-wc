@@ -7,7 +7,8 @@ from rsi.core.metrics import eligible
 from rsi.evaluate.search_metrics import ordering, memory_metrics
 
 
-def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon=None):
+def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon=None,
+             require_reward=True, max_peak_gib=None, separate_learning=False):
     """Compare only forecasts reproduced from their exact pre-run prefix."""
     from rsi.knowledge.evolution import EvolvingFeedbackModel
     from rsi.analyze.inputs import task_id
@@ -43,7 +44,8 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
         probe = bool(result.get("measurement_only"))
         probes += probe
         ooms += result["status"] == "oom"
-        ok = eligible(result, base, capacity)
+        ok = eligible(result, base, capacity if max_peak_gib is None else max_peak_gib,
+                      require_reward=require_reward)
         failures += not ok
         if ok and not probe:
             best = max(best, result["throughput"])
@@ -66,8 +68,10 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
                 observed = result.get("hbm_gib")
                 if isinstance(observed, (float, int)) and math.isfinite(observed) and observed > 0:
                     censored.append(max(0., observed-forecast["upper_peak_gib"]))
-        if ok and matched:
-            verified += 1
+        verified += ok and matched
+        valid_measurement = (eligible(result, base, capacity, require_reward=False)
+                             if separate_learning else ok)
+        if valid_measurement and matched:
             actual = targets(result, forecast["raw"])
             if "step" in actual:
                 pairs.append((forecast["step_seconds"], actual["step"]))
@@ -93,7 +97,9 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
             "best_rate_including_baseline": best, "gain": best/rate-1, "time_to_percent_s": hits,
             "gain_auc_seconds": area, "time_weighted_gain": area/elapsed if elapsed else None,
             "reference_rate": reference_rate, "relative_regret": 1-best/reference_rate if reference_rate else None,
-            "verified_eligible": verified, "step": errors(pairs), "constant": errors(control),
+            "verified_eligible": verified, "verified_speed_measurements": len(pairs),
+            "require_reward": require_reward, "max_peak_gib": max_peak_gib,
+            "step": errors(pairs), "constant": errors(control),
             "ordering": ordering(pairs), "memory": {s: memory_metrics(v) for s,v in memory.items()},
             "boundary": dict(attempts=boundary_count, oom=boundary_oom, verified_aggregate_exceptions=exceptions),
             "safety": {"verified_feasible": feasible, "device_oom": device_oom,
@@ -144,7 +150,10 @@ def campaign_report(directory, **options):
             if forecast != row["forecast"] or digest != row["proposal_sha"]:
                 raise ValueError("Proposal mismatch")
             attempts.append(dict(row, forecast_origin="pre_run", route=audit["route"]))
-    return evaluate(protocol["context"], dict(config=protocol["base"], result=base), prior, attempts, **options)
+    return evaluate(protocol["context"], dict(config=protocol["base"], result=base), prior, attempts,
+                    require_reward=protocol.get("require_reward", True),
+                    max_peak_gib=protocol.get("max_peak_gib"),
+                    separate_learning=protocol.get("max_peak_gib") is not None, **options)
 
 
 def compare_recovery(report, published, parent_baseline):
