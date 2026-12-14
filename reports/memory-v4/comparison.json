@@ -1,0 +1,45 @@
+{
+  "common_seconds": 5922.896499840077,
+  "scores": {
+    "ranking": {
+      "gain": 0.0231543586220333,
+      "time_weighted_gain": 0.01859468975433545,
+      "gain_auc_seconds": 110.13442286156558,
+      "time_to_percent_s": {
+        "3": null,
+        "5": null,
+        "7": null
+      }
+    },
+    "random": {
+      "gain": 0.07034544691228373,
+      "time_weighted_gain": 0.02054293774202346,
+      "gain_auc_seconds": 121.67369404866338,
+      "time_to_percent_s": {
+        "3": 4193.236665559933,
+        "5": 4193.236665559933,
+        "7": 4193.236665559933
+      }
+    },
+    "random_common_base": {
+      "gain": 0.06538318441525814,
+      "time_weighted_gain": 0.01909381126674374,
+      "gain_auc_seconds": 113.09066792040352,
+      "time_to_percent_s": {
+        "3": 4193.236665559933,
+        "5": 4193.236665559933,
+        "7": null
+      }
+    },
+    "coverage": {
+      "gain": 0.0,
+      "time_weighted_gain": 0.0,
+      "gain_auc_seconds": 0.0,
+      "time_to_percent_s": {
+        "3": null,
+        "5": null,
+        "7": null
+      }
+    }
+  }
+}

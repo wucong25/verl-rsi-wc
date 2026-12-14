@@ -1,0 +1,308 @@
+{
+  "attempts": 6,
+  "measurements": 0,
+  "eligible_speed_trials": 6,
+  "seconds": 7130.6025760397315,
+  "oom_rate": 0.0,
+  "failed_or_rejected": 0,
+  "best_rate_including_baseline": 139.85445743344786,
+  "gain": 0.04697183126485571,
+  "time_to_percent_s": {
+    "3": 5928.254404979758,
+    "5": null,
+    "7": null
+  },
+  "gain_auc_seconds": 166.73497713126955,
+  "time_weighted_gain": 0.023383013616764006,
+  "reference_rate": 142.31384528761234,
+  "relative_regret": 0.017281437720933712,
+  "verified_eligible": 6,
+  "step": {
+    "mape": 0.006762279393954925,
+    "log_mae": 0.00672726786912883
+  },
+  "constant": {
+    "mape": 0.023466912838446225,
+    "log_mae": 0.023400922091881535
+  },
+  "ordering": {
+    "pairs": 6,
+    "spearman": 0.9428571428571428,
+    "k": 3,
+    "top_k_recall": 0.6666666666666666
+  },
+  "memory": {
+    "peak": {
+      "n": 6,
+      "mean_under_gib": 2.414686691015959,
+      "max_under_gib": 5.255983495712279,
+      "bounds": 6,
+      "violation_rate": 0.0,
+      "max_excess_gib": 0.0
+    }
+  },
+  "safety": {
+    "verified_feasible": 6,
+    "device_oom": 0,
+    "device_oom_rate": 0.0,
+    "sampled_oom_lower_bounds": 0,
+    "max_sampled_excess_gib": null
+  },
+  "curve": [
+    {
+      "seconds": 1166.3655736600049,
+      "gain": 0.0231543586220333,
+      "status": "ok",
+      "probe": false,
+      "forecast_verified": true,
+      "route": "physics_cost_rank"
+    },
+    {
+      "seconds": 2339.5735307000577,
+      "gain": 0.0231543586220333,
+      "status": "ok",
+      "probe": false,
+      "forecast_verified": true,
+      "route": "physical_coverage_exploration"
+    },
+    {
+      "seconds": 3535.8538920097053,
+      "gain": 0.0231543586220333,
+      "status": "ok",
+      "probe": false,
+      "forecast_verified": true,
+      "route": "physics_cost_rank"
+    },
+    {
+      "seconds": 4773.325510779861,
+      "gain": 0.0231543586220333,
+      "status": "ok",
+      "probe": false,
+      "forecast_verified": true,
+      "route": "physical_coverage_exploration"
+    },
+    {
+      "seconds": 5928.254404979758,
+      "gain": 0.04697183126485571,
+      "status": "ok",
+      "probe": false,
+      "forecast_verified": true,
+      "route": "physics_cost_rank"
+    },
+    {
+      "seconds": 7130.6025760397315,
+      "gain": 0.04697183126485571,
+      "status": "ok",
+      "probe": false,
+      "forecast_verified": true,
+      "route": "physics_cost_rank"
+    }
+  ],
+  "baseline": {
+    "status": "ok",
+    "elapsed_seconds": 1179.4258142700419,
+    "throughput": 133.57996199810694,
+    "tokens": 654198,
+    "reward": 0.23906248807907104,
+    "hbm_gib": 53.1328125,
+    "phases": {
+      "gen": 68.66299695009366,
+      "update_actor": 35.80019548512064,
+      "old_log_prob": 15.095672079827636,
+      "ref": 13.560075195040554
+    },
+    "tokens_per_step": 327099.0,
+    "step_seconds": 153.04456742014736
+  },
+  "ledger": {
+    "complete": true,
+    "stop": "attempt_budget",
+    "attempts": 6,
+    "seconds": 8310.028390309773,
+    "integrity": true,
+    "released": false,
+    "note": "Single adaptive campaign, not a random-search comparison"
+  },
+  "rows": [
+    {
+      "config": {
+        "param_offload": false,
+        "gpu_memory_utilization": 0.35,
+        "recompute_method": "uniform",
+        "recompute_num_layers": 1,
+        "tensor_model_parallel_size": 8
+      },
+      "qualified": true,
+      "safe": 48,
+      "upper": 59.41885540038347,
+      "bound": "aggregate",
+      "sha256": "5c91f2c8d33bef7571a8d7c788b1d63e0010a38e250b390ab26f49df94a931fa",
+      "predicted_step": 150.97695642523468,
+      "tokens": 651404,
+      "status": "ok",
+      "throughput": 136.67292034292868,
+      "reward": 0.22218749672174454,
+      "hbm_gib": 54.13671875,
+      "elapsed_seconds": 1166.3655736600049,
+      "step_seconds": 148.94226997508667,
+      "phases": {
+        "gen": 66.9939524747897,
+        "update_actor": 37.05791729991324,
+        "old_log_prob": 13.431805289816111,
+        "ref": 12.745350579963997
+      }
+    },
+    {
+      "config": {
+        "param_offload": true,
+        "gpu_memory_utilization": 0.55,
+        "recompute_method": "block",
+        "recompute_num_layers": 16,
+        "tensor_model_parallel_size": 8
+      },
+      "qualified": true,
+      "safe": 38,
+      "upper": 56.985456962883475,
+      "bound": "aggregate",
+      "sha256": "f3f72be5031bdb0fbbef1d1acee0f9619a3ede178e5d687b98bd72e0986b3d8d",
+      "predicted_step": 152.44373719006816,
+      "tokens": 650119,
+      "status": "ok",
+      "throughput": 134.00528703066522,
+      "reward": 0.2306249886751175,
+      "hbm_gib": 50.037109375,
+      "elapsed_seconds": 1173.2079570400529,
+      "step_seconds": 151.6075910150539,
+      "phases": {
+        "gen": 67.17851240001619,
+        "update_actor": 36.902961569838226,
+        "old_log_prob": 14.706792050041258,
+        "ref": 13.33944432483986
+      }
+    },
+    {
+      "config": {
+        "param_offload": true,
+        "gpu_memory_utilization": 0.35,
+        "recompute_method": "block",
+        "recompute_num_layers": 12,
+        "tensor_model_parallel_size": 8
+      },
+      "qualified": true,
+      "safe": 37,
+      "upper": 56.71902418136597,
+      "bound": "update_actor",
+      "sha256": "e640e5b8c006c00173eddb04172d632471f748253f9fdd9e53c5f64408695694",
+      "predicted_step": 151.36741951423608,
+      "tokens": 658727,
+      "status": "ok",
+      "throughput": 135.72750607818864,
+      "reward": 0.21375000476837158,
+      "hbm_gib": 50.41015625,
+      "elapsed_seconds": 1196.2803613096476,
+      "step_seconds": 151.66578495991416,
+      "phases": {
+        "gen": 66.98818942531943,
+        "update_actor": 36.46749737509526,
+        "old_log_prob": 15.277866990305483,
+        "ref": 13.686758449999616
+      }
+    },
+    {
+      "config": {
+        "param_offload": true,
+        "gpu_memory_utilization": 0.55,
+        "recompute_method": "block",
+        "recompute_num_layers": 16,
+        "tensor_model_parallel_size": 4
+      },
+      "qualified": true,
+      "safe": 47,
+      "upper": 58.54873821288348,
+      "bound": "aggregate",
+      "sha256": "75a038ead22c7fcf1f68e2894ed1a85e1511bd703a6065f4862d5095add4109c",
+      "predicted_step": 161.26807365362308,
+      "tokens": 655949,
+      "status": "ok",
+      "throughput": 128.822726841284,
+      "reward": 0.21375000476837158,
+      "hbm_gib": 49.8984375,
+      "elapsed_seconds": 1237.471618770156,
+      "step_seconds": 159.1210398399271,
+      "phases": {
+        "gen": 60.25109058478847,
+        "update_actor": 36.72726886998862,
+        "old_log_prob": 15.117181740002707,
+        "ref": 13.451098744990304
+      }
+    },
+    {
+      "config": {
+        "param_offload": false,
+        "gpu_memory_utilization": 0.35,
+        "recompute_method": "block",
+        "recompute_num_layers": 12,
+        "tensor_model_parallel_size": 8
+      },
+      "qualified": true,
+      "safe": 46,
+      "upper": 60.94827639609575,
+      "bound": "aggregate",
+      "sha256": "3668c32797b08000b44e810e247206d61fbce0d342fe05460ea97901ef0c37a6",
+      "predicted_step": 148.23102760716893,
+      "tokens": 659846,
+      "status": "ok",
+      "throughput": 139.85445743344786,
+      "reward": 0.21375000476837158,
+      "hbm_gib": 53.466796875,
+      "elapsed_seconds": 1154.9288941998966,
+      "step_seconds": 147.44033102993853,
+      "phases": {
+        "gen": 67.64602382504381,
+        "update_actor": 34.34052621992305,
+        "old_log_prob": 13.797303290106356,
+        "ref": 13.520661110058427
+      }
+    },
+    {
+      "config": {
+        "param_offload": false,
+        "gpu_memory_utilization": 0.35,
+        "recompute_method": "block",
+        "recompute_num_layers": 14,
+        "tensor_model_parallel_size": 4
+      },
+      "qualified": true,
+      "safe": 35,
+      "upper": 60.870534276962275,
+      "bound": "aggregate",
+      "sha256": "14ea6133a595956b682ff00211bc3feaf517d433da73d6382c8f5a5773369920",
+      "predicted_step": 154.63576066173746,
+      "tokens": 651412,
+      "status": "ok",
+      "throughput": 131.5667992332234,
+      "reward": 0.24187499284744263,
+      "hbm_gib": 57.3955078125,
+      "elapsed_seconds": 1202.3481710599735,
+      "step_seconds": 154.72463507996872,
+      "phases": {
+        "gen": 59.85399895510636,
+        "update_actor": 35.35157377482392,
+        "old_log_prob": 13.514282944845036,
+        "ref": 13.435289149871096
+      }
+    }
+  ],
+  "gate": {
+    "samples": 9,
+    "log_mae": {
+      "global": 0.047415432494023614,
+      "local": 0.03679036014288708,
+      "regime": 0.009347784005533363,
+      "constant": 0.026772438481301876
+    },
+    "required_samples": 3,
+    "required_reduction": 0.1,
+    "rule": "New recorded prefix forecasts only; replay cannot enable ranking"
+  }
+}

@@ -12,7 +12,7 @@ from rsi.core.identity import fingerprint, key
 from rsi.core.metrics import eligible
 from rsi.knowledge.feedback import FeedbackModel, analytical, similarity
 
-VERSION = "feedback-evolution-v3"
+VERSION = "feedback-evolution-v4"
 EXPERTS = ("global", "local", "regime", "constant")
 REGIME_FIELDS = ("param_offload", "optimizer_offload", "tp", "pp", "ep", "rollout_tp")
 
@@ -44,6 +44,37 @@ def experts(model, raw, target):
             regional = analytical(raw, target)*math.exp(max(-8., min(8., adjustment)))
     return {"global": global_value, "local": local_value, "regime": regional,
             "constant": statistics.median(value for _, value in samples) if samples else analytical(raw, target)}
+
+
+def dominates_failure(raw, old, stage):
+    """Only propagate across an unchanged layout and comparable controls."""
+    mutable = {"kv_utilization", "recompute_method", "recompute_layers", "micro_tokens", "micro_batch"}
+    if any(v != old["config"].get(k) for k, v in raw["config"].items() if k not in mutable):
+        return False
+    phases = [stage] if stage in raw["memory"] else list(raw["memory"])
+    for phase in phases:
+        for new, prior in zip(raw["memory"][phase]["ranks"], old["memory"][phase]["ranks"]):
+            if any(new["components_gib"][k] < v for k, v in prior["components_gib"].items()):
+                return False
+    return True
+
+
+def transition_budget(raw, rows, margin):
+    required = ("parameter_load", "gen", "update_actor")
+    gaps = []
+    for row, old, labels in rows:
+        if regime(raw) != regime(old) or row["result"].get("missing_stages"):
+            continue
+        if "peak" in labels and all("memory:"+p in labels for p in required):
+            gaps.append(max(0., labels["peak"] - max(labels["memory:"+p] for p in required)))
+    # Bound one staging chunk per switch, capped by the source residency.
+    sync = raw["memory"]["weight_sync"]["ranks"]
+    buffers = [r["components_gib"] for r in sync]
+    reload = max(min(b["actor_weights"], b["reshard_buffer"]) for b in buffers) if raw["config"]["param_offload"] else 0.
+    reshard = max(b["reshard_buffer"] for b in buffers)
+    return dict(reload_gib=reload, reshard_gib=reshard, samples=len(gaps),
+                unexplained_gib=max(gaps, default=0.),
+                reserve_gib=max([margin, reload, reshard] + gaps))
 
 
 class EvolvingFeedbackModel(FeedbackModel):
@@ -199,7 +230,8 @@ class EvolvingFeedbackModel(FeedbackModel):
                     raise ValueError("Invalid censored memory measurement")
                 gap = max(0., lower-experts(self, old, "peak")[expert])
                 error = max(error, similarity(raw, old)**4*gap)
-            bounds.append({"config": row["config"], "stage": observed.get("oom_stage", "unknown"),
+            propagate = dominates_failure(raw, old, observed.get("oom_stage"))
+            bounds.append({"dominates_failure": propagate, "config": row["config"], "stage": observed.get("oom_stage", "unknown"),
                            "lower_bound_gib": observed.get("hbm_gib"), "exact_match": exact})
         aggregate = values["peak"] + error
         limits = {"aggregate": aggregate}
@@ -222,7 +254,19 @@ class EvolvingFeedbackModel(FeedbackModel):
             limits[phase] = info["estimated_gib"] + margin
             info.update(active=True, upper_gib=limits[phase], error_gib=margin,
                         scope="regime" if use_region else "global", validation_samples=len(checks))
-        result.update(memory_error_gib=error, aggregate_upper_gib=aggregate,
+        floor = self.context["runtime"]["memory_uncertainty_gib"]
+        transition = transition_budget(raw, self.rows, floor)
+        anchors = [labels["memory:update_actor"] + analytical(raw, "memory:update_actor")
+                   - analytical(old, "memory:update_actor") for _, old, labels in self.rows
+                   if "memory:update_actor" in labels and regime(old) == regime(raw)]
+        if anchors:
+            limits["activation_delta"] = max(anchors) + floor
+        active = [v["estimated_gib"] for v in result["stage_memory"].values() if v["active"]]
+        if active:
+            limits["transition"] = max(active + anchors) + transition["reserve_gib"]
+        if any(b["dominates_failure"] for b in bounds):
+            limits["oom_dominance"] = self.context["hardware"]["capacity_gib"] + .001
+        result.update(transition=transition, memory_error_gib=error, aggregate_upper_gib=aggregate,
                       upper_peak_gib=max(limits.values()), limiting_stage=max(limits, key=limits.get),
                       memory_bounds_gib=limits)
         result["evolution"] = {"version": VERSION, "revision": self.revision,

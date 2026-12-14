@@ -58,6 +58,8 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
     protocol = {"version": VERSION, "context": spec.context, "task_id": spec.identity,
                 "seed": spec.seed, "budget": asdict(spec.budget), "min_gain": spec.min_gain,
                 "seal": seal, "base": target.base, "space": target.space, "history": history}
+    if spec.stop_above_rate is not None:
+        protocol["stop_above_rate"] = spec.stop_above_rate
     store.freeze("protocol.json", protocol)
 
     def intact():
@@ -148,6 +150,10 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
         store.put("ledger.json", ledger)
         store.put("progress.json", {"attempts": iteration, "seconds_including_failures": spent,
                                     "adopted_throughput": parent["throughput"]})
+        if (spec.stop_above_rate is not None and evaluation.passed
+                and row["result"]["throughput"] > spec.stop_above_rate):
+            ledger["stop"] = "qualified_rate_exceeded"
+            break
     integrity = intact()
     ledger["integrity"] = integrity
     ledger["incumbent_config"] = parent_config

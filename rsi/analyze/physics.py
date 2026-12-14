@@ -11,7 +11,7 @@ import math
 from rsi.analyze.inputs import apply_candidate
 
 GIB = 2**30
-VERSION = "phase-physics-residual-v1"
+VERSION = "phase-physics-residual-v2"
 
 
 def positive(value, name):
@@ -147,6 +147,7 @@ def predict(context, candidate):
     sequence_shard = tp if c.get("sequence_parallel") else 1
     stages = []
     activation = []
+    breakdown = []
     ref_weights = []
     if m["layers"] % c["ref_pp"]:
         raise ValueError("Reference layers must divide PP")
@@ -175,19 +176,36 @@ def predict(context, candidate):
                      + expert / (edp if c["distributed_optimizer"] else 1)) * c["optimizer_bytes"]
         gradients = (dense + expert + endpoints) * c["gradient_bytes"]
         inflight = min(pp-stage, microbatches)
-        # Full layer activation proxy includes active MLP expansion. Checkpoint
-        # boundaries survive recomputation; uniform group size affects count.
-        per_layer = micro_tokens * b * (m["hidden"] * 8 / sequence_shard
-                    + sum(g["expert_parameters"] * top_fraction + g["dense_parameters"] for g in local)
-                    / width / m["hidden"] / tp) * r["activation_multiplier"]
-        boundary = micro_tokens * m["hidden"] * b / sequence_shard
-        if c["recompute_granularity"] == "full" and c["recompute_method"] == "uniform":
-            saved = boundary * math.ceil(width / c["recompute_layers"])
-            temporary = per_layer * min(width, c["recompute_layers"])
-        else:
-            saved = per_layer * width * (1-recompute) + boundary * width * recompute
-            temporary = per_layer
-        act = (saved * inflight + temporary) * r["moe_imbalance"]
+        # Token dispatch duplicates hidden states per selected expert. Expert
+        # projections use ETP; dense projections use actor TP. EP redistributes
+        # work across equal-sized senders, not a second division of tokens.
+        unit = micro_tokens * b
+        boundary = unit * m["hidden"] / sequence_shard
+        layers = []
+        for g in local:
+            dense_width = g["dense_parameters"] / m["hidden"] / tp
+            expert_width = g["expert_parameters"] * top_fraction / m["hidden"] / etp
+            dispatch = m["hidden"] * m["topk"] / etp if expert_width else 0
+            layers.append((8*boundary + unit*(dense_width + expert_width + dispatch))
+                          * r["activation_multiplier"])
+        checkpoints = 0
+        kept = sum(layers)
+        temporary = max(layers)
+        if c["recompute_granularity"] == "full":
+            size = min(width, c["recompute_layers"])
+            if c["recompute_method"] == "uniform":
+                checkpoints = math.ceil(width / size)
+                kept = 0
+                temporary = max(sum(layers[i:i+size]) for i in range(0, width, size))
+            else:
+                checkpoints = size
+                kept = sum(layers[size:])
+        elif c["recompute_granularity"] == "selective":
+            kept = sum((1-recompute)*v + recompute*boundary for v in layers)
+        parts = dict(checkpoints=boundary*checkpoints*inflight, retained=kept*inflight,
+                     temporary=temporary)
+        act = sum(parts.values()) * r["moe_imbalance"]
+        breakdown.append({k: v*r["moe_imbalance"]/GIB for k, v in parts.items()})
         activation.append(act)
         stages.append({"weights": weights, "gradients": gradients,
                        "optimizer": optimizer*(1-c["cpu_optimizer_fraction"]),
@@ -339,7 +357,7 @@ def predict(context, candidate):
             "step_seconds": total, "tokens_per_step": tokens, "throughput": tokens/total/n,
             "memory": memory, "peak_gib": peak, "peak_phase": peak_phase,
             "headroom_gib": h["capacity_gib"]-peak, "bottleneck": bottleneck,
-            "derived": {"dp": dp, "expert_dp": edp, "micro_tokens": micro_tokens,
+            "derived": {"activation_gib_by_pp": breakdown, "dp": dp, "expert_dp": edp, "micro_tokens": micro_tokens,
                         "microbatches_per_update": microbatches, "pipeline_factor": pipeline_factor,
                         "recompute_forward_fraction": recompute, "active_parameters": active,
                         "rollout_replicas": replicas, "rollout_concurrency_per_replica": concurrency,

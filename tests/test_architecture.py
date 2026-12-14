@@ -31,6 +31,18 @@ def execute(spec, target=None, strategy=ToyStrategy):
 
 
 class ControllerTest(unittest.TestCase):
+    def test_strict_rate_stop_requires_quality_and_survives_resume(self):
+        for rate, count in [(109, 1), (110, 4), (120, 4)]:
+            with TemporaryDirectory() as temp:
+                spec = replace(specification(temp), stop_above_rate=rate)
+                ledger = execute(spec)
+                self.assertEqual(len(ledger["turns"]), count)
+                self.assertEqual(ledger["stop"], "qualified_rate_exceeded" if rate < 120 else "attempt_budget")
+                self.assertEqual(execute(spec), ledger)
+                with self.assertRaises(ValueError):
+                    validate(replace(spec, stop_above_rate=float("nan")))
+
+
     def test_end_to_end_adoption_guards_failed_cost_and_idempotent_resume(self):
         with TemporaryDirectory() as temp:
             spec = specification(temp)

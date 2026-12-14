@@ -134,7 +134,7 @@ def campaign(args):
                               validate_composed, enrich, LAUNCH_FIELDS)
     gain = getattr(args, "min_gain", .03)
     spec = RunSpec(output, context, task_id(context), args.seed,
-                   Budget(args.trials, args.timeout, args.total_seconds), gain)
+                   Budget(args.trials, args.timeout, args.total_seconds), gain, getattr(args, "stop_above_rate", None))
     return run(spec, target,
                lambda history: PhysicsPolicy(context, space, adapter.BASE, args.seed, history),
                performance_checks(context["hardware"]["capacity_gib"]), PerformanceGoal(gain),
@@ -165,6 +165,7 @@ def main():
         if name == "campaign":
             sub.add_argument("--stage", type=Path, required=True)
             sub.add_argument("--min-gain", type=float, default=.03)
+            sub.add_argument("--stop-above-rate", type=float, help="Stop on a qualified trial strictly above this tokens/s/device rate")
             sub.add_argument("--trials", type=int, required=True)
             sub.add_argument("--total-seconds", type=int, required=True)
             sub.add_argument("--timeout", type=int, default=1500)

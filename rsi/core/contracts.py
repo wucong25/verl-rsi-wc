@@ -19,6 +19,7 @@ class RunSpec:
     seed: int
     budget: Budget
     min_gain: float = .03
+    stop_above_rate: float | None = None
 
 
 @dataclass(frozen=True)
