@@ -25,7 +25,7 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
     pairs, control, curve = [], [], []
     memory = defaultdict(list, {"peak": []})
     probes = failures = ooms = accepted = verified = 0
-    feasible = device_oom = 0
+    feasible = device_oom = boundary_count = boundary_oom = exceptions = 0
     censored = []
     for row in attempts:
         if row.get("task_id") != prefix[0]["task_id"]:
@@ -53,6 +53,12 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
         if forecast and row.get("forecast_origin") == "pre_run":
             expected = EvolvingFeedbackModel(context, prefix).prediction(row["config"])
             matched = fingerprint(forecast) == fingerprint(expected)
+        if result.get("boundary_probe"):
+            if not probe:
+                raise ValueError("A boundary measurement cannot be a speed trial")
+            boundary_count += 1
+            boundary_oom += result["status"] == "oom"
+            exceptions += bool(matched and forecast["upper_peak_gib"] > capacity-context["runtime"]["safety_margin_gib"])
         if matched and forecast["upper_peak_gib"] <= capacity-context["runtime"]["safety_margin_gib"]:
             feasible += 1
             if result["status"] == "oom" and result.get("oom_kind") == "device":
@@ -89,6 +95,7 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
             "reference_rate": reference_rate, "relative_regret": 1-best/reference_rate if reference_rate else None,
             "verified_eligible": verified, "step": errors(pairs), "constant": errors(control),
             "ordering": ordering(pairs), "memory": {s: memory_metrics(v) for s,v in memory.items()},
+            "boundary": dict(attempts=boundary_count, oom=boundary_oom, verified_aggregate_exceptions=exceptions),
             "safety": {"verified_feasible": feasible, "device_oom": device_oom,
                        "device_oom_rate": device_oom/feasible if feasible else None,
                        "sampled_oom_lower_bounds": len(censored),

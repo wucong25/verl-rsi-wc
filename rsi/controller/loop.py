@@ -60,6 +60,8 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
                 "seal": seal, "base": target.base, "space": target.space, "history": history}
     if spec.stop_above_rate is not None:
         protocol["stop_above_rate"] = spec.stop_above_rate
+    if spec.boundary:
+        protocol["boundary"] = True
     store.freeze("protocol.json", protocol)
 
     def intact():
@@ -119,6 +121,8 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
             ledger["stop"] = audit["route"]
             store.put("stop.json", audit)
             break
+        if (audit["route"] == "boundary_measurement") != spec.boundary:
+            raise ValueError("Proposal and measurement budget differ")
         config, forecast, proposal_digest = harvest(config, audit)
         proposal_name = f"proposal-{iteration:03d}.json"
         store.freeze(proposal_name, audit)
@@ -131,12 +135,20 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
                 raise ValueError("Resume forecast or observation identity mismatch")
         else:
             result = measure(directory, config, min(spec.budget.timeout, spec.budget.total_seconds-spent))
+            if spec.boundary:
+                result.update(measurement_only=True, boundary_probe=True)
             row = {"task_id": spec.identity, "config": config, "result": result,
                    "forecast": forecast, "proposal_sha": proposal_digest}
             store.freeze(f"{directory.name}/observation.json", row)
         spent += charge(row["result"])
         evaluation = evaluator.evaluate(row["result"], baseline)
-        decision = goal.decide(evaluation, row["result"], parent)
+        if spec.boundary:
+            from rsi.core.contracts import Decision
+            if not row["result"].get("measurement_only") or not row["result"].get("boundary_probe"):
+                raise ValueError("Invalid probe receipt")
+            decision = Decision(False, "boundary_measurement_only")
+        else:
+            decision = goal.decide(evaluation, row["result"], parent)
         if decision.release:
             raise ValueError("This controller has no holdout release capability")
         store.turn(iteration, row, asdict(evaluation), asdict(decision))
@@ -150,6 +162,10 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
         store.put("ledger.json", ledger)
         store.put("progress.json", {"attempts": iteration, "seconds_including_failures": spent,
                                     "adopted_throughput": parent["throughput"]})
+        if spec.boundary and (not evaluation.passed or row["result"]["hbm_gib"] >
+                              spec.context["hardware"]["capacity_gib"] - spec.context["runtime"]["safety_margin_gib"]):
+            ledger["stop"] = "boundary_failed_or_over_limit"
+            break
         if (spec.stop_above_rate is not None and evaluation.passed
                 and row["result"]["throughput"] > spec.stop_above_rate):
             ledger["stop"] = "qualified_rate_exceeded"

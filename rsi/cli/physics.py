@@ -59,8 +59,39 @@ def verify_stage_context(stage, context):
         raise ValueError("Model tensor structure differs from modeling context")
 
 
-def plan(context, baseline, history=(), space=None, seed=0):
-    engine = PhysicsPolicy(context, space or adapter.candidates(), adapter.BASE, seed, history)
+def extended_space(context, seeds):
+    """Expand around explicit anchors, keeping training semantics fixed."""
+    from itertools import product
+    from rsi.analyze.inputs import ACTOR, MEGATRON, ROLLOUT
+    script = context["script"]
+    if not script["dynamic_batch"]:
+        raise ValueError("Dynamic token search needs dynamic batching enabled")
+    unique = {}
+    for seed in seeds:
+        base = apply_candidate(script, seed)
+        if not base["dynamic_batch"]:
+            raise ValueError("Static microbatch seed")
+        seq = base["prompt_tokens"] + base["response_tokens"]
+        sizes = sorted({base["micro_tokens"], max(seq, base["micro_tokens"]*3//4),
+                        base["micro_tokens"]*3//2})
+        for size, limit, prefill, overlap in product(
+                sizes, sorted({base["max_seqs"], min(32, base["max_seqs"])}),
+                sorted({base["prefill_tokens"], max(seq, base["prefill_tokens"]//2)}), (False, True)):
+            if size < seq or prefill < max(seq, limit):
+                continue
+            cfg = seed | {ACTOR+"ppo_max_token_len_per_gpu": size, ROLLOUT+"max_num_seqs": limit,
+                          ROLLOUT+"max_num_batched_tokens": prefill,
+                          MEGATRON+"override_ddp_config.overlap_grad_reduce": overlap}
+            raw = predict(context, cfg)
+            if raw["derived"]["rollout_concurrency_per_replica"] >= 1:
+                unique[json.dumps(raw["config"], sort_keys=True)] = cfg
+    if not unique:
+        raise ValueError("No compatible candidates")
+    return list(unique.values())
+
+
+def plan(context, baseline, history=(), space=None, seed=0, boundary=False):
+    engine = PhysicsPolicy(context, space or adapter.candidates(), adapter.BASE, seed, history, boundary)
     chosen, audit = engine.propose(baseline)
     return {"next_config": chosen, **audit}
 
@@ -130,15 +161,19 @@ def campaign(args):
     context = load_document(args.context)
     predict(context, adapter.BASE)
     space = load_document(args.space) if getattr(args, "space", None) else adapter.candidates()
+    boundary = getattr(args, "boundary", False)
+    history = read_history(args.history, task_id(context))
+    if boundary and not history:
+        raise ValueError("Boundary campaigns need explicit prior measurements")
     target = FrozenVerlTarget(stage, context, space, adapter, verify_stage_context,
                               validate_composed, enrich, LAUNCH_FIELDS)
     gain = getattr(args, "min_gain", .03)
     spec = RunSpec(output, context, task_id(context), args.seed,
-                   Budget(args.trials, args.timeout, args.total_seconds), gain, getattr(args, "stop_above_rate", None))
+                   Budget(args.trials, args.timeout, args.total_seconds), gain, getattr(args, "stop_above_rate", None), boundary)
     return run(spec, target,
-               lambda history: PhysicsPolicy(context, space, adapter.BASE, args.seed, history),
+               lambda history: PhysicsPolicy(context, space, adapter.BASE, args.seed, history, boundary),
                performance_checks(context["hardware"]["capacity_gib"]), PerformanceGoal(gain),
-               read_history(args.history, task_id(context)))
+               history)
 
 
 def main():
@@ -149,6 +184,10 @@ def main():
     profile.add_argument("--resolved", type=Path, required=True)
     profile.add_argument("--template", type=Path, required=True, help="Hardware/runtime context with explicit provenance")
     profile.add_argument("--output", type=Path, required=True)
+    expand = commands.add_parser("expand")
+    expand.add_argument("--context", type=Path, required=True)
+    expand.add_argument("--space", type=Path, help="Optional anchor list")
+    expand.add_argument("--output", type=Path, required=True)
     for name in ("plan", "replay", "campaign"):
         sub = commands.add_parser(name)
         sub.add_argument("--context", type=Path, required=True)
@@ -157,6 +196,7 @@ def main():
             sub.add_argument("--evidence", type=Path, required=True)
             sub.add_argument("--arm", choices=("random", "high_order"), required=True)
         else:
+            sub.add_argument("--boundary", action="store_true", help="Separate measurement-only run")
             sub.add_argument("--history", type=Path)
             sub.add_argument("--seed", type=int, default=20261210)
         if name == "plan":
@@ -182,6 +222,9 @@ def main():
                                  "template_sha": hashlib.sha256(args.template.read_bytes()).hexdigest()}
         predict(context, {})
         write(args.output, context)
+    elif args.command == "expand":
+        write(args.output, extended_space(load_document(args.context),
+                                          load_document(args.space) if args.space else [adapter.BASE]))
     elif args.command == "campaign":
         campaign(args)
     else:
@@ -189,7 +232,7 @@ def main():
         if args.command == "plan":
             baseline = enrich(load_document(args.baseline))
             result = plan(context, baseline, read_history(args.history, task_id(context)),
-                          load_document(args.space) if args.space else None, args.seed)
+                          load_document(args.space) if args.space else None, args.seed, args.boundary)
             write(args.output, result)
         else:
             replay(context, args.evidence, args.output, args.arm)

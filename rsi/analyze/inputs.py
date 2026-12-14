@@ -28,6 +28,7 @@ ALIASES = {
     MEGATRON + "expert_tensor_parallel_size": "etp",
     MEGATRON + "context_parallel_size": "cp",
     MEGATRON + "sequence_parallel": "sequence_parallel",
+    MEGATRON + "override_ddp_config.overlap_grad_reduce": "overlap_grad_reduce",
     MEGATRON + "param_offload": "param_offload",
     MEGATRON + "optimizer_offload": "optimizer_offload",
     MEGATRON + "use_distributed_optimizer": "distributed_optimizer",

@@ -12,13 +12,30 @@ from rsi.core.identity import fingerprint, key
 from rsi.core.metrics import eligible
 from rsi.knowledge.feedback import FeedbackModel, analytical, similarity
 
-VERSION = "feedback-evolution-v4"
+VERSION = "feedback-evolution-v5"
 EXPERTS = ("global", "local", "regime", "constant")
 REGIME_FIELDS = ("param_offload", "optimizer_offload", "tp", "pp", "ep", "rollout_tp")
 
 
 def regime(raw):
     return tuple(raw["config"][k] for k in REGIME_FIELDS)
+
+
+def nearby(a, b):
+    x, y = a["config"], b["config"]
+    fields = ("etp", "sequence_parallel", "rollout_pp", "free_cache", "dynamic_batch",
+              "recompute_granularity", "recompute_method", "overlap_grad_reduce",
+              "max_seqs", "prefill_tokens", "cpu_optimizer_fraction", "distributed_optimizer")
+    return (regime(a) == regime(b) and all(x.get(k) == y.get(k) for k in fields)
+            and abs(x["kv_utilization"] - y["kv_utilization"]) <= .075001
+            and abs((x.get("recompute_layers") or 0) - (y.get("recompute_layers") or 0)) <= 4
+            and a["derived"]["micro_tokens"] == b["derived"]["micro_tokens"])
+
+
+def local_errors(raw, history, fallback):
+    local = [e for e in history if nearby(raw, e["raw"])]
+    distinct = len({key(e["raw"]["config"]) for e in local})
+    return (local if distinct >= 3 else fallback), distinct
 
 
 def memory_target(target):
@@ -212,6 +229,8 @@ class EvolvingFeedbackModel(FeedbackModel):
         errors = [e for e in self.errors if e["target"] == "peak"]
         matched = [e for e in errors if regime(e["raw"]) == regime(raw)]
         scoped = matched if len(matched) >= 2 else errors
+        scoped, distinct = local_errors(raw, errors, scoped)
+        scope = "local" if distinct >= 3 else ("regime" if len(matched) >= 2 else "global")
         expert = choices["peak"]["selected"]
         error = max([self.context["runtime"]["memory_uncertainty_gib"]] +
                     [max(0., e["actual"]-e["forecasts"][expert]) for e in scoped])
@@ -248,12 +267,14 @@ class EvolvingFeedbackModel(FeedbackModel):
             regional = [e for e in history if regime(e["raw"]) == regime(raw)]
             use_region = len(regional) >= 3
             checks = regional if use_region else history
+            checks, stage_count = local_errors(raw, history, checks)
             name = choices[target]["selected"]
             margin = max([self.context["runtime"]["memory_uncertainty_gib"]] +
                          [e["actual"] - e["forecasts"][name] for e in checks])
             limits[phase] = info["estimated_gib"] + margin
             info.update(active=True, upper_gib=limits[phase], error_gib=margin,
-                        scope="regime" if use_region else "global", validation_samples=len(checks))
+                        scope="local" if stage_count >= 3 else ("regime" if use_region else "global"),
+                        validation_samples=len(checks))
         floor = self.context["runtime"]["memory_uncertainty_gib"]
         transition = transition_budget(raw, self.rows, floor)
         anchors = [labels["memory:update_actor"] + analytical(raw, "memory:update_actor")
@@ -266,12 +287,18 @@ class EvolvingFeedbackModel(FeedbackModel):
             limits["transition"] = max(active + anchors) + transition["reserve_gib"]
         if any(b["dominates_failure"] for b in bounds):
             limits["oom_dominance"] = self.context["hardware"]["capacity_gib"] + .001
+        # Empirical asymmetric envelope, with a fixed floor. Censored device
+        # failures and stage vetoes remain independent of local calibration.
+        over = max([floor] + [e["forecasts"][expert]-e["actual"] for e in scoped])
+        result["peak_interval"] = dict(lower_gib=max(0., values["peak"]-over),
+                                       upper_gib=aggregate, scope=scope, samples=len(scoped),
+                                       distinct_local_configs=distinct)
         result.update(transition=transition, memory_error_gib=error, aggregate_upper_gib=aggregate,
                       upper_peak_gib=max(limits.values()), limiting_stage=max(limits, key=limits.get),
                       memory_bounds_gib=limits)
         result["evolution"] = {"version": VERSION, "revision": self.revision,
                                "experts": shadows, "selection": choices,
-                               "memory_error_scope": "regime" if len(matched) >= 2 else "global",
+                               "memory_error_scope": scope,
                                "memory_error_samples": len(scoped), "censored_oom": bounds,
                                "memory_validation": self.memory_validation(),
                                "diagnostics": self.diagnostics(),

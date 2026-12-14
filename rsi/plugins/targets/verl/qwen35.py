@@ -77,6 +77,9 @@ def audit_config(baseline, candidate, config, allowed_fields=None, telemetry_env
         allowed.add(field)
     # Hydra interpolations propagate options; allow only the expected values.
     aliases = {ROLLOUT + "standalone_gpu_memory_utilization": ROLLOUT + "gpu_memory_utilization"}
+    if allowed_fields is not None and "actor_rollout_ref.actor.ppo_max_token_len_per_gpu" in config:
+        for role in ("ref", "rollout"):
+            aliases[f"actor_rollout_ref.{role}.log_prob_max_token_len_per_gpu"] = "actor_rollout_ref.actor.ppo_max_token_len_per_gpu"
     for prefix in ("actor_rollout_ref.ref.megatron.override_transformer_config.",):
         for field in ("recompute_method", "recompute_num_layers"):
             name = prefix + field
@@ -175,7 +178,10 @@ def execute(stage, arm, config, timeout, snapshot, allowed_fields=None, configur
     if set(config) - (set(BASE) if allowed_fields is None else set(allowed_fields)):
         raise ValueError("Unapproved launch override")
     command = ["bash", str(stage / "run-arm.sh"), str(stage), arm]
-    command += [k + "=" + ("null" if v is None else str(v)) for k, v in config.items() if v != base_values.get(k)]
+    for k, v in config.items():
+        if v != base_values.get(k):
+            prefix = "++" if k == ACTOR + "override_ddp_config.overlap_grad_reduce" else ""
+            command.append(prefix + k + "=" + ("null" if v is None else str(v)))
     env = dict(os.environ, GEN_TP="8", RSI_SEARCH_TRIAL=str(directory))
     telemetry_env = None
     if telemetry:

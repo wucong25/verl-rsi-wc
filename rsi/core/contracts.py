@@ -20,6 +20,7 @@ class RunSpec:
     budget: Budget
     min_gain: float = .03
     stop_above_rate: float | None = None
+    boundary: bool = False
 
 
 @dataclass(frozen=True)

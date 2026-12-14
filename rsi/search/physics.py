@@ -17,6 +17,7 @@ from rsi.core.metrics import eligible
 from rsi.core.identity import key
 
 
+from rsi.knowledge.boundary import audit_rejections, probe_candidate
 from rsi.knowledge.feedback import FeedbackModel, similarity, classify_oom
 from rsi.knowledge.evolution import EvolvingFeedbackModel
 
@@ -37,7 +38,8 @@ def direction(before, after):
 
 
 class PhysicsPolicy:
-    def __init__(self, context, candidates, base, seed=0, records=()):
+    def __init__(self, context, candidates, base, seed=0, records=(), boundary=False):
+        self.boundary = boundary
         self.context = copy.deepcopy(context)
         self.base, self.candidates = copy.deepcopy(base), copy.deepcopy(candidates)
         if len({key(apply_candidate(context["script"], c)) for c in candidates}) != len(candidates):
@@ -47,7 +49,7 @@ class PhysicsPolicy:
         EvolvingFeedbackModel(context, self.observed)  # Reject incompatible history early.
 
     def observe(self, config, result, forecast=None):
-        if any(not row["result"].get("measurement_only") and key(apply_candidate(self.context["script"], row["config"])) == key(apply_candidate(self.context["script"], config)) for row in self.observed):
+        if not self.boundary and any(not row["result"].get("measurement_only") and key(apply_candidate(self.context["script"], row["config"])) == key(apply_candidate(self.context["script"], config)) for row in self.observed):
             raise ValueError("Duplicate observation; use a new campaign for repeated trials")
         # Validate before appending, and snapshot mutable caller objects.
         predict(self.context, config)
@@ -67,6 +69,9 @@ class PhysicsPolicy:
         best = incumbent["result"]["throughput"] if incumbent else baseline["throughput"]
         seen = {key(apply_candidate(self.context["script"], row["config"])) for row in self.observed
                 if not row["result"].get("measurement_only")}
+        if self.boundary:
+            seen = {key(apply_candidate(self.context["script"], row["config"])) for row in self.observed
+                    if row["result"].get("boundary_probe")}
         seen.add(key(apply_candidate(self.context["script"], self.base)))
         ranking = []
         for config in self.candidates:
@@ -134,10 +139,24 @@ class PhysicsPolicy:
                 added=[row["config"] for row in viable if key(row["config"]) not in old_keys],
                 note="Counterfactual audit only; never relaxes the safety threshold")
         route = "physics_cost_rank"
-        # No automatic capacity-violating probes. Missing feasibility evidence
-        # is reported, not converted into permission to burn training budget.
+        # Ordinary campaigns never consume a boundary measurement budget.
         selected = None
-        if viable:
+        rejection = audit_rejections(model, threshold)
+        if self.boundary:
+            pool = []
+            for item in ranking:
+                if item["blocked"]:
+                    continue
+                probe = probe_candidate(model, item, threshold, rejection)
+                if probe:
+                    item["probe"] = probe
+                    pool.append(item)
+            route = "no_boundary_candidate"
+            if pool:
+                selected = max(pool, key=lambda row: row["probe"]["score"])
+                selected["selected"] = True
+                route = "boundary_measurement"
+        elif viable:
             rng = random.Random(self.seed + len(self.observed)*1009)
             if not model.validation()["ranking_trusted"] or rng.random() < .2:
                 # Designed coverage: prefer physically distinct successful-region points.
@@ -152,7 +171,7 @@ class PhysicsPolicy:
         return (selected["config"] if selected else None), {
             "version": VERSION, "task_id": self.identity, "observations_before": len(self.observed),
             "model_revision": model.revision, "model_evolution": reference["evolution"],
-            "memory_transition": memory_transition,
+            "memory_transition": memory_transition, "false_rejections": rejection,
             "recovery": ({"required": True, "action": "python -m rsi recover prepare",
                           "modes": ["measure_known_safe", "smaller_space"],
                           "new_protocol_required": True, "automatic_execution": False}

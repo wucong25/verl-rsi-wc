@@ -11,7 +11,7 @@ import math
 from rsi.analyze.inputs import apply_candidate
 
 GIB = 2**30
-VERSION = "phase-physics-residual-v2"
+VERSION = "phase-physics-residual-v3"
 
 
 def positive(value, name):
@@ -28,6 +28,8 @@ def validate(context, config):
         value = positive(config[k], k)
         if int(value) != value:
             raise ValueError(f"{k} must be integral")
+    if not isinstance(config.get("overlap_grad_reduce", False), bool):
+        raise ValueError("Gradient overlap must be boolean")
     n = config["cards"]
     if n != h["cards"]:
         raise ValueError("Script/hardware card count mismatch")
@@ -288,6 +290,12 @@ def predict(context, candidate):
     ep_seconds = communication(h, "all_to_all", ep, tensor_payload * max(1, m["topk"]) / etp,
                                width*microbatches*updates*4 if m["experts"] else 0, warnings)
     dp_seconds = communication(h, "reduce_scatter", dp, max(x["gradients"] for x in stages), updates, warnings)
+    # Override only DP reduction exposure. The existing generic overlap prior
+    # continues to apply to TP, EP, PP and inference.
+    dp_hidden = 0.
+    if "overlap_grad_reduce" in c:
+        dp_hidden = r["comm_overlap"] if c["overlap_grad_reduce"] else 0.
+        warnings.add("DDP gradient overlap uses the runtime overlap prior, pending trace calibration")
     pp_seconds = communication(h, "send_recv", pp, tensor_payload, microbatches*updates*2, warnings)
     offload_bytes = max(x["weights"] for x in stages) if c["param_offload"] else 0
     transfer = offload_bytes / (h["h2d_gb_s"]*1e9) + offload_bytes / (h["d2h_gb_s"]*1e9)
@@ -313,6 +321,11 @@ def predict(context, candidate):
     actor_traffic = (weight_local*(3+recompute) + max(activation)*2) * microbatches*updates
     roofline("update_actor", actor_flops, actor_traffic, tp_seconds+ep_seconds+dp_seconds+pp_seconds,
              transfer+optimizer_seconds, pipeline_factor, r["optimizer_cpu_seconds"]*updates*c["cpu_optimizer_fraction"])
+    update = phase["update_actor"]
+    delta = dp_seconds * (r["comm_overlap"] - dp_hidden)
+    update["components"]["exposed_communication_s"] += delta
+    update["seconds"] += delta
+    update["dp_exposed_seconds"] = dp_seconds * (1-dp_hidden)
     roofline("old_log_prob", forward_rank_flops, weight_local*microbatches*updates,
              (tp_seconds+ep_seconds+pp_seconds)/(4+2*recompute), transfer, pipeline_factor)
     ref_comm = communication(h, "all_reduce", c["ref_tp"], tensor_payload, ref_width*microbatches*updates*2, warnings)
