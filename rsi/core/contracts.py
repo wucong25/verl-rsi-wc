@@ -7,6 +7,7 @@ from typing import Protocol
 CONFIRM = "evolution_goal_confirmation"
 MEMORY_PROBE = "evolution_memory_probe"
 GAIN_AUDIT = "evolution_gain_audit"
+BENCHMARK_ARMS = ("random", "physics", "feedback", "tpe", "adaptive")
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,8 @@ class EvolutionGoal:
     plateau_rounds: int = 3
     memory_probes: int = 0
     gain_audits: int = 0
+    bottleneck_search: bool = False
+    benchmark_arm: str | None = None
 
 
 @dataclass(frozen=True)

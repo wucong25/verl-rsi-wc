@@ -10,6 +10,8 @@ class Command:
 
 
 COMMANDS = {
+    "benchmark": Command("rsi.cli.benchmark", "Aggregate sealed multi-seed strategy comparisons", "offline"),
+    "diagnose": Command("rsi.cli.diagnose", "Normalize observed metrics and diagnose performance bottlenecks", "offline"),
     "recover": Command("rsi.cli.recover", "Prepare and run separately budgeted stage-memory measurements", "measurement-only"),
     "evolve": Command("rsi.cli.evolve", "Replay measured feedback and export an evolved model history", "offline"),
     "physics": Command("rsi.cli.physics", "Model-aware profile/plan/replay/campaign", "controller-v1"),

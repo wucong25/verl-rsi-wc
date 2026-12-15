@@ -7,7 +7,7 @@ from unittest.mock import patch
 from rsi.adopt.performance import PerformanceGoal
 from rsi.analyze.inputs import ACTOR, ROLLOUT, task_id
 from rsi.controller.loop import run
-from rsi.core.contracts import Budget, CONFIRM, EvolutionGoal, GAIN_AUDIT, MEMORY_PROBE, RunSpec
+from rsi.core.contracts import BENCHMARK_ARMS, Budget, CONFIRM, EvolutionGoal, GAIN_AUDIT, MEMORY_PROBE, RunSpec
 from rsi.evaluate.checks import performance_checks
 from rsi.knowledge.evolution import EvolvingFeedbackModel
 from rsi.search.iteration import IterativePhysicsPolicy
@@ -54,7 +54,7 @@ class AutoEvolutionTests(unittest.TestCase):
         self.assertEqual(events[0], events[1])
         self.assertNotEqual(events[0]["sha256"], events[2]["sha256"])
 
-    def campaign(self, temporary, goal, space, results, history=(), attempts=5):
+    def campaign(self, temporary, goal, space, results, history=(), attempts=5, seed=4, runtime_diagnosis=None):
         calls = []
         test = self
 
@@ -75,11 +75,12 @@ class AutoEvolutionTests(unittest.TestCase):
 
         target = FakeTarget()
         target.space = space
-        spec = RunSpec(Path(temporary), self.ctx, task_id(self.ctx), 4, Budget(attempts, 5, 30),
+        spec = RunSpec(Path(temporary), self.ctx, task_id(self.ctx), seed, Budget(attempts, 5, 30),
                        max_peak_gib=62., evolution=goal)
 
         def execute():
-            return run(spec, target, lambda rows: IterativePhysicsPolicy(self.ctx, space, BASE, records=rows, goal=goal),
+            return run(spec, target, lambda rows: IterativePhysicsPolicy(self.ctx, space, BASE, records=rows, goal=goal,
+                                                                        runtime_diagnosis=runtime_diagnosis, seed=seed),
                        performance_checks(62.), PerformanceGoal(), history)
 
         return execute, calls
@@ -107,6 +108,42 @@ class AutoEvolutionTests(unittest.TestCase):
             marker.unlink()
             self.assertEqual(execute()["stop"], "evolution_goal_confirmed")
             self.assertEqual(calls, [BASE, self.fast, self.fast])
+
+    def test_bottleneck_mode_diagnoses_selects_and_confirms_through_controller(self):
+        from rsi.analyze.bottleneck_analyzer import diagnose
+        from rsi.runtime.runtime_collector import collect
+
+        goal = EvolutionGoal(target_rate=11., bottleneck_search=True)
+        with TemporaryDirectory() as path:
+            execute, calls = self.campaign(path, goal, [self.fast], iter([self.result(12.), self.result(12.)]),
+                                           runtime_diagnosis=lambda result: diagnose(collect(result)))
+            ledger = execute()
+            self.assertEqual(execute(), ledger)
+            self.assertEqual(calls, [BASE, self.fast, self.fast])
+            self.assertEqual(ledger["turns"][0]["route"], "adaptive_random")
+            proposal = json.loads((Path(path)/"proposal-001.json").read_text())
+            self.assertEqual(proposal["runtime_diagnosis"]["primary"]["stage"], "gen")
+
+    def test_fixed_space_five_arm_benchmark_compares_two_seeds(self):
+        from rsi.analyze.bottleneck_analyzer import diagnose
+        from rsi.cli.benchmark import compare
+        from rsi.runtime.runtime_collector import collect
+
+        with TemporaryDirectory() as path:
+            runs = []
+            for seed in (1, 2):
+                for arm in BENCHMARK_ARMS:
+                    output = Path(path)/f"{seed}-{arm}"
+                    runs.append(output)
+                    execute, _ = self.campaign(output, EvolutionGoal(benchmark_arm=arm),
+                                               [self.fast], iter([self.result(12.)]), attempts=1, seed=seed,
+                                               runtime_diagnosis=lambda result: diagnose(collect(result)))
+                    self.assertEqual(execute()["stop"], "attempt_budget")
+            comparison = compare(runs)
+            self.assertEqual(comparison["adaptive_minus_random_gain"], [0., 0.])
+            self.assertEqual(comparison["per_seed"][2]["common_seconds"], 2.)
+            with self.assertRaises(ValueError):
+                compare(runs[:-1])
 
     def test_reject_one_hit_and_mismatched_prompts(self):
         goal = EvolutionGoal(target_gain=.1)

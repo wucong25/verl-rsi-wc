@@ -5,7 +5,7 @@ def render(ledger):
     lines = ["# RSI run report", "", f"Status: {ledger['stop']}",
              f"Charged baseline + trials: {ledger['seconds']:.3f} seconds",
              "", "Single-account integrity checks; no clean holdout release or superiority claim."]
-    if "evolution" in ledger:
+    if "evolution" in ledger and ledger["evolution"]["target_rate"] is not None:
         progress = ledger["evolution"]
         confirmed = progress["confirmed"]
         lines += ["", f"Throughput target: {progress['target_rate']:.3f}",

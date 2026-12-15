@@ -1,6 +1,6 @@
 """Validation of run inputs; no registry loading or process execution."""
 import math
-from rsi.core.contracts import RunSpec
+from rsi.core.contracts import BENCHMARK_ARMS, RunSpec
 
 
 def validate(spec: RunSpec):
@@ -27,13 +27,17 @@ def validate(spec: RunSpec):
     if spec.evolution:
         goal = spec.evolution
         targets = [v for v in (goal.target_rate, goal.target_gain) if v is not None]
-        if (len(targets) != 1 or type(targets[0]) not in (float, int)
+        if goal.benchmark_arm:
+            if (goal.benchmark_arm not in BENCHMARK_ARMS or targets or spec.evolve_neighbors
+                    or goal.memory_probes or goal.gain_audits):
+                raise ValueError("Benchmark requires a fixed space without target or diagnostic attempts")
+        elif (len(targets) != 1 or type(targets[0]) not in (float, int)
                 or not math.isfinite(targets[0]) or targets[0] <= 0):
             raise ValueError("Auto evolution needs one positive finite throughput target")
         if (spec.boundary or spec.gain_audit or spec.random_control or rate is not None
                 or spec.max_peak_gib is None):
             raise ValueError("Auto evolution needs an ordinary campaign with a memory limit")
-        if (type(goal.confirmations) is not int or not 2 <= goal.confirmations <= b.trials
+        if (type(goal.confirmations) is not int or (not goal.benchmark_arm and not 2 <= goal.confirmations <= b.trials)
                 or type(goal.plateau_rounds) is not int or goal.plateau_rounds < 1
                 or any(type(n) is not int or not 0 <= n <= b.trials
                        for n in (goal.memory_probes, goal.gain_audits))):

@@ -14,6 +14,7 @@ from rsi.knowledge.boundary import probe_candidate
 from rsi.knowledge.evolution import EvolvingFeedbackModel
 from rsi.knowledge.decisions import setting_change
 from rsi.search.physics import PhysicsPolicy
+from rsi.search.strategy_manager import choose as select_strategy
 
 
 PHASE_AXES = {
@@ -30,9 +31,12 @@ LAUNCH_KEY = {field: path for path, field in ALIASES.items() if path in EXECUTIO
 
 
 class IterativePhysicsPolicy(PhysicsPolicy):
-    def __init__(self, *args, goal, **kwargs):
+    def __init__(self, *args, goal, runtime_diagnosis=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.goal = goal
+        self.runtime_diagnosis = runtime_diagnosis
+        if (goal.bottleneck_search or goal.benchmark_arm in ("tpe", "adaptive")) and runtime_diagnosis is None:
+            raise ValueError("Bottleneck search requires runtime diagnosis")
         self.imported = len(self.observed)
         self.pending_confirmation = None
 
@@ -67,9 +71,9 @@ class IterativePhysicsPolicy(PhysicsPolicy):
 
     def progress(self, baseline):
         target = self.goal.target_rate
-        if target is None:
+        if target is None and not self.goal.benchmark_arm:
             target = baseline["throughput"]*(1+self.goal.target_gain)
-        if not math.isfinite(target) or target <= baseline["throughput"]:
+        if target is not None and (not math.isfinite(target) or target <= baseline["throughput"]):
             raise ValueError("The goal must exceed the measured baseline")
         limit = self.context["hardware"]["capacity_gib"]-self.context["runtime"]["safety_margin_gib"]
         counts = Counter()
@@ -102,7 +106,7 @@ class IterativePhysicsPolicy(PhysicsPolicy):
         for rows in groups.values():
             rates = [rate for _, rate, _ in rows]
             receipt = rows[0][2]
-            if (min(rates) >= target and receipt and (expected is None or receipt == expected)
+            if (target is not None and min(rates) >= target and receipt and (expected is None or receipt == expected)
                     and all(r[2] == receipt for r in rows)):
                 contenders.append(dict(config=rows[0][0], rates=rates, median_rate=statistics.median(rates),
                                        prompt_receipt=receipt))
@@ -119,7 +123,7 @@ class IterativePhysicsPolicy(PhysicsPolicy):
             if identity in nominated:
                 continue
             nominated.add(identity)
-            if eligible(result, baseline, limit, require_reward=self.require_reward) and result["throughput"] >= target:
+            if target is not None and eligible(result, baseline, limit, require_reward=self.require_reward) and result["throughput"] >= target:
                 contenders.append(dict(config=row["config"], rates=[], median_rate=result["throughput"],
                                        prompt_receipt=None))
         contenders.sort(key=lambda c: (-len(c["rates"]), -c["median_rate"], key(self.profile(c["config"]))))
@@ -168,6 +172,18 @@ class IterativePhysicsPolicy(PhysicsPolicy):
             audit.update(route=route, gain_fallback=False)
             return item["config"], audit
 
+        arm = self.goal.benchmark_arm
+        if arm in ("random", "physics"):
+            safe = sorted((row for row in ranking if not row["blocked"] and row["memory_safe_estimate"]),
+                          key=lambda row: key(self.profile(row["config"])))
+            if safe:
+                # All arms share the same feedback-based memory guard. Only
+                # the speed selection of the physics control is analytical.
+                item = rng.choice(safe) if arm == "random" else min(
+                    safe, key=lambda row: row["prediction"]["raw"]["step_seconds"])
+                return choose(item, "benchmark_"+arm)
+        if arm == "feedback":
+            return config, audit
         if progress["confirmed"]:
             audit["route"] = "evolution_goal_confirmed"
             return None, audit
@@ -205,6 +221,31 @@ class IterativePhysicsPolicy(PhysicsPolicy):
                         and not row["rollout_penalty"] and .95*floor <= row["optimistic_rate"] < floor]
                 if near:
                     return choose(rng.choice(sorted(near, key=lambda row: key(self.profile(row["config"])))), GAIN_AUDIT)
+        if (config is not None and self.goal.bottleneck_search) or arm in ("tpe", "adaptive"):
+            threshold = audit["memory_transition"]["threshold_gib"]
+            source = next((row["result"] for row in reversed(self.observed)
+                           if not row["result"].get("measurement_only")
+                           and eligible(row["result"], baseline, threshold, require_reward=False)),
+                          baseline)
+            diagnosis = self.runtime_diagnosis(source)
+            audit["runtime_diagnosis"] = diagnosis
+            primary = diagnosis["primary"]
+            axes = primary["axes"] if primary else sorted(PHASE_AXES.get(progress["bottleneck"], ()))
+            if arm == "tpe":
+                axes = sorted(set(LAUNCH_KEY).intersection(*(self.profile(c).keys() for c in self.candidates)))
+            def qualified(result):
+                return eligible(result, baseline, threshold, require_reward=self.require_reward)
+
+            selection, allocation = select_strategy(ranking, self.observed, self.campaign_rows(),
+                                                     axes, self.profile, qualified, baseline["throughput"],
+                                                     progress["ranking_trusted"], self.seed + len(self.observed)*8191,
+                                                     fixed_tpe=arm == "tpe")
+            audit["adaptive_allocation"] = allocation
+            if selection:
+                arm, row = selection
+                return choose(row, arm)
+        if self.goal.benchmark_arm:
+            return config, audit
         if config is not None and plateau:
             viable = [row for row in ranking if not row["blocked"] and row["memory_safe_estimate"]
                       and not row.get("gain_deferred")]

@@ -13,6 +13,7 @@ import statistics
 import rsi.plugins.targets.verl.qwen35 as adapter
 from rsi.analyze.inputs import EXECUTION_FIELDS, apply_candidate, load_document, model_profile, script_profile, tensor_inventory, task_id
 from rsi.analyze.physics import VERSION, predict
+from rsi.core.contracts import BENCHMARK_ARMS
 from rsi.search.physics import FeedbackModel, PhysicsPolicy, classify_oom
 from rsi.record.io import write
 
@@ -182,14 +183,22 @@ def campaign(args):
     evolution = None
     if getattr(args, "auto_evolve", False):
         settings = ("target_rate", "target_gain", "confirmations", "plateau_rounds", "memory_probes", "gain_audits")
-        evolution = EvolutionGoal(**{name: getattr(args, name) for name in settings if getattr(args, name) is not None})
+        evolution = EvolutionGoal(**{name: getattr(args, name) for name in settings if getattr(args, name) is not None},
+                                  bottleneck_search=getattr(args, "bottleneck_search", False))
     elif any(getattr(args, name, None) is not None
              for name in ("target_rate", "target_gain", "confirmations", "plateau_rounds", "memory_probes", "gain_audits")):
         raise ValueError("Evolution settings require --auto-evolve")
+    if not evolution and getattr(args, "bottleneck_search", False):
+        raise ValueError("--bottleneck-search requires --auto-evolve")
+    benchmark_arm = getattr(args, "benchmark_arm", None)
+    if benchmark_arm:
+        if not args.space or getattr(args, "evolve_neighbors", False):
+            raise ValueError("Benchmark requires an explicit fixed --space")
+        evolution = EvolutionGoal(benchmark_arm=benchmark_arm)
     target_kwargs = {"telemetry": "paired"} if evolution else {}
     target = FrozenVerlTarget(stage, context, space, adapter, verify_stage_context,
                               validate_composed, enrich, LAUNCH_FIELDS, **target_kwargs)
-    evolve_neighbors = not boundary and (evolution is not None or getattr(args, "evolve_neighbors", False)
+    evolve_neighbors = not boundary and not benchmark_arm and (evolution is not None or getattr(args, "evolve_neighbors", False)
                                          or not getattr(args, "space", None))
     peak_limit = context["hardware"]["capacity_gib"] - context["runtime"]["safety_margin_gib"]
     spec = RunSpec(output, context, task_id(context), args.seed,
@@ -197,6 +206,10 @@ def campaign(args):
                    boundary, require_reward, evolve_neighbors, peak_limit, gain_audit, random_control, evolution)
     policy_type = IterativePhysicsPolicy if evolution else PhysicsPolicy
     policy_kwargs = {"goal": evolution} if evolution else {}
+    if evolution and (evolution.bottleneck_search or benchmark_arm in ("tpe", "adaptive")):
+        from rsi.analyze.bottleneck_analyzer import diagnose
+        from rsi.runtime.runtime_collector import collect
+        policy_kwargs["runtime_diagnosis"] = lambda result: diagnose(collect(result))
     return run(spec, target,
                lambda history: policy_type(context, space, adapter.BASE, args.seed, history, boundary,
                                            require_reward=require_reward, evolve_neighbors=evolve_neighbors,
@@ -249,6 +262,8 @@ def main():
                                    help="Sample uniformly from candidates passing the same memory safety gate")
                 modes.add_argument("--auto-evolve", action="store_true",
                                    help="Diagnose completed runs and iterate until a repeated goal or budget stop")
+                modes.add_argument("--benchmark-arm", choices=BENCHMARK_ARMS,
+                                   help="Run one fixed-space control arm without early goal stopping")
             sub.add_argument("--ignore-reward", action="store_true", help="Throughput-only experiment; retain workload and memory checks")
             sub.add_argument("--evolve-neighbors", action="store_true", default=None,
                              help="Generate local mutations even with an explicit --space")
@@ -264,6 +279,8 @@ def main():
             goals.add_argument("--target-gain", type=float, help="Auto evolution goal as a baseline fraction, e.g. .10")
             sub.add_argument("--confirmations", type=int, help="Fresh matched-prompt hits per configuration (default: 2)")
             sub.add_argument("--plateau-rounds", type=int, help="Rounds without >=0.5%% improvement (default: 3)")
+            sub.add_argument("--bottleneck-search", action="store_true",
+                             help="Select and learn search strategies from runtime diagnoses")
             sub.add_argument("--memory-probes", type=int, help="Measurement-only attempts within the total budget (default: 0)")
             sub.add_argument("--gain-audits", type=int, help="Near-cutoff attempts within the total budget (default: 0)")
             sub.add_argument("--min-gain", type=float, default=.03)

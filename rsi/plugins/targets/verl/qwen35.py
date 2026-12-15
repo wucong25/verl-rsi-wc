@@ -137,11 +137,16 @@ def read_result(directory):
     samples = [json.loads(line) for line in (directory / "hbm.jsonl").read_text().splitlines()]
     if len(samples) < 2 or any(len(r["hbm_gib"]) != 16 for r in samples):
         raise ValueError("Incomplete physical memory measurements")
+    phases = {p: statistics.mean(r["timing_s/" + p] for r in steady)
+              for p in ("gen", "update_actor", "old_log_prob", "ref")}
+    for phase in ("reward", "critic", "weight_sync", "checkpoint", "data_transfer"):
+        field = "timing_s/" + phase
+        if all(field in r for r in steady):
+            phases[phase] = statistics.mean(r[field] for r in steady)
     return {"status": "ok", "throughput": tokens / seconds / 16, "tokens": tokens,
             "reward": statistics.mean(r["critic/score/mean"] for r in steady),
             "hbm_gib": max(max(r["hbm_gib"].values()) for r in samples),
-            "phases": {p: statistics.mean(r["timing_s/" + p] for r in steady)
-                       for p in ("gen", "update_actor", "old_log_prob", "ref")}}
+            "phases": phases}
 
 
 def stop_group(process):
