@@ -11,6 +11,8 @@ from rsi.core.contracts import Budget, CONFIRM, EvolutionGoal, GAIN_AUDIT, MEMOR
 from rsi.evaluate.checks import performance_checks
 from rsi.knowledge.evolution import EvolvingFeedbackModel
 from rsi.search.iteration import IterativePhysicsPolicy
+from rsi.runtime.rollout_telemetry import patch_trainer_v1
+from types import SimpleNamespace
 from test_model_evolution import BASE, context, observation
 
 
@@ -26,6 +28,31 @@ class AutoEvolutionTests(unittest.TestCase):
         return dict(observation(self.ctx, BASE)["result"], throughput=rate,
                     elapsed_seconds=2., step_seconds=1000/rate, phases={"gen": 60., "update_actor": 20.},
                     prompt_batches=[{"step": step, "sha256": receipt} for step in (2, 3)])
+
+    def test_v1_receipt_hashes_synchronous_prompt_and_media_not_rollout_ids(self):
+        class Trainer:
+            trainer_mode = "sync"
+            global_steps = 2
+
+            def _submit_batch_to_rollout(self, batch):
+                return batch
+
+        events = []
+        module = SimpleNamespace(PPOTrainer=Trainer)
+        patch_trainer_v1(module, events.append)
+        patch_trainer_v1(module, events.append)
+        trainer = Trainer()
+        batch = {"raw_prompt": [[{"role": "user", "content": "problem"}]],
+                 "images": [b"image"], "uid": ["one"]}
+        with patch.dict("os.environ", RSI_PROMPT_RECEIPTS="1"):
+            self.assertIs(trainer._submit_batch_to_rollout(batch), batch)
+            trainer._submit_batch_to_rollout(batch | {"uid": ["two"]})
+            trainer._submit_batch_to_rollout(batch | {"images": [b"other"]})
+            trainer.trainer_mode = "async"
+            trainer._submit_batch_to_rollout(batch)
+        self.assertEqual(len(events), 3)
+        self.assertEqual(events[0], events[1])
+        self.assertNotEqual(events[0]["sha256"], events[2]["sha256"])
 
     def campaign(self, temporary, goal, space, results, history=(), attempts=5):
         calls = []

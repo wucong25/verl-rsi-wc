@@ -8,6 +8,9 @@ import math
 import os
 import time
 
+TENSOR_PROMPT_FIELDS = ("input_ids", "attention_mask", "position_ids")
+RAW_PROMPT_FIELDS = ("raw_prompt", "raw_prompt_ids", "multi_modal_data", "multi_modal_inputs", "images", "videos")
+
 
 class SchedulerMetrics:
     def __init__(self, emit):
@@ -90,26 +93,48 @@ def patch_trainer(module, emit):
         if os.environ.get("RSI_PROMPT_RECEIPTS") == "1":
             # Hash ordered inputs before verl strips the training-only fields.
             parts = {}
-            for name in ("input_ids", "attention_mask", "position_ids"):
+            for name in TENSOR_PROMPT_FIELDS:
                 field = batch.batch.get(name) if batch.batch is not None else None
                 if field is not None:
                     parts[name] = field.tolist()
-            for name in ("raw_prompt", "raw_prompt_ids", "multi_modal_data", "multi_modal_inputs", "images", "videos"):
+            for name in RAW_PROMPT_FIELDS:
                 if name in batch.non_tensor_batch:
                     parts[name] = batch.non_tensor_batch[name]
-            try:
-                if any(parts.get(name) is not None for name in ("input_ids", "raw_prompt", "raw_prompt_ids")):
-                    payload = json.dumps(parts, sort_keys=True, allow_nan=False,
-                                         default=encode_prompt_value).encode()
-                    emit({"event": "prompt_batch", "step": self.global_steps,
-                          "sha256": hashlib.sha256(payload).hexdigest()})
-            except (TypeError, ValueError):
-                # Unsupported multimodal objects produce no receipt.
-                pass
+            emit_prompt_receipt(parts, self.global_steps, emit)
         return method(self, batch, *args, **kwargs)
 
     wrapped._rsi_prompt_receipt = True
     cls._get_gen_batch = wrapped
+
+
+def patch_trainer_v1(module, emit):
+    cls = getattr(module, "PPOTrainer", None)
+    method = getattr(cls, "_submit_batch_to_rollout", None)
+    if not callable(method) or getattr(method, "_rsi_prompt_receipt", False):
+        return
+
+    @functools.wraps(method)
+    def wrapped(self, batch, *args, **kwargs):
+        # In synchronous V1 each submitted training batch belongs to this
+        # step. The async trainers may sample a different set from replay.
+        if (os.environ.get("RSI_PROMPT_RECEIPTS") == "1"
+                and self.trainer_mode == "sync" and self.global_steps in (2, 3)):
+            parts = {name: batch[name] for name in TENSOR_PROMPT_FIELDS + RAW_PROMPT_FIELDS if name in batch}
+            emit_prompt_receipt(parts, self.global_steps, emit)
+        return method(self, batch, *args, **kwargs)
+
+    wrapped._rsi_prompt_receipt = True
+    cls._submit_batch_to_rollout = wrapped
+
+
+def emit_prompt_receipt(parts, step, emit):
+    if any(parts.get(name) is not None for name in ("input_ids", "raw_prompt", "raw_prompt_ids")):
+        try:
+            payload = json.dumps(parts, sort_keys=True, allow_nan=False, default=encode_prompt_value).encode()
+        except (TypeError, ValueError):
+            # Unsupported multimodal objects produce no receipt.
+            return
+        emit({"event": "prompt_batch", "step": step, "sha256": hashlib.sha256(payload).hexdigest()})
 
 
 def encode_prompt_value(value):
@@ -124,4 +149,5 @@ def encode_prompt_value(value):
 
 
 PATCHES = {"vllm.v1.core.sched.scheduler": patch_scheduler,
-           "verl.trainer.ppo.ray_trainer": patch_trainer}
+           "verl.trainer.ppo.ray_trainer": patch_trainer,
+           "verl.trainer.ppo.v1.trainer_base": patch_trainer_v1}
