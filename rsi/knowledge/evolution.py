@@ -6,15 +6,21 @@ labelled replay evidence. No in-sample fit is used as a validation score.
 """
 import math
 import statistics
+from functools import cached_property
 
 from rsi.analyze.physics import predict
 from rsi.core.identity import fingerprint, key
 from rsi.core.metrics import eligible
 from rsi.knowledge.feedback import FeedbackModel, analytical, similarity
 
-VERSION = "feedback-evolution-v6"
+VERSION = "feedback-evolution-v7"
 EXPERTS = ("global", "local", "regime", "constant")
 REGIME_FIELDS = ("param_offload", "optimizer_offload", "tp", "pp", "ep", "rollout_tp")
+FAST_RATE_FRACTION = .95
+RANK_TIE_FRACTION = .005
+MAX_RANK_GAP_FRACTION = .05
+MIN_RANK_PAIRS = 3
+MIN_RANK_ACCURACY = 2/3
 
 
 def regime(raw):
@@ -137,6 +143,7 @@ class EvolvingFeedbackModel(FeedbackModel):
                         self.scores.setdefault(target, {}).setdefault(name, []).append(loss(value, actual, target))
                     self.errors.append({"target": target, "raw": raw, "actual": actual,
                                         "forecasts": forecasts, "recorded": recorded,
+                                        "index": len(prefix),
                                         "saved_upper_peak_gib": (row.get("forecast") or {}).get("upper_peak_gib")})
             prefix.append(row)
 
@@ -191,8 +198,62 @@ class EvolvingFeedbackModel(FeedbackModel):
                 "next_measurements": [
                     "Collect per-stage allocated/reserved HBM and allocation-failure stage; aggregate peaks cannot identify residency",
                     "Profile " + (priority[0] if priority else "unmeasured phases") + " before changing kernel/transfer coefficients",
-                    "Retain coverage exploration until step predictor beats the constant control"],
+                    "Retain coverage and historical neighbors until fast-candidate ordering passes the gate"],
                 "parameter_update_scope": "phase residuals and expert selection; hardware bandwidth/compute specifications unchanged"}
+
+    @cached_property
+    def fast_rank_evidence(self):
+        baseline = self.rows[0][0]["result"] if self.rows else {}
+        base_rate = baseline.get("throughput", 0)
+        limit = self.context["hardware"]["capacity_gib"]-self.context["runtime"]["safety_margin_gib"]
+        candidates, seen = [], set()
+        for error in self.errors:
+            if error["target"] != "step" or not error["recorded"]:
+                continue
+            row, raw, _ = self.rows[error["index"]]
+            config = key(raw["config"])
+            result = row["result"]
+            if config in seen or config == key(self.rows[0][1]["config"]):
+                continue
+            seen.add(config)
+            rate, tokens = result.get("throughput", 0), result.get("tokens", 0)
+            if (base_rate > 0 and baseline.get("tokens", 0) > 0 and rate >= FAST_RATE_FRACTION*base_rate and tokens > 0
+                    and eligible(result, baseline, limit, require_reward=False)):
+                candidates.append((error, config, rate, tokens))
+
+        hits = dict.fromkeys(EXPERTS, 0)
+        compared = set()
+        pairs = 0
+        prefix_seen = set()
+        prefix_end = 0
+        prefix = FeedbackModel(self.context, [])
+        for i, (a, a_key, a_rate, a_tokens) in enumerate(candidates):
+            cut = a["index"]
+            prefix_seen.update(key(raw["config"]) for _, raw, _ in self.rows[prefix_end:cut])
+            prefix_end = cut
+            if a_key in prefix_seen:
+                continue
+            prefix.rows = self.rows[:cut]
+            for b, b_key, b_rate, b_tokens in candidates[i+1:]:
+                if b_key in prefix_seen or max(a_tokens, b_tokens)/min(a_tokens, b_tokens) > 1.05:
+                    continue
+                gap = math.log(b_rate/a_rate)
+                if not math.log1p(RANK_TIE_FRACTION) < abs(gap) <= math.log1p(MAX_RANK_GAP_FRACTION):
+                    continue
+                # Score both candidates using the earlier, frozen training prefix.
+                # The later forecast receipt attests the run, not this reconstructed forecast.
+                forecasts = experts(prefix, b["raw"], "step")
+                for name in EXPERTS:
+                    predicted_gap = math.log(a["forecasts"][name]/forecasts[name])
+                    hits[name] += predicted_gap*gap > 0
+                pairs += 1
+                compared.update((a_key, b_key))
+        return {"eligible_configs": len(candidates), "compared_configs": len(compared), "pairs": pairs,
+                "accuracy": {k: v/pairs if pairs else None for k, v in hits.items()},
+                "minimum_rate_fraction": FAST_RATE_FRACTION, "tie_fraction": RANK_TIE_FRACTION,
+                "maximum_gap_fraction": MAX_RANK_GAP_FRACTION,
+                "required_pairs": MIN_RANK_PAIRS, "required_accuracy": MIN_RANK_ACCURACY,
+                "comparison": "Earlier shared prefix, reconstructed expert scores on recorded trials"}
 
     def validation(self):
         report = super().validation()
@@ -200,12 +261,17 @@ class EvolvingFeedbackModel(FeedbackModel):
         recorded = [e for e in self.errors if e["target"] == "step" and e["recorded"]]
         errors = {k: statistics.mean(loss(e["forecasts"][k], e["actual"], "step") for e in recorded)
                   for k in EXPERTS} if recorded else {}
-        trusted = (len(recorded) >= 3 and choice["selected"] != "constant"
-                   and errors[choice["selected"]] < errors["constant"]*.9)
+        selected = choice["selected"]
+        fast = self.fast_rank_evidence
+        step_ok = (len(recorded) >= 3 and selected != "constant" and errors[selected] < errors["constant"]*.9)
+        rank_ok = fast["pairs"] >= MIN_RANK_PAIRS and fast["accuracy"][selected] >= MIN_RANK_ACCURACY
+        trusted = step_ok and rank_ok
         report.update(ranking_trusted=trusted, evolution_step=choice,
                       prospective_rank_gate={"samples": len(recorded), "log_mae": errors,
                           "required_samples": 3, "required_reduction": .1,
-                          "rule": "New recorded prefix forecasts only; replay cannot enable ranking"},
+                          "step_passed": step_ok, "fast_order_passed": rank_ok,
+                          "fast_order": fast,
+                          "rule": "Step error and fast ordering must both pass; replay cannot enable ranking"},
                       memory_validation=self.memory_validation())
         return report
 

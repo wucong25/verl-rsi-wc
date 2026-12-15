@@ -143,18 +143,39 @@ class StageRecoveryTest(unittest.TestCase):
 
     def test_only_new_successful_predictions_can_reenable_ranking(self):
         c=context();rows=[observation(c,BASE,seconds=predict(c,BASE)["step_seconds"])]
+        rows[0]["result"]["throughput"] = 1000 / rows[0]["result"]["step_seconds"]
         for config in candidates()[:6]:
             model=EvolvingFeedbackModel(c,rows)
             if len(rows) <= 3:
                 self.assertFalse(model.validation()["ranking_trusted"])
             row=observation(c,config,seconds=predict(c,config)["step_seconds"])
+            row["result"]["throughput"] = 1000 / row["result"]["step_seconds"]
             row["forecast"]=model.prediction(config)
             rows.append(row)
         model=EvolvingFeedbackModel(c,rows)
         self.assertTrue(model.validation()["ranking_trusted"])
         self.assertEqual(model.validation()["prospective_rank_gate"]["samples"],6)
+        self.assertGreaterEqual(model.validation()["prospective_rank_gate"]["fast_order"]["pairs"], 3)
         for row in rows[1:]:row["forecast_origin"]="retrospective_prefix_replay"
         self.assertFalse(EvolvingFeedbackModel(c,rows).validation()["ranking_trusted"])
+
+    def test_low_step_error_cannot_override_reversed_fast_order(self):
+        c = context()
+        base = observation(c, BASE, seconds=predict(c, BASE)["step_seconds"])
+        base["result"]["throughput"] = 1000 / base["result"]["step_seconds"]
+        rows = [base]
+        for config, tokens in zip(candidates()[:6], (96, 100, 99, 104, 102, 100)):
+            seconds = predict(c, config)["step_seconds"]
+            row = observation(c, config, seconds=seconds)
+            row["result"].update(tokens=tokens, throughput=10*tokens/seconds)
+            row["forecast"] = EvolvingFeedbackModel(c, rows).prediction(config)
+            rows.append(row)
+        validation = EvolvingFeedbackModel(c, rows).validation()
+        gate = validation["prospective_rank_gate"]
+        self.assertTrue(gate["step_passed"])
+        self.assertGreaterEqual(gate["fast_order"]["pairs"], 3)
+        self.assertFalse(gate["fast_order_passed"])
+        self.assertFalse(validation["ranking_trusted"])
 
     def test_prepare_is_read_only_for_parent_and_launches_nothing(self):
         c=context();base=observation(c,BASE)["result"]
