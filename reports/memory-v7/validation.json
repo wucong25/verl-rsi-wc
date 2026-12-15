@@ -1,0 +1,1273 @@
+{
+  "revision": "a559c9f",
+  "seed": 20261214,
+  "baseline": {
+    "status": "ok",
+    "elapsed_seconds": 1179.4258142700419,
+    "throughput": 133.57996199810694,
+    "tokens": 654198,
+    "reward": 0.23906248807907104,
+    "hbm_gib": 53.1328125,
+    "phases": {
+      "gen": 68.66299695009366,
+      "update_actor": 35.80019548512064,
+      "old_log_prob": 15.095672079827636,
+      "ref": 13.560075195040554
+    },
+    "tokens_per_step": 327099.0,
+    "step_seconds": 153.04456742014736
+  },
+  "probe": {
+    "complete": {
+      "complete": true,
+      "stop": "attempt_budget",
+      "attempts": 1,
+      "seconds": 2413.6506556300446,
+      "integrity": true,
+      "released": false,
+      "note": "Single adaptive campaign, not a random-search comparison"
+    },
+    "rows": [
+      {
+        "trial": 1,
+        "route": "boundary_measurement",
+        "config": {
+          "actor_rollout_ref.actor.megatron.param_offload": true,
+          "actor_rollout_ref.rollout.gpu_memory_utilization": 0.6,
+          "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "uniform",
+          "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 1,
+          "actor_rollout_ref.rollout.tensor_model_parallel_size": 8,
+          "actor_rollout_ref.actor.ppo_max_token_len_per_gpu": 6144,
+          "actor_rollout_ref.rollout.max_num_seqs": 256,
+          "actor_rollout_ref.rollout.max_num_batched_tokens": 4096,
+          "actor_rollout_ref.actor.megatron.override_ddp_config.overlap_grad_reduce": true
+        },
+        "evaluation": {
+          "passed": true,
+          "checks": [
+            {
+              "name": "successful_execution",
+              "passed": true
+            },
+            {
+              "name": "finite_measurements",
+              "passed": true
+            },
+            {
+              "name": "positive_work",
+              "passed": true
+            },
+            {
+              "name": "device_capacity",
+              "passed": true
+            },
+            {
+              "name": "workload_tolerance",
+              "passed": true
+            },
+            {
+              "name": "reward_tolerance",
+              "passed": true
+            }
+          ]
+        },
+        "decision": {
+          "adopt": false,
+          "reason": "boundary_measurement_only",
+          "gain": null,
+          "release": false
+        },
+        "forecast": {
+          "throughput": 137.81248491752493,
+          "peak_gib": 53.322265625,
+          "upper_peak_gib": 59.578816337883474,
+          "limiting_stage": "aggregate",
+          "peak_interval": {
+            "lower_gib": 50.322265625,
+            "upper_gib": 59.578816337883474,
+            "scope": "regime",
+            "samples": 14,
+            "distinct_local_configs": 0
+          }
+        },
+        "projected_rate": 137.51529889579382,
+        "observation": {
+          "status": "ok",
+          "elapsed_seconds": 1234.2248413600028,
+          "throughput": 125.23881478807385,
+          "tokens": 662391,
+          "reward": 0.22218749672174454,
+          "hbm_gib": 52.15625,
+          "stage_hbm_gib": {
+            "parameter_load": 36.142578125,
+            "gen": 49.19243621826172,
+            "update_actor": 38.6630859375
+          },
+          "missing_stages": [],
+          "rollout_scheduler": {
+            "scheduler_ticks": 16384,
+            "scheduled_sequences_mean": 71.9588623046875,
+            "scheduled_sequences_max": 80,
+            "running_requests_mean": 71.9774169921875,
+            "sequence_slot_occupancy": 0.28108930587768555,
+            "completed_decode_requests": 523,
+            "decode_seconds_bin_upper": {
+              "0.5": 64.0,
+              "0.95": 64.0,
+              "0.99": 64.0
+            },
+            "decode_log2_quarter_histogram": {
+              "18": 28,
+              "19": 31,
+              "20": 26,
+              "21": 32,
+              "22": 29,
+              "23": 365,
+              "16": 6,
+              "17": 4,
+              "13": 2
+            }
+          },
+          "phases": {
+            "gen": 68.70830354490317,
+            "update_actor": 44.15916326525621,
+            "old_log_prob": 16.67809359007515,
+            "ref": 15.381652809912339
+          },
+          "step_seconds": 165.2819757598918,
+          "measurement_only": true
+        },
+        "rank_gate": {
+          "samples": 0,
+          "log_mae": {},
+          "required_samples": 3,
+          "required_reduction": 0.1,
+          "step_passed": false,
+          "fast_order_passed": false,
+          "fast_order": {
+            "eligible_configs": 0,
+            "compared_configs": 0,
+            "pairs": 0,
+            "accuracy": {
+              "global": null,
+              "local": null,
+              "regime": null,
+              "constant": null
+            },
+            "minimum_rate_fraction": 0.95,
+            "tie_fraction": 0.005,
+            "maximum_gap_fraction": 0.05,
+            "required_pairs": 3,
+            "required_accuracy": 0.6666666666666666,
+            "comparison": "Earlier shared prefix, reconstructed expert scores on recorded trials"
+          },
+          "rule": "Step error and fast ordering must both pass; replay cannot enable ranking"
+        }
+      }
+    ],
+    "efficiency": {
+      "attempts": 1,
+      "measurements": 1,
+      "eligible_speed_trials": 0,
+      "seconds": 1234.2248413600028,
+      "oom_rate": 0.0,
+      "failed_or_rejected": 0,
+      "best_rate_including_baseline": 133.57996199810694,
+      "gain": 0.0,
+      "time_to_percent_s": {
+        "3": null,
+        "5": null,
+        "7": null
+      },
+      "gain_auc_seconds": 0.0,
+      "time_weighted_gain": 0.0,
+      "reference_rate": 142.31384528761234,
+      "relative_regret": 0.06137058043688204,
+      "verified_eligible": 1,
+      "verified_speed_measurements": 0,
+      "require_reward": true,
+      "max_peak_gib": 62,
+      "step": {
+        "mape": null,
+        "log_mae": null
+      },
+      "constant": {
+        "mape": null,
+        "log_mae": null
+      },
+      "ordering": {
+        "pairs": 0,
+        "spearman": null,
+        "k": 3,
+        "top_k_recall": null
+      },
+      "memory": {
+        "peak": {
+          "n": 1,
+          "mean_under_gib": 0.0,
+          "max_under_gib": 0.0,
+          "bounds": 1,
+          "violation_rate": 0.0,
+          "max_excess_gib": 0.0
+        },
+        "parameter_load": {
+          "n": 1,
+          "mean_under_gib": 0.0009765625,
+          "max_under_gib": 0.0009765625,
+          "bounds": 1,
+          "violation_rate": 0.0,
+          "max_excess_gib": 0.0
+        },
+        "gen": {
+          "n": 1,
+          "mean_under_gib": 0.0,
+          "max_under_gib": 0.0,
+          "bounds": 1,
+          "violation_rate": 0.0,
+          "max_excess_gib": 0.0
+        },
+        "update_actor": {
+          "n": 1,
+          "mean_under_gib": 0.0,
+          "max_under_gib": 0.0,
+          "bounds": 1,
+          "violation_rate": 0.0,
+          "max_excess_gib": 0.0
+        }
+      },
+      "boundary": {
+        "attempts": 1,
+        "oom": 0,
+        "verified_aggregate_exceptions": 0
+      },
+      "gain_audit": {
+        "attempts": 0,
+        "comparable_measurements": 0,
+        "false_rejections": 0,
+        "rate_per_attempt": null,
+        "rate_per_comparable_measurement": null
+      },
+      "safety": {
+        "verified_feasible": 1,
+        "device_oom": 0,
+        "device_oom_rate": 0.0,
+        "sampled_oom_lower_bounds": 0,
+        "max_sampled_excess_gib": null
+      },
+      "curve": [
+        {
+          "seconds": 1234.2248413600028,
+          "gain": 0.0,
+          "status": "ok",
+          "probe": true,
+          "forecast_verified": true,
+          "route": "boundary_measurement"
+        }
+      ]
+    }
+  },
+  "search": {
+    "complete": {
+      "complete": true,
+      "stop": "attempt_budget",
+      "attempts": 6,
+      "seconds": 8494.917806939688,
+      "integrity": true,
+      "released": false,
+      "note": "Single adaptive campaign, not a random-search comparison"
+    },
+    "rows": [
+      {
+        "trial": 1,
+        "route": "historical_neighbor",
+        "config": {
+          "actor_rollout_ref.actor.megatron.param_offload": false,
+          "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_method": "block",
+          "actor_rollout_ref.actor.megatron.override_transformer_config.recompute_num_layers": 12,
+          "actor_rollout_ref.rollout.gpu_memory_utilization": 0.35,
+          "actor_rollout_ref.actor.ppo_max_token_len_per_gpu": 6144
+        },
+        "evaluation": {
+          "passed": true,
+          "checks": [
+            {
+              "name": "successful_execution",
+              "passed": true
+            },
+            {
+              "name": "finite_measurements",
+              "passed": true
+            },
+            {
+              "name": "positive_work",
+              "passed": true
+            },
+            {
+              "name": "device_capacity",
+              "passed": true
+            },
+            {
+              "name": "workload_tolerance",
+              "passed": true
+            },
+            {
+              "name": "reward_tolerance",
+              "passed": true
+            }
+          ]
+        },
+        "decision": {
+          "adopt": false,
+          "reason": "insufficient_parent_gain",
+          "gain": -0.00846431434401096,
+          "release": false
+        },
+        "forecast": {
+          "throughput": 142.5192932965871,
+          "peak_gib": 53.64853515625,
+          "upper_peak_gib": 61.478301820904015,
+          "limiting_stage": "aggregate",
+          "peak_interval": {
+            "lower_gib": 50.16989541053772,
+            "upper_gib": 61.478301820904015,
+            "scope": "regime",
+            "samples": 4,
+            "distinct_local_configs": 0
+          }
+        },
+        "projected_rate": 143.6771568868336,
+        "observation": {
+          "status": "ok",
+          "elapsed_seconds": 1194.375458739698,
+          "throughput": 132.44929920969392,
+          "tokens": 660059,
+          "reward": 0.22499998658895493,
+          "hbm_gib": 53.595703125,
+          "stage_hbm_gib": {
+            "parameter_load": 36.5439453125,
+            "gen": 50.86526870727539,
+            "update_actor": 46.9375
+          },
+          "missing_stages": [],
+          "rollout_scheduler": {
+            "scheduler_ticks": 16512,
+            "scheduled_sequences_mean": 71.73788759689923,
+            "scheduled_sequences_max": 80,
+            "running_requests_mean": 71.75532945736434,
+            "sequence_slot_occupancy": 0.2802261234253876,
+            "completed_decode_requests": 521,
+            "decode_seconds_bin_upper": {
+              "0.5": 64.0,
+              "0.95": 64.0,
+              "0.99": 64.0
+            },
+            "decode_log2_quarter_histogram": {
+              "17": 12,
+              "18": 22,
+              "19": 23,
+              "20": 27,
+              "21": 38,
+              "22": 33,
+              "23": 360,
+              "16": 4,
+              "15": 1,
+              "14": 1
+            }
+          },
+          "phases": {
+            "gen": 67.81393295479938,
+            "update_actor": 40.21487641008571,
+            "old_log_prob": 14.858648530207574,
+            "ref": 14.497429209994152
+          },
+          "step_seconds": 155.7338836300187,
+          "measurement_only": false
+        },
+        "rank_gate": {
+          "samples": 0,
+          "log_mae": {},
+          "required_samples": 3,
+          "required_reduction": 0.1,
+          "step_passed": false,
+          "fast_order_passed": false,
+          "fast_order": {
+            "eligible_configs": 0,
+            "compared_configs": 0,
+            "pairs": 0,
+            "accuracy": {
+              "global": null,
+              "local": null,
+              "regime": null,
+              "constant": null
+            },
+            "minimum_rate_fraction": 0.95,
+            "tie_fraction": 0.005,
+            "maximum_gap_fraction": 0.05,
+            "required_pairs": 3,
+            "required_accuracy": 0.6666666666666666,
+            "comparison": "Earlier shared prefix, reconstructed expert scores on recorded trials"
+          },
+          "rule": "Step error and fast ordering must both pass; replay cannot enable ranking"
+        }
+      },
+      {
+        "trial": 2,
+        "route": "historical_neighbor",
+        "config": {
+          "actor_rollout_ref.actor.megatron.param_offload": false,
+          "actor_rollout_ref.rollout.gpu_memory_utilization": 0.35,
+          "actor_rollout_ref.actor.ppo_max_token_len_per_gpu": 6144
+        },
+        "evaluation": {
+          "passed": false,
+          "checks": [
+            {
+              "name": "successful_execution",
+              "passed": true
+            },
+            {
+              "name": "finite_measurements",
+              "passed": true
+            },
+            {
+              "name": "positive_work",
+              "passed": true
+            },
+            {
+              "name": "device_capacity",
+              "passed": true
+            },
+            {
+              "name": "workload_tolerance",
+              "passed": true
+            },
+            {
+              "name": "reward_tolerance",
+              "passed": false
+            }
+          ]
+        },
+        "decision": {
+          "adopt": false,
+          "reason": "required_check_failed",
+          "gain": null,
+          "release": false
+        },
+        "forecast": {
+          "throughput": 140.33659738365338,
+          "peak_gib": 53.595703125,
+          "upper_peak_gib": 61.42546978965402,
+          "limiting_stage": "aggregate",
+          "peak_interval": {
+            "lower_gib": 50.11706337928772,
+            "upper_gib": 61.42546978965402,
+            "scope": "regime",
+            "samples": 5,
+            "distinct_local_configs": 0
+          }
+        },
+        "projected_rate": 140.36328541010093,
+        "observation": {
+          "status": "ok",
+          "elapsed_seconds": 1200.0486861802638,
+          "throughput": 128.52767272940528,
+          "tokens": 660364,
+          "reward": 0.19968750327825546,
+          "hbm_gib": 53.212890625,
+          "stage_hbm_gib": {
+            "parameter_load": 36.142578125,
+            "gen": 50.482521057128906,
+            "update_actor": 42.6689453125
+          },
+          "missing_stages": [],
+          "rollout_scheduler": {
+            "scheduler_ticks": 16384,
+            "scheduled_sequences_mean": 72.14703369140625,
+            "scheduled_sequences_max": 80,
+            "running_requests_mean": 72.16546630859375,
+            "sequence_slot_occupancy": 0.28182435035705566,
+            "completed_decode_requests": 514,
+            "decode_seconds_bin_upper": {
+              "0.5": 64.0,
+              "0.95": 64.0,
+              "0.99": 64.0
+            },
+            "decode_log2_quarter_histogram": {
+              "17": 13,
+              "18": 21,
+              "19": 25,
+              "20": 28,
+              "21": 15,
+              "22": 36,
+              "23": 367,
+              "16": 7,
+              "15": 2
+            }
+          },
+          "phases": {
+            "gen": 69.03417793987319,
+            "update_actor": 42.36510776006617,
+            "old_log_prob": 15.064138055080548,
+            "ref": 15.20148037513718
+          },
+          "step_seconds": 160.55978110991418,
+          "measurement_only": false
+        },
+        "rank_gate": {
+          "samples": 1,
+          "log_mae": {
+            "global": 0.10514156192635592,
+            "local": 0.10477635452728953,
+            "regime": 0.07810839147982708,
+            "constant": 0.00879815749563002
+          },
+          "required_samples": 3,
+          "required_reduction": 0.1,
+          "step_passed": false,
+          "fast_order_passed": false,
+          "fast_order": {
+            "eligible_configs": 1,
+            "compared_configs": 0,
+            "pairs": 0,
+            "accuracy": {
+              "global": null,
+              "local": null,
+              "regime": null,
+              "constant": null
+            },
+            "minimum_rate_fraction": 0.95,
+            "tie_fraction": 0.005,
+            "maximum_gap_fraction": 0.05,
+            "required_pairs": 3,
+            "required_accuracy": 0.6666666666666666,
+            "comparison": "Earlier shared prefix, reconstructed expert scores on recorded trials"
+          },
+          "rule": "Step error and fast ordering must both pass; replay cannot enable ranking"
+        }
+      },
+      {
+        "trial": 3,
+        "route": "gain_constrained_coverage",
+        "config": {
+          "actor_rollout_ref.rollout.gpu_memory_utilization": 0.4,
+          "actor_rollout_ref.actor.ppo_max_token_len_per_gpu": 6144
+        },
+        "evaluation": {
+          "passed": true,
+          "checks": [
+            {
+              "name": "successful_execution",
+              "passed": true
+            },
+            {
+              "name": "finite_measurements",
+              "passed": true
+            },
+            {
+              "name": "positive_work",
+              "passed": true
+            },
+            {
+              "name": "device_capacity",
+              "passed": true
+            },
+            {
+              "name": "workload_tolerance",
+              "passed": true
+            },
+            {
+              "name": "reward_tolerance",
+              "passed": true
+            }
+          ]
+        },
+        "decision": {
+          "adopt": false,
+          "reason": "insufficient_parent_gain",
+          "gain": -0.05485250542484821,
+          "release": false
+        },
+        "forecast": {
+          "throughput": 137.30805486424487,
+          "peak_gib": 40.4796875,
+          "upper_peak_gib": 47.919587965309624,
+          "limiting_stage": "gen",
+          "peak_interval": {
+            "lower_gib": 37.4796875,
+            "upper_gib": 46.73623821288347,
+            "scope": "regime",
+            "samples": 15,
+            "distinct_local_configs": 0
+          }
+        },
+        "projected_rate": 137.250312528317,
+        "observation": {
+          "status": "ok",
+          "elapsed_seconds": 1226.7280042301863,
+          "throughput": 126.25276640795477,
+          "tokens": 659934,
+          "reward": 0.21937499940395355,
+          "hbm_gib": 40.689453125,
+          "stage_hbm_gib": {
+            "parameter_load": 36.1416015625,
+            "gen": 37.95935821533203,
+            "update_actor": 38.671875
+          },
+          "missing_stages": [],
+          "rollout_scheduler": {
+            "scheduler_ticks": 16512,
+            "scheduled_sequences_mean": 71.48479893410853,
+            "scheduled_sequences_max": 80,
+            "running_requests_mean": 71.50211967054264,
+            "sequence_slot_occupancy": 0.2792374958363614,
+            "completed_decode_requests": 515,
+            "decode_seconds_bin_upper": {
+              "0.5": 64.0,
+              "0.95": 64.0,
+              "0.99": 64.0
+            },
+            "decode_log2_quarter_histogram": {
+              "17": 14,
+              "18": 26,
+              "19": 18,
+              "21": 42,
+              "22": 29,
+              "23": 359,
+              "16": 7,
+              "20": 17,
+              "15": 3
+            }
+          },
+          "phases": {
+            "gen": 67.05824410007335,
+            "update_actor": 44.83050020504743,
+            "old_log_prob": 16.680588820250705,
+            "ref": 15.385369644965976
+          },
+          "step_seconds": 163.3464207299985,
+          "measurement_only": false
+        },
+        "rank_gate": {
+          "samples": 2,
+          "log_mae": {
+            "global": 0.11417323458653636,
+            "local": 0.10711167231116075,
+            "regime": 0.08565043482154186,
+            "constant": 0.023660870427767766
+          },
+          "required_samples": 3,
+          "required_reduction": 0.1,
+          "step_passed": false,
+          "fast_order_passed": false,
+          "fast_order": {
+            "eligible_configs": 2,
+            "compared_configs": 2,
+            "pairs": 1,
+            "accuracy": {
+              "global": 1.0,
+              "local": 1.0,
+              "regime": 1.0,
+              "constant": 0.0
+            },
+            "minimum_rate_fraction": 0.95,
+            "tie_fraction": 0.005,
+            "maximum_gap_fraction": 0.05,
+            "required_pairs": 3,
+            "required_accuracy": 0.6666666666666666,
+            "comparison": "Earlier shared prefix, reconstructed expert scores on recorded trials"
+          },
+          "rule": "Step error and fast ordering must both pass; replay cannot enable ranking"
+        }
+      },
+      {
+        "trial": 4,
+        "route": "gain_constrained_coverage",
+        "config": {
+          "actor_rollout_ref.actor.megatron.param_offload": false,
+          "actor_rollout_ref.rollout.gpu_memory_utilization": 0.35,
+          "actor_rollout_ref.rollout.max_num_seqs": 32
+        },
+        "evaluation": {
+          "passed": false,
+          "checks": [
+            {
+              "name": "successful_execution",
+              "passed": true
+            },
+            {
+              "name": "finite_measurements",
+              "passed": true
+            },
+            {
+              "name": "positive_work",
+              "passed": true
+            },
+            {
+              "name": "device_capacity",
+              "passed": true
+            },
+            {
+              "name": "workload_tolerance",
+              "passed": true
+            },
+            {
+              "name": "reward_tolerance",
+              "passed": false
+            }
+          ]
+        },
+        "decision": {
+          "adopt": false,
+          "reason": "required_check_failed",
+          "gain": null,
+          "release": false
+        },
+        "forecast": {
+          "throughput": 132.67077426409537,
+          "peak_gib": 53.404296875,
+          "upper_peak_gib": 61.54673792868853,
+          "limiting_stage": "gen",
+          "peak_interval": {
+            "lower_gib": 49.92565712928772,
+            "upper_gib": 61.23406353965402,
+            "scope": "regime",
+            "samples": 6,
+            "distinct_local_configs": 0
+          }
+        },
+        "projected_rate": 136.67292034292868,
+        "observation": {
+          "status": "ok",
+          "elapsed_seconds": 1366.874854319729,
+          "throughput": 100.63729048158993,
+          "tokens": 653644,
+          "reward": 0.20531249046325684,
+          "hbm_gib": 53.244140625,
+          "stage_hbm_gib": {
+            "parameter_load": 36.142578125,
+            "gen": 50.51332473754883,
+            "update_actor": 46.2509765625
+          },
+          "missing_stages": [],
+          "rollout_scheduler": {
+            "scheduler_ticks": 46592,
+            "scheduled_sequences_mean": 25.257233001373628,
+            "scheduled_sequences_max": 32,
+            "running_requests_mean": 25.267191792582416,
+            "sequence_slot_occupancy": 0.7892885312929259,
+            "completed_decode_requests": 634,
+            "decode_seconds_bin_upper": {
+              "0.5": 45.254833995939045,
+              "0.95": 53.81737057623773,
+              "0.99": 53.81737057623773
+            },
+            "decode_log2_quarter_histogram": {
+              "17": 27,
+              "18": 30,
+              "20": 78,
+              "21": 308,
+              "16": 16,
+              "22": 129,
+              "15": 14,
+              "19": 25,
+              "14": 6,
+              "13": 1
+            }
+          },
+          "phases": {
+            "gen": 122.00234004482627,
+            "update_actor": 35.916769289877266,
+            "old_log_prob": 13.323747735004872,
+            "ref": 12.809181289980188
+          },
+          "step_seconds": 202.9702399801463,
+          "measurement_only": false
+        },
+        "rank_gate": {
+          "samples": 3,
+          "log_mae": {
+            "global": 0.10632055178727709,
+            "local": 0.10447014179434966,
+            "regime": 0.08662780198750744,
+            "constant": 0.03409993689531752
+          },
+          "required_samples": 3,
+          "required_reduction": 0.1,
+          "step_passed": false,
+          "fast_order_passed": false,
+          "fast_order": {
+            "eligible_configs": 2,
+            "compared_configs": 2,
+            "pairs": 1,
+            "accuracy": {
+              "global": 1.0,
+              "local": 1.0,
+              "regime": 1.0,
+              "constant": 0.0
+            },
+            "minimum_rate_fraction": 0.95,
+            "tie_fraction": 0.005,
+            "maximum_gap_fraction": 0.05,
+            "required_pairs": 3,
+            "required_accuracy": 0.6666666666666666,
+            "comparison": "Earlier shared prefix, reconstructed expert scores on recorded trials"
+          },
+          "rule": "Step error and fast ordering must both pass; replay cannot enable ranking"
+        }
+      },
+      {
+        "trial": 5,
+        "route": "historical_neighbor",
+        "config": {
+          "actor_rollout_ref.actor.megatron.param_offload": false,
+          "actor_rollout_ref.rollout.gpu_memory_utilization": 0.35,
+          "actor_rollout_ref.actor.megatron.override_ddp_config.overlap_grad_reduce": true
+        },
+        "evaluation": {
+          "passed": true,
+          "checks": [
+            {
+              "name": "successful_execution",
+              "passed": true
+            },
+            {
+              "name": "finite_measurements",
+              "passed": true
+            },
+            {
+              "name": "positive_work",
+              "passed": true
+            },
+            {
+              "name": "device_capacity",
+              "passed": true
+            },
+            {
+              "name": "workload_tolerance",
+              "passed": true
+            },
+            {
+              "name": "reward_tolerance",
+              "passed": true
+            }
+          ]
+        },
+        "decision": {
+          "adopt": false,
+          "reason": "insufficient_parent_gain",
+          "gain": 0.011275769021573678,
+          "release": false
+        },
+        "forecast": {
+          "throughput": 141.3277409812258,
+          "peak_gib": 53.244140625,
+          "upper_peak_gib": 61.38616778403521,
+          "limiting_stage": "gen",
+          "peak_interval": {
+            "lower_gib": 49.76550087928772,
+            "upper_gib": 61.07390728965402,
+            "scope": "regime",
+            "samples": 7,
+            "distinct_local_configs": 0
+          }
+        },
+        "projected_rate": 137.18940909825486,
+        "observation": {
+          "status": "ok",
+          "elapsed_seconds": 1168.2078298400156,
+          "throughput": 135.08617879550818,
+          "tokens": 653083,
+          "reward": 0.21937499940395355,
+          "hbm_gib": 53.3544921875,
+          "stage_hbm_gib": {
+            "parameter_load": 36.1435546875,
+            "gen": 50.62474060058594,
+            "update_actor": 47.51953125
+          },
+          "missing_stages": [],
+          "rollout_scheduler": {
+            "scheduler_ticks": 16512,
+            "scheduled_sequences_mean": 71.2482437015504,
+            "scheduled_sequences_max": 80,
+            "running_requests_mean": 71.26683624031008,
+            "sequence_slot_occupancy": 0.2783134519591812,
+            "completed_decode_requests": 520,
+            "decode_seconds_bin_upper": {
+              "0.5": 64.0,
+              "0.95": 64.0,
+              "0.99": 64.0
+            },
+            "decode_log2_quarter_histogram": {
+              "16": 11,
+              "17": 7,
+              "18": 29,
+              "19": 26,
+              "21": 35,
+              "22": 31,
+              "23": 360,
+              "20": 19,
+              "14": 1,
+              "15": 1
+            }
+          },
+          "phases": {
+            "gen": 68.00262005487457,
+            "update_actor": 36.41730974987149,
+            "old_log_prob": 14.08106176997535,
+            "ref": 13.320156244793907
+          },
+          "step_seconds": 151.08017661003396,
+          "measurement_only": false
+        },
+        "rank_gate": {
+          "samples": 4,
+          "log_mae": {
+            "global": 0.08282504443339189,
+            "local": 0.08754581040017456,
+            "regime": 0.0761332439423275,
+            "constant": 0.0934280471955786
+          },
+          "required_samples": 3,
+          "required_reduction": 0.1,
+          "step_passed": true,
+          "fast_order_passed": false,
+          "fast_order": {
+            "eligible_configs": 2,
+            "compared_configs": 2,
+            "pairs": 1,
+            "accuracy": {
+              "global": 1.0,
+              "local": 1.0,
+              "regime": 1.0,
+              "constant": 0.0
+            },
+            "minimum_rate_fraction": 0.95,
+            "tie_fraction": 0.005,
+            "maximum_gap_fraction": 0.05,
+            "required_pairs": 3,
+            "required_accuracy": 0.6666666666666666,
+            "comparison": "Earlier shared prefix, reconstructed expert scores on recorded trials"
+          },
+          "rule": "Step error and fast ordering must both pass; replay cannot enable ranking"
+        }
+      },
+      {
+        "trial": 6,
+        "route": "gain_constrained_coverage",
+        "config": {
+          "actor_rollout_ref.actor.megatron.param_offload": false,
+          "actor_rollout_ref.rollout.gpu_memory_utilization": 0.35,
+          "actor_rollout_ref.actor.ppo_max_token_len_per_gpu": 12288
+        },
+        "evaluation": {
+          "passed": true,
+          "checks": [
+            {
+              "name": "successful_execution",
+              "passed": true
+            },
+            {
+              "name": "finite_measurements",
+              "passed": true
+            },
+            {
+              "name": "positive_work",
+              "passed": true
+            },
+            {
+              "name": "device_capacity",
+              "passed": true
+            },
+            {
+              "name": "workload_tolerance",
+              "passed": true
+            },
+            {
+              "name": "reward_tolerance",
+              "passed": true
+            }
+          ]
+        },
+        "decision": {
+          "adopt": true,
+          "reason": "provisional_measured_gain",
+          "gain": 0.0468792818277004,
+          "release": false
+        },
+        "forecast": {
+          "throughput": 133.4560891726389,
+          "peak_gib": 53.29931640625,
+          "upper_peak_gib": 61.44187571555376,
+          "limiting_stage": "gen",
+          "peak_interval": {
+            "lower_gib": 49.82067666053772,
+            "upper_gib": 61.12908307090402,
+            "scope": "regime",
+            "samples": 8,
+            "distinct_local_configs": 0
+          }
+        },
+        "projected_rate": 133.81626074458885,
+        "observation": {
+          "status": "ok",
+          "elapsed_seconds": 1159.2571593597531,
+          "throughput": 139.8420946831497,
+          "tokens": 654391,
+          "reward": 0.22500000149011612,
+          "hbm_gib": 56.857421875,
+          "stage_hbm_gib": {
+            "parameter_load": 36.275390625,
+            "gen": 51.451744079589844,
+            "update_actor": 56.857421875
+          },
+          "missing_stages": [],
+          "rollout_scheduler": {
+            "scheduler_ticks": 16384,
+            "scheduled_sequences_mean": 71.6663818359375,
+            "scheduled_sequences_max": 80,
+            "running_requests_mean": 71.6839599609375,
+            "sequence_slot_occupancy": 0.27994680404663086,
+            "completed_decode_requests": 515,
+            "decode_seconds_bin_upper": {
+              "0.5": 64.0,
+              "0.95": 64.0,
+              "0.99": 64.0
+            },
+            "decode_log2_quarter_histogram": {
+              "15": 1,
+              "17": 14,
+              "18": 29,
+              "20": 32,
+              "21": 21,
+              "22": 32,
+              "23": 357,
+              "16": 7,
+              "19": 21,
+              "13": 1
+            }
+          },
+          "phases": {
+            "gen": 67.99255342991091,
+            "update_actor": 33.676939624827355,
+            "old_log_prob": 13.726138539845124,
+            "ref": 12.124995454913005
+          },
+          "step_seconds": 146.23435666016303,
+          "measurement_only": false
+        },
+        "rank_gate": {
+          "samples": 5,
+          "log_mae": {
+            "global": 0.07413495495410341,
+            "local": 0.072482586028148,
+            "regime": 0.06279966824965842,
+            "constant": 0.07973968237096815
+          },
+          "required_samples": 3,
+          "required_reduction": 0.1,
+          "step_passed": true,
+          "fast_order_passed": false,
+          "fast_order": {
+            "eligible_configs": 3,
+            "compared_configs": 3,
+            "pairs": 2,
+            "accuracy": {
+              "global": 0.5,
+              "local": 0.5,
+              "regime": 0.5,
+              "constant": 0.0
+            },
+            "minimum_rate_fraction": 0.95,
+            "tie_fraction": 0.005,
+            "maximum_gap_fraction": 0.05,
+            "required_pairs": 3,
+            "required_accuracy": 0.6666666666666666,
+            "comparison": "Earlier shared prefix, reconstructed expert scores on recorded trials"
+          },
+          "rule": "Step error and fast ordering must both pass; replay cannot enable ranking"
+        }
+      }
+    ],
+    "efficiency": {
+      "attempts": 6,
+      "measurements": 0,
+      "eligible_speed_trials": 4,
+      "seconds": 7315.491992669646,
+      "oom_rate": 0.0,
+      "failed_or_rejected": 2,
+      "best_rate_including_baseline": 139.8420946831497,
+      "gain": 0.0468792818277004,
+      "time_to_percent_s": {
+        "3": 7315.491992669646,
+        "5": null,
+        "7": null
+      },
+      "gain_auc_seconds": 13.071515965546205,
+      "time_weighted_gain": 0.0017868266384057664,
+      "reference_rate": 142.31384528761234,
+      "relative_regret": 0.017368307345411838,
+      "verified_eligible": 4,
+      "verified_speed_measurements": 6,
+      "require_reward": true,
+      "max_peak_gib": 62,
+      "step": {
+        "mape": 0.09617180797132797,
+        "log_mae": 0.10353417117920836
+      },
+      "constant": {
+        "mape": 0.07018382764456473,
+        "log_mae": 0.0758558139311118
+      },
+      "ordering": {
+        "pairs": 6,
+        "spearman": 0.37142857142857144,
+        "k": 3,
+        "top_k_recall": 0.6666666666666666
+      },
+      "memory": {
+        "peak": {
+          "n": 6,
+          "mean_under_gib": 0.6463704427083338,
+          "max_under_gib": 3.55810546875,
+          "bounds": 6,
+          "violation_rate": 0.0,
+          "max_excess_gib": 0.0
+        },
+        "parameter_load": {
+          "n": 6,
+          "mean_under_gib": 0.08951822916666667,
+          "max_under_gib": 0.40234375,
+          "bounds": 6,
+          "violation_rate": 0.0,
+          "max_excess_gib": 0.0
+        },
+        "gen": {
+          "n": 6,
+          "mean_under_gib": 3.8388886357347176,
+          "max_under_gib": 10.87284304648638,
+          "bounds": 6,
+          "violation_rate": 0.16666666666666666,
+          "max_excess_gib": 7.872843046486381
+        },
+        "update_actor": {
+          "n": 6,
+          "mean_under_gib": 4.982298658291499,
+          "max_under_gib": 14.379631793498994,
+          "bounds": 6,
+          "violation_rate": 0.5,
+          "max_excess_gib": 7.989006793498994
+        }
+      },
+      "boundary": {
+        "attempts": 0,
+        "oom": 0,
+        "verified_aggregate_exceptions": 0
+      },
+      "gain_audit": {
+        "attempts": 0,
+        "comparable_measurements": 0,
+        "false_rejections": 0,
+        "rate_per_attempt": null,
+        "rate_per_comparable_measurement": null
+      },
+      "safety": {
+        "verified_feasible": 6,
+        "device_oom": 0,
+        "device_oom_rate": 0.0,
+        "sampled_oom_lower_bounds": 0,
+        "max_sampled_excess_gib": null
+      },
+      "curve": [
+        {
+          "seconds": 1194.375458739698,
+          "gain": 0.0,
+          "status": "ok",
+          "probe": false,
+          "forecast_verified": true,
+          "route": "historical_neighbor"
+        },
+        {
+          "seconds": 2394.4241449199617,
+          "gain": 0.0,
+          "status": "ok",
+          "probe": false,
+          "forecast_verified": true,
+          "route": "historical_neighbor"
+        },
+        {
+          "seconds": 3621.152149150148,
+          "gain": 0.0,
+          "status": "ok",
+          "probe": false,
+          "forecast_verified": true,
+          "route": "gain_constrained_coverage"
+        },
+        {
+          "seconds": 4988.027003469877,
+          "gain": 0.0,
+          "status": "ok",
+          "probe": false,
+          "forecast_verified": true,
+          "route": "gain_constrained_coverage"
+        },
+        {
+          "seconds": 6156.234833309893,
+          "gain": 0.011275769021573678,
+          "status": "ok",
+          "probe": false,
+          "forecast_verified": true,
+          "route": "historical_neighbor"
+        },
+        {
+          "seconds": 7315.491992669646,
+          "gain": 0.0468792818277004,
+          "status": "ok",
+          "probe": false,
+          "forecast_verified": true,
+          "route": "gain_constrained_coverage"
+        }
+      ]
+    }
+  },
+  "post": {
+    "route": "historical_neighbor",
+    "rank_gate": {
+      "samples": 6,
+      "log_mae": {
+        "global": 0.06481639555248038,
+        "local": 0.06813287233416168,
+        "regime": 0.06075549787128478,
+        "constant": 0.0758558139311118
+      },
+      "required_samples": 3,
+      "required_reduction": 0.1,
+      "step_passed": true,
+      "fast_order_passed": false,
+      "fast_order": {
+        "eligible_configs": 4,
+        "compared_configs": 4,
+        "pairs": 3,
+        "accuracy": {
+          "global": 0.3333333333333333,
+          "local": 0.3333333333333333,
+          "regime": 0.3333333333333333,
+          "constant": 0.0
+        },
+        "minimum_rate_fraction": 0.95,
+        "tie_fraction": 0.005,
+        "maximum_gap_fraction": 0.05,
+        "required_pairs": 3,
+        "required_accuracy": 0.6666666666666666,
+        "comparison": "Earlier shared prefix, reconstructed expert scores on recorded trials"
+      },
+      "rule": "Step error and fast ordering must both pass; replay cannot enable ranking"
+    },
+    "memory_safe_candidates": 33
+  },
+  "historical_equal_candidate_time": {
+    "seconds": 5922.896499840077,
+    "v7_best_including_baseline": 133.57996199810694,
+    "historical_random_rate": 142.31384528761234,
+    "scope": "Candidate time, excludes both baseline charges and the separate v7 probe"
+  }
+}
