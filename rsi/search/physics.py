@@ -59,8 +59,8 @@ class PhysicsPolicy:
         self.identity = task_id(context)
         EvolvingFeedbackModel(context, self.observed)  # Reject incompatible history early.
 
-    def observe(self, config, result, forecast=None):
-        if not self.boundary and any(not row["result"].get("measurement_only") and key(apply_candidate(self.context["script"], row["config"])) == key(apply_candidate(self.context["script"], config)) for row in self.observed):
+    def observe(self, config, result, forecast=None, *, confirmation=False):
+        if not self.boundary and not confirmation and any(not row["result"].get("measurement_only") and key(apply_candidate(self.context["script"], row["config"])) == key(apply_candidate(self.context["script"], config)) for row in self.observed):
             raise ValueError("Duplicate observation; use a new campaign for repeated trials")
         # Validate before appending, and snapshot mutable caller objects.
         predict(self.context, config)

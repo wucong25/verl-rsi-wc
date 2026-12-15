@@ -9,19 +9,12 @@ from rsi.analyze.inputs import apply_candidate, load_document, task_id
 from rsi.controller.loop import charge
 from rsi.core.identity import fingerprint, key
 from rsi.evaluate.checks import performance_checks
+from rsi.core.workload import prompt_receipt
 from rsi.knowledge.evolution import EvolvingFeedbackModel
 from rsi.knowledge.history import read_history
 from rsi.record.integrity import source_digest
 from rsi.record.store import RunStore
 from rsi.sandbox.locks import exclusive
-
-
-def prompt_receipt(result):
-    rows = {step: {e["sha256"] for e in result.get("prompt_batches", []) if e["step"] == step}
-            for step in (2, 3)}
-    if all(len(hashes) == 1 for hashes in rows.values()):
-        return [next(iter(hashes)) for hashes in rows.values()]
-    return None
 
 
 def report(protocol, pairs):

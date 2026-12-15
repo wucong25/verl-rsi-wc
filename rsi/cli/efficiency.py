@@ -184,7 +184,7 @@ def compare_campaigns(guided, control):
     a, b = [load(p, "protocol.json") for p in (guided, control)]
     if (a.get("random_control") or b.get("random_control") is not True
             or any(p.get(field) for p in (a, b)
-                   for field in ("evolve_neighbors", "boundary", "gain_audit", "stop_above_rate"))
+                   for field in ("evolve_neighbors", "boundary", "gain_audit", "stop_above_rate", "evolution"))
             or a != {k: v for k, v in b.items() if k != "random_control"}):
         raise ValueError("Comparison requires matched guided and memory-safe random protocols")
     base = load(guided, "reference.json")

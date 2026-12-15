@@ -4,11 +4,26 @@ from pathlib import Path
 from typing import Protocol
 
 
+CONFIRM = "evolution_goal_confirmation"
+MEMORY_PROBE = "evolution_memory_probe"
+GAIN_AUDIT = "evolution_gain_audit"
+
+
 @dataclass(frozen=True)
 class Budget:
     trials: int
     timeout: float
     total_seconds: float
+
+
+@dataclass(frozen=True)
+class EvolutionGoal:
+    target_rate: float | None = None
+    target_gain: float | None = None
+    confirmations: int = 2
+    plateau_rounds: int = 3
+    memory_probes: int = 0
+    gain_audits: int = 0
 
 
 @dataclass(frozen=True)
@@ -26,6 +41,7 @@ class RunSpec:
     max_peak_gib: float | None = None
     gain_audit: bool = False
     random_control: bool = False
+    evolution: EvolutionGoal | None = None
 
 
 @dataclass(frozen=True)

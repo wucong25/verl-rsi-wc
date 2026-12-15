@@ -10,6 +10,7 @@ import math
 import time
 
 from rsi.core.identity import fingerprint
+from rsi.core.contracts import CONFIRM, GAIN_AUDIT, MEMORY_PROBE, Decision
 from rsi.config.run import validate
 from rsi.analyze.brief import render as brief
 from rsi.agent.proposal import harvest
@@ -70,6 +71,8 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
         protocol["gain_audit"] = True
     if spec.random_control:
         protocol["random_control"] = True
+    if spec.evolution:
+        protocol["evolution"] = asdict(spec.evolution)
     store.freeze("protocol.json", protocol)
 
     def intact():
@@ -110,6 +113,8 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
     parent, parent_config = baseline, target.base
     ledger = {"schema": 1, "task_id": spec.identity, "turns": [], "seconds": spent,
               "stop": "attempt_budget", "released": False}
+    if spec.evolution:
+        ledger["evolution"] = strategy.progress(baseline)
     minimum = getattr(target, "minimum_seconds", 120)
     for iteration in range(1, spec.budget.trials + 1):
         if not intact():
@@ -133,6 +138,14 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
             raise ValueError("Proposal and measurement budget differ")
         if (audit["route"] == "gain_audit") != spec.gain_audit:
             raise ValueError("Proposal and gain audit budget differ")
+        route = audit["route"]
+        diagnostic = route in (MEMORY_PROBE, GAIN_AUDIT)
+        if (diagnostic or route == CONFIRM) and not spec.evolution:
+            raise ValueError("Auto evolution action requires an enabled protocol")
+        if diagnostic:
+            limit = spec.evolution.memory_probes if route == MEMORY_PROBE else spec.evolution.gain_audits
+            if sum(turn.get("route") == route for turn in ledger["turns"]) >= limit:
+                raise ValueError("Exceeded the authorized diagnostic attempt budget")
         config, forecast, proposal_digest = harvest(config, audit)
         proposal_name = f"proposal-{iteration:03d}.json"
         store.freeze(proposal_name, audit)
@@ -145,9 +158,11 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
                 raise ValueError("Resume forecast or observation identity mismatch")
         else:
             result = measure(directory, config, min(spec.budget.timeout, spec.budget.total_seconds-spent))
-            if spec.boundary:
+            if spec.evolution:
+                result["evolution_mode"] = route
+            if spec.boundary or route == MEMORY_PROBE:
                 result.update(measurement_only=True, boundary_probe=True)
-            if spec.gain_audit:
+            if spec.gain_audit or route == GAIN_AUDIT:
                 result["gain_audit"] = True
             if audit.get("gain_fallback"):
                 result["gain_fallback"] = True
@@ -156,13 +171,15 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
             store.freeze(f"{directory.name}/observation.json", row)
         spent += charge(row["result"])
         evaluation = evaluator.evaluate(row["result"], baseline)
-        if spec.boundary:
-            from rsi.core.contracts import Decision
+        if spec.evolution and row["result"].get("evolution_mode") != route:
+            raise ValueError("Observation does not match the evolution action")
+        if spec.boundary or route == MEMORY_PROBE:
             if not row["result"].get("measurement_only") or not row["result"].get("boundary_probe"):
                 raise ValueError("Invalid probe receipt")
             decision = Decision(False, "boundary_measurement_only")
-        elif spec.gain_audit:
-            from rsi.core.contracts import Decision
+        elif spec.gain_audit or route == GAIN_AUDIT:
+            if not row["result"].get("gain_audit"):
+                raise ValueError("Invalid gain audit receipt")
             decision = Decision(False, "gain_audit_only")
         else:
             decision = goal.decide(evaluation, row["result"], parent)
@@ -174,11 +191,21 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
         strategy.observe(config, row["result"], forecast)
         ledger["turns"].append({"turn": iteration, "status": row["result"]["status"],
                                  "throughput": row["result"].get("throughput"), "decision": asdict(decision)})
+        if spec.evolution:
+            ledger["turns"][-1]["route"] = route
+            ledger["evolution"] = strategy.progress(baseline)
+            if ledger["evolution"]["confirmed"]:
+                ledger["stop"] = "evolution_goal_confirmed"
         ledger["seconds"] = spent
         store.put("history.json", {"task_id": spec.identity, "records": strategy.observed})
         store.put("ledger.json", ledger)
-        store.put("progress.json", {"attempts": iteration, "seconds_including_failures": spent,
-                                    "adopted_throughput": parent["throughput"]})
+        progress = {"attempts": iteration, "seconds_including_failures": spent,
+                    "adopted_throughput": parent["throughput"]}
+        if spec.evolution:
+            progress["evolution"] = ledger["evolution"]
+        store.put("progress.json", progress)
+        if ledger["stop"] == "evolution_goal_confirmed":
+            break
         if spec.boundary and (not evaluation.passed or row["result"]["hbm_gib"] >
                               spec.context["hardware"]["capacity_gib"] - spec.context["runtime"]["safety_margin_gib"]):
             ledger["stop"] = "boundary_failed_or_over_limit"
@@ -196,7 +223,8 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
     ledger["incumbent_config"] = parent_config
     ledger["incumbent_throughput"] = parent["throughput"]
     store.put("ledger.json", ledger)
-    store.put("complete.json", {"complete": len(ledger["turns"]) == spec.budget.trials and integrity,
+    store.put("complete.json", {"complete": integrity and (len(ledger["turns"]) == spec.budget.trials
+                                                           or ledger["stop"] == "evolution_goal_confirmed"),
                                 "stop": ledger["stop"], "attempts": len(ledger["turns"]),
                                 "seconds": spent, "integrity": integrity, "released": False,
                                 "note": "Single adaptive campaign, not a random-search comparison"})

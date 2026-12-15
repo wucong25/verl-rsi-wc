@@ -5,6 +5,7 @@ import statistics
 from pathlib import Path
 
 from rsi.analyze.inputs import load_document, task_id
+from rsi.core.contracts import CONFIRM
 from rsi.core.identity import fingerprint
 from rsi.knowledge.evolution import EvolvingFeedbackModel, VERSION
 from rsi.knowledge.feedback import FeedbackModel
@@ -40,7 +41,8 @@ def evolve(run, output):
     for path, row in zip(paths, rows):
         if row["task_id"] != identity:
             raise ValueError("Observation context mismatch")
-        if any(r["config"] == row["config"] for r in records):
+        repeat = protocol.get("evolution") and row["result"].get("evolution_mode") == CONFIRM
+        if any(r["config"] == row["config"] and not r["result"].get("measurement_only") for r in records) and not repeat:
             raise ValueError("Duplicate observation configuration")
         # All three forecasts are made from the prefix BEFORE seeing this result.
         model = EvolvingFeedbackModel(context, records)

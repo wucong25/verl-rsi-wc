@@ -1,5 +1,39 @@
 # 阶段显存约束与自适应复测
 
+## 自动诊断与迭代
+
+`physics campaign --auto-evolve` 在一次启动后反复执行选点、训练、评估和重新建模。指定一个目标，`--target-rate` 用 tokens/s/NPU 表达，`--target-gain .10` 表示比冻结基线至少快 10%。以下示例把 145 tokens/s/NPU 作为目标，单次超时 1800 秒，总预算 24 次候选和 12 小时。
+
+```bash
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+source /usr/local/Ascend/nnal/atb/set_env.sh
+
+python -m rsi physics campaign --auto-evolve \
+  --context ctx.json --history history.json --space space.json \
+  --stage "$STAGE" --output "$STAGE/auto-145" \
+  --target-rate 145 --confirmations 2 --plateau-rounds 3 \
+  --memory-probes 1 --gain-audits 1 \
+  --trials 24 --timeout 1800 --total-seconds 43200
+```
+
+没有同任务历史时可省略 `--history`。自动模式允许围绕实测锚点生成单参数邻域，并在当前模型约束下尝试缩小 KV 预算或动态微批。
+
+| 触发条件 | 下一轮行动 |
+|---|---|
+| 有新观测 | 更新阶段显存、步时和排序证据。只有前瞻步时和快配置排序都通过，才使用物理模型排序。 |
+| 连续停滞，默认 3 次普通观测未刷新 0.5% 以上吞吐 | 用近期实测各阶段的中位耗时定位瓶颈，优先围绕当前实测快配置测瓶颈相关、尝试较少的单参数轴。没有适用邻域时，在符合显存和收益要求的配置中继续覆盖。 |
+| 停滞且有符合条件的边界候选 | 在显式授权的 `--memory-probes` 次数内采集显存。测量反馈只用于显存模型。 |
+| 收益门槛下方有待核实候选 | 在显式授权的 `--gain-audits` 次数内抽查。若抽查结果达到目标，该点需通过全新的普通复测才算达标。 |
+| 某配置首次达到吞吐目标 | 对仍满足显存上界的同一配置立即安排复测。默认两次新实测均达到目标，并通过任务、质量和显存检查，第 2、3 步的 prompt 签名也必须一致。历史命中只能提名。 |
+
+失败、测量、抽查及复测都占本次总次数和时间。基线也计入时间。运行在目标确认、预算耗尽、用户暂停或适用候选耗尽时结束。代码和评估口径按运行封存。达到吞吐目标的重复结果用于确认该工作负载下的表现，独立留出质量和相对随机搜索的优势仍需各自的对照实验。
+
+- `progress.json` 保存当前目标、待复测配置、最佳实测和已用预算。每次 `proposal-NNN.json` 保存诊断、模型版本及下一步行动。`ledger.json` 和 `complete.json` 保存停止原因。达标退出的原因是 `evolution_goal_confirmed`。
+- 在运行目录创建 `stop.request.json`，当前尝试结束后会暂停。移走该文件并用同一命令、同一目录恢复，已封存的尝试会通过记录重放。若中断发生在尝试启动后、观测封存前，需先核对进程和耗时，以避免重复占用设备。
+- 新预算使用新输出目录，以旧运行的 `history.json` 热启动。新运行只用本轮复测确认目标。
+
+## 已有实验的自适应恢复
+
 适用于已有完整停止记录的单机 16 卡 Qwen3.5 / Geo3K 实验。先按[独立测量协议](stage-memory-recovery.md)完成一轮已知配置的采集。`prepare` 只生成计划，`run` 才会使用设备。所有恢复分支共享父实验剩余的次数和时间。下例假设首次测量已经完成，仍有 3 次、4500 秒可用。
 
 ```bash

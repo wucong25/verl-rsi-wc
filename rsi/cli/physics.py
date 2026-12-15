@@ -154,11 +154,12 @@ def replay(context, evidence, output, arm):
 
 def campaign(args):
     # CLI is the composition root; the controller imports no concrete target.
-    from rsi.core.contracts import Budget, RunSpec
+    from rsi.core.contracts import Budget, EvolutionGoal, RunSpec
     from rsi.controller.loop import run
     from rsi.evaluate.checks import performance_checks
     from rsi.adopt.performance import PerformanceGoal
     from rsi.plugins.targets.verl.physics import FrozenVerlTarget
+    from rsi.search.iteration import IterativePhysicsPolicy
 
     stage, output = args.stage.resolve(), args.output.resolve()
     if not output.is_relative_to(stage):
@@ -172,23 +173,34 @@ def campaign(args):
     history = read_history(args.history, task_id(context))
     if boundary and not history:
         raise ValueError("Boundary campaigns need explicit prior measurements")
-    target = FrozenVerlTarget(stage, context, space, adapter, verify_stage_context,
-                              validate_composed, enrich, LAUNCH_FIELDS)
     gain = getattr(args, "min_gain", .03)
     require_reward = not getattr(args, "ignore_reward", False)
     gain_audit = getattr(args, "gain_audit", False)
     random_control = getattr(args, "random_control", False)
     if random_control and not args.space:
         raise ValueError("Random control requires an explicit --space shared with the RSI arm")
-    evolve_neighbors = not boundary and (getattr(args, "evolve_neighbors", False) or not getattr(args, "space", None))
+    evolution = None
+    if getattr(args, "auto_evolve", False):
+        settings = ("target_rate", "target_gain", "confirmations", "plateau_rounds", "memory_probes", "gain_audits")
+        evolution = EvolutionGoal(**{name: getattr(args, name) for name in settings if getattr(args, name) is not None})
+    elif any(getattr(args, name, None) is not None
+             for name in ("target_rate", "target_gain", "confirmations", "plateau_rounds", "memory_probes", "gain_audits")):
+        raise ValueError("Evolution settings require --auto-evolve")
+    target_kwargs = {"telemetry": "paired"} if evolution else {}
+    target = FrozenVerlTarget(stage, context, space, adapter, verify_stage_context,
+                              validate_composed, enrich, LAUNCH_FIELDS, **target_kwargs)
+    evolve_neighbors = not boundary and (evolution is not None or getattr(args, "evolve_neighbors", False)
+                                         or not getattr(args, "space", None))
     peak_limit = context["hardware"]["capacity_gib"] - context["runtime"]["safety_margin_gib"]
     spec = RunSpec(output, context, task_id(context), args.seed,
                    Budget(args.trials, args.timeout, args.total_seconds), gain, getattr(args, "stop_above_rate", None),
-                   boundary, require_reward, evolve_neighbors, peak_limit, gain_audit, random_control)
+                   boundary, require_reward, evolve_neighbors, peak_limit, gain_audit, random_control, evolution)
+    policy_type = IterativePhysicsPolicy if evolution else PhysicsPolicy
+    policy_kwargs = {"goal": evolution} if evolution else {}
     return run(spec, target,
-               lambda history: PhysicsPolicy(context, space, adapter.BASE, args.seed, history, boundary,
-                                             require_reward=require_reward, evolve_neighbors=evolve_neighbors,
-                                             gain_audit=gain_audit, random_control=random_control),
+               lambda history: policy_type(context, space, adapter.BASE, args.seed, history, boundary,
+                                           require_reward=require_reward, evolve_neighbors=evolve_neighbors,
+                                           gain_audit=gain_audit, random_control=random_control, **policy_kwargs),
                performance_checks(peak_limit, require_reward=require_reward), PerformanceGoal(gain),
                history)
 
@@ -235,6 +247,8 @@ def main():
             if name == "campaign":
                 modes.add_argument("--random-control", action="store_true",
                                    help="Sample uniformly from candidates passing the same memory safety gate")
+                modes.add_argument("--auto-evolve", action="store_true",
+                                   help="Diagnose completed runs and iterate until a repeated goal or budget stop")
             sub.add_argument("--ignore-reward", action="store_true", help="Throughput-only experiment; retain workload and memory checks")
             sub.add_argument("--evolve-neighbors", action="store_true", default=None,
                              help="Generate local mutations even with an explicit --space")
@@ -245,6 +259,13 @@ def main():
             sub.add_argument("--space", type=Path, help="Explicit JSON list of candidate overrides; no training")
         if name == "campaign":
             sub.add_argument("--stage", type=Path, required=True)
+            goals = sub.add_mutually_exclusive_group()
+            goals.add_argument("--target-rate", type=float, help="Auto evolution goal in tokens/s/device")
+            goals.add_argument("--target-gain", type=float, help="Auto evolution goal as a baseline fraction, e.g. .10")
+            sub.add_argument("--confirmations", type=int, help="Fresh matched-prompt hits per configuration (default: 2)")
+            sub.add_argument("--plateau-rounds", type=int, help="Rounds without >=0.5%% improvement (default: 3)")
+            sub.add_argument("--memory-probes", type=int, help="Measurement-only attempts within the total budget (default: 0)")
+            sub.add_argument("--gain-audits", type=int, help="Near-cutoff attempts within the total budget (default: 0)")
             sub.add_argument("--min-gain", type=float, default=.03)
             sub.add_argument("--stop-above-rate", type=float, help="Stop on a qualified trial strictly above this tokens/s/device rate")
             sub.add_argument("--trials", type=int, required=True)

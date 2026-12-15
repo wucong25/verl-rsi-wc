@@ -55,6 +55,8 @@ python -m rsi.physics_search plan \
 
 RSI 每轮预测阶段耗时与显存，再用已完成实验校正残差和选点。排序未通过验证时，用实测参数变更和快配置邻域引导测量，并保留随机探索。`campaign --space` 支持受审计的 TP/PP/EP、microbatch 等执行参数空间，训练前检查最终配置是否与建模输入一致。低并发误判、显存误拒和同预算随机对照的实测分析及命令见 [RSI 搜索诊断](reports/rsi-search-diagnosis.md)。
 
+`physics campaign --auto-evolve` 按实测瓶颈持续调整选点，达到吞吐目标后用同 prompt 批次复测确认。运行命令、暂停恢复和诊断预算见[自动诊断与迭代](docs/closed-loop.md#自动诊断与迭代)。
+
 [随机组历史回放](reports/physics-replay/random/replay.md)和[高阶组历史回放](reports/physics-replay/high_order/replay.md)保留预测与实测差距。当前画像仍包含未测量的 GEMM/HBM 效率和驻留先验。新增 [6 轮真机对照](reports/physics-live/README.md)：物理 RSI 在 **48.36 分钟**找到 **+1.82%**，但未达到 +3%；历史随机在 **69.89 分钟**达到 **+7.03%**。按 ≥3% 收益目标和共同算力预算，随机搜索更优。新版最佳由模型排序选中，但预测误差仍高于常数基线；跨时段、单 seed 的结论仅供探索。代码修改方向会输出为 profiling 建议，不自动重写未经验证的训练源码。
 
 ### 1. 环境、数据和训练

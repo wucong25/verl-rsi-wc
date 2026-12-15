@@ -1,0 +1,153 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from rsi.adopt.performance import PerformanceGoal
+from rsi.analyze.inputs import ACTOR, ROLLOUT, task_id
+from rsi.controller.loop import run
+from rsi.core.contracts import Budget, CONFIRM, EvolutionGoal, GAIN_AUDIT, MEMORY_PROBE, RunSpec
+from rsi.evaluate.checks import performance_checks
+from rsi.knowledge.evolution import EvolvingFeedbackModel
+from rsi.search.iteration import IterativePhysicsPolicy
+from test_model_evolution import BASE, context, observation
+
+
+class AutoEvolutionTests(unittest.TestCase):
+    def setUp(self):
+        self.ctx = context()
+        self.batch = ACTOR+"ppo_max_token_len_per_gpu"
+        self.kv = ROLLOUT+"gpu_memory_utilization"
+        self.fast = BASE | {self.batch: 6144}
+        self.baseline = self.result(10.)
+
+    def result(self, rate, receipt="same"):
+        return dict(observation(self.ctx, BASE)["result"], throughput=rate,
+                    elapsed_seconds=2., step_seconds=1000/rate, phases={"gen": 60., "update_actor": 20.},
+                    prompt_batches=[{"step": step, "sha256": receipt} for step in (2, 3)])
+
+    def campaign(self, temporary, goal, space, results, history=(), attempts=5):
+        calls = []
+        test = self
+
+        class FakeTarget:
+            base = BASE
+            minimum_seconds = 1
+
+            def prepare(self, _):
+                pass
+
+            def snapshot(self):
+                return {"test": "frozen workload"}
+
+            def execute(self, directory, config, timeout):
+                directory.mkdir()
+                calls.append(config)
+                return test.baseline if config == BASE else next(results)
+
+        target = FakeTarget()
+        target.space = space
+        spec = RunSpec(Path(temporary), self.ctx, task_id(self.ctx), 4, Budget(attempts, 5, 30),
+                       max_peak_gib=62., evolution=goal)
+
+        def execute():
+            return run(spec, target, lambda rows: IterativePhysicsPolicy(self.ctx, space, BASE, records=rows, goal=goal),
+                       performance_checks(62.), PerformanceGoal(), history)
+
+        return execute, calls
+
+    def test_confirm_goal_and_resume_without_repeating_completed_work(self):
+        goal = EvolutionGoal(target_rate=11.)
+        with TemporaryDirectory() as path:
+            execute, calls = self.campaign(path, goal, [self.fast], iter([self.result(12.), self.result(11.5)]))
+            ledger = execute()
+            self.assertEqual(ledger["stop"], "evolution_goal_confirmed")
+            self.assertEqual(ledger["evolution"]["confirmed"]["rates"], [12., 11.5])
+            self.assertEqual(ledger["seconds"], 6.)
+            self.assertEqual(ledger["turns"][-1]["route"], CONFIRM)
+            self.assertEqual(execute(), ledger)
+            self.assertEqual(calls, [BASE, self.fast, self.fast])
+
+    def test_pause_and_resume_use_the_same_frozen_baseline(self):
+        with TemporaryDirectory() as path:
+            marker = Path(path)/"stop.request.json"
+            marker.write_text("{}", encoding="utf-8")
+            execute, calls = self.campaign(path, EvolutionGoal(target_rate=11.), [self.fast],
+                                           iter([self.result(12.), self.result(12.)]))
+            self.assertEqual(execute()["stop"], "user_stop")
+            self.assertEqual(calls, [BASE])
+            marker.unlink()
+            self.assertEqual(execute()["stop"], "evolution_goal_confirmed")
+            self.assertEqual(calls, [BASE, self.fast, self.fast])
+
+    def test_reject_one_hit_and_mismatched_prompts(self):
+        goal = EvolutionGoal(target_gain=.1)
+        for second in (self.result(10.5), self.result(12., receipt="different")):
+            with self.subTest(second=second), TemporaryDirectory() as path:
+                execute, calls = self.campaign(path, goal, [self.fast], iter([self.result(12.), second]), attempts=2)
+                ledger = execute()
+                self.assertEqual(ledger["stop"], "attempt_budget")
+                self.assertFalse(ledger["evolution"]["confirmed"])
+                self.assertEqual(calls, [BASE, self.fast, self.fast])
+
+    def test_historical_hit_only_nominates_fresh_trials(self):
+        goal = EvolutionGoal(target_rate=11.)
+        history = [dict(observation(self.ctx, self.fast), result=self.result(20.))]
+        with TemporaryDirectory() as path:
+            execute, calls = self.campaign(path, goal, [self.fast], iter([self.result(12.), self.result(12.)]), history)
+            ledger = execute()
+            self.assertEqual(ledger["evolution"]["confirmed"]["rates"], [12., 12.])
+            self.assertEqual([turn["route"] for turn in ledger["turns"]], [CONFIRM, CONFIRM])
+            self.assertEqual(calls, [BASE, self.fast, self.fast])
+
+    def test_stagnation_prioritizes_measured_bottleneck(self):
+        goal = EvolutionGoal(target_rate=12., plateau_rounds=1)
+        rollout_candidate = BASE | {self.kv: .4}
+        engine = IterativePhysicsPolicy(self.ctx, [rollout_candidate], BASE, goal=goal)
+        engine.observe(self.fast, self.result(9.))
+        chosen, audit = engine.propose(self.baseline)
+        self.assertEqual(chosen, rollout_candidate)
+        self.assertEqual(audit["route"], "evolution_bottleneck_experiment")
+        self.assertEqual(audit["iteration_diagnosis"]["chosen_axis"], ["kv_utilization"])
+
+    def test_gain_audit_uses_budget_and_only_nominates_new_measurements(self):
+        goal = EvolutionGoal(target_rate=11., gain_audits=1)
+        original = EvolvingFeedbackModel.prediction
+        fast = self.fast
+
+        def forecast(model, config):
+            return dict(original(model, config), step_seconds=120. if config == fast else 100.,
+                        sigma_log_seconds=.05, upper_peak_gib=50.)
+
+        with TemporaryDirectory() as path, patch.object(EvolvingFeedbackModel, "prediction", forecast):
+            execute, _ = self.campaign(path, goal, [fast], iter([self.result(12.) for _ in range(3)]))
+            ledger = execute()
+            self.assertEqual([turn["route"] for turn in ledger["turns"]], [GAIN_AUDIT, CONFIRM, CONFIRM])
+            self.assertEqual(ledger["seconds"], 8.)
+            self.assertEqual(ledger["evolution"]["confirmed"]["rates"], [12., 12.])
+            audit = json.loads((Path(path)/"trial-001/observation.json").read_text())
+            self.assertTrue(audit["result"]["gain_audit"])
+            self.assertFalse(ledger["turns"][0]["decision"]["adopt"])
+
+    def test_plateau_memory_probe_feeds_memory_without_counting_as_a_goal_hit(self):
+        goal = EvolutionGoal(target_rate=11., plateau_rounds=1, memory_probes=1)
+        candidate = BASE | {self.kv: .4}
+        engine = IterativePhysicsPolicy(self.ctx, [candidate], BASE, goal=goal)
+        engine.observe(self.fast, self.result(9.))
+        original = EvolvingFeedbackModel.prediction
+
+        def forecast(model, config):
+            estimate = original(model, config)
+            return dict(estimate, step_seconds=98. if config == candidate else 100.,
+                        upper_peak_gib=61., memory_bounds_gib={"aggregate": 61.})
+
+        with patch.object(EvolvingFeedbackModel, "prediction", forecast):
+            chosen, audit = engine.propose(self.baseline)
+            self.assertEqual((chosen, audit["route"]), (candidate, MEMORY_PROBE))
+            engine.observe(candidate, dict(self.result(20.), measurement_only=True, boundary_probe=True,
+                                           evolution_mode=MEMORY_PROBE), audit["ranking"][0]["prediction"])
+            self.assertFalse(engine.progress(self.baseline)["contenders"])
+            chosen, audit = engine.propose(self.baseline)
+            self.assertEqual(chosen, candidate)
+            self.assertNotEqual(audit["route"], MEMORY_PROBE)
