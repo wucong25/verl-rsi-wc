@@ -66,3 +66,22 @@ python -m rsi physics plan --context "$CTX" --baseline "$BASELINE" \
 含同样参数的 physics campaign 会启动有预算上限的实验。Reward 设置和邻域扩展开关均随实验协议保存。
 
 在 Ascend 环境重跑 135 项测试全部通过。使用 v5 的 31 条反馈和原候选池做离线规划，关闭 Reward 门槛时，29 个通过显存检查的候选中有 10 个未通过收益筛选。首选预计吞吐为 143.17 tokens/s/NPU，显存上界为 59.58 GiB。保留 Reward 门槛时首选预计为 143.68 tokens/s/NPU，显存上界为 61.48 GiB。两组首选均通过 Hydra 配置审计，性能和峰值预测还需新增训练实测。
+
+## 配对排序验证与收益误筛抽查
+
+普通 `physics campaign` 默认打开轻量遥测。训练阶段复用已有 HBM 采样和 worker 时间窗，边界采样不做设备同步，生成阶段的 worker 边界最多每两秒采一次。归因证据不足的阶段在 `missing_stages` 中标记。支持的 vLLM v1 调度器额外记录每次有调度的批次中的序列数量、运行中的请求数量和序列槽位占用率。解码耗时从请求首次带已生成 token 进入调度起，累计到正常完成。P50、P95、P99 是直方图区间上界。调用方可用 `scheduler_ticks` 和 `completed_decode_requests` 检查覆盖量。阶段与调度产物位于 `stage-memory.json`，有效阶段 HBM 会自动进入显存反馈。
+
+`physics paired` 用同一参考配置与至少两个候选交替测量。候选 JSON 是配置列表，每个候选相对 reference 只改变一个设置，重计算方法和层数视为一个设置。至少重复两轮，轮间反转参考与候选的执行次序。第 2、3 步的输入批次指纹必须一致。正常完成的两侧如果缺少指纹或指纹不一致，验证停止并保留已经消耗的预算。报告包含配对增益中位数、方向命中率、排序正确率，以及参与统计的数量。默认把 0.5 个百分点以内的差异视为平局，方向和排序都要求至少两对有效实测。
+
+~~~bash
+python -m rsi physics paired --context "$CTX" --baseline "$BASELINE" --history "$HISTORY" \
+  --stage "$STAGE" --reference-config reference-config.json --space fast-configs.json \
+  --order predicted --repeats 2 --timeout 1800 --total-seconds 14400 \
+  --output "$STAGE/paired-predicted"
+~~~
+
+另一个独立预算使用相同参数、`--order random` 和新的输出目录，并加 `--compare "$STAGE/paired-predicted/paired-report.json"`。两组按实际消耗的共同时间窗口报告单次最佳吞吐和至少两次实测的最佳吞吐中位数。基线、失败和不完整配对均消耗时间。按吞吐单独验证时，两组可统一加 `--ignore-reward`。输出中的 `paired-history.json` 保存同任务的可用测量，供后续邻域搜索按配置聚合重复样本。
+
+日常覆盖探索会对同一 rollout TP、PP、EP 与并发上限的低收益配置共享试验机会。一旦该组已有显著慢的实测，或一次低收益覆盖的结果低于基线，组内预计仍低于基线的近似配置会被抑制。历史锚点优先使用重复测量，按配置取吞吐中位数和已测峰值的最大值。
+
+`physics plan --gain-audit` 可以预览抽查候选。使用新的目录执行 `physics campaign --gain-audit` 并显式指定小预算，会在显存安全且乐观吞吐位于收益门槛下方 5% 以内的候选中抽样。使用 `python -m rsi.cli.efficiency RUN_DIR` 查看每次尝试和可比较测量口径下的误筛率。实测达到基线并通过当轮检查时记一次误筛，结果仍只参与反馈。样本来自门槛附近，估计只适用于这一范围。

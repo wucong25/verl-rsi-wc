@@ -24,6 +24,7 @@ class RunSpec:
     require_reward: bool = True
     evolve_neighbors: bool = False
     max_peak_gib: float | None = None
+    gain_audit: bool = False
 
 
 @dataclass(frozen=True)

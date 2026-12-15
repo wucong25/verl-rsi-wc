@@ -28,6 +28,7 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
     probes = failures = ooms = accepted = verified = 0
     feasible = device_oom = boundary_count = boundary_oom = exceptions = 0
     censored = []
+    gain_audit_attempts = gain_audit_measured = gain_false_rejections = 0
     for row in attempts:
         if row.get("task_id") != prefix[0]["task_id"]:
             raise ValueError("Mismatched workload")
@@ -47,7 +48,11 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
         ok = eligible(result, base, capacity if max_peak_gib is None else max_peak_gib,
                       require_reward=require_reward)
         failures += not ok
-        if ok and not probe:
+        if result.get("gain_audit"):
+            gain_audit_attempts += 1
+            gain_audit_measured += eligible(result, base, capacity, require_reward=False)
+            gain_false_rejections += ok and result["throughput"] >= rate
+        if ok and not probe and not result.get("gain_audit"):
             best = max(best, result["throughput"])
             accepted += 1
         forecast = row.get("forecast")
@@ -102,6 +107,10 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
             "step": errors(pairs), "constant": errors(control),
             "ordering": ordering(pairs), "memory": {s: memory_metrics(v) for s,v in memory.items()},
             "boundary": dict(attempts=boundary_count, oom=boundary_oom, verified_aggregate_exceptions=exceptions),
+            "gain_audit": {"attempts": gain_audit_attempts, "comparable_measurements": gain_audit_measured,
+                           "false_rejections": gain_false_rejections,
+                           "rate_per_attempt": gain_false_rejections / gain_audit_attempts if gain_audit_attempts else None,
+                           "rate_per_comparable_measurement": gain_false_rejections / gain_audit_measured if gain_audit_measured else None},
             "safety": {"verified_feasible": feasible, "device_oom": device_oom,
                        "device_oom_rate": device_oom/feasible if feasible else None,
                        "sampled_oom_lower_bounds": len(censored),

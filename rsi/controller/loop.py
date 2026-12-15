@@ -66,6 +66,8 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
     protocol["evolve_neighbors"] = spec.evolve_neighbors
     if spec.max_peak_gib is not None:
         protocol["max_peak_gib"] = spec.max_peak_gib
+    if spec.gain_audit:
+        protocol["gain_audit"] = True
     store.freeze("protocol.json", protocol)
 
     def intact():
@@ -127,6 +129,8 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
             break
         if (audit["route"] == "boundary_measurement") != spec.boundary:
             raise ValueError("Proposal and measurement budget differ")
+        if (audit["route"] == "gain_audit") != spec.gain_audit:
+            raise ValueError("Proposal and gain audit budget differ")
         config, forecast, proposal_digest = harvest(config, audit)
         proposal_name = f"proposal-{iteration:03d}.json"
         store.freeze(proposal_name, audit)
@@ -141,6 +145,10 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
             result = measure(directory, config, min(spec.budget.timeout, spec.budget.total_seconds-spent))
             if spec.boundary:
                 result.update(measurement_only=True, boundary_probe=True)
+            if spec.gain_audit:
+                result["gain_audit"] = True
+            if audit.get("gain_fallback"):
+                result["gain_fallback"] = True
             row = {"task_id": spec.identity, "config": config, "result": result,
                    "forecast": forecast, "proposal_sha": proposal_digest}
             store.freeze(f"{directory.name}/observation.json", row)
@@ -151,6 +159,9 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
             if not row["result"].get("measurement_only") or not row["result"].get("boundary_probe"):
                 raise ValueError("Invalid probe receipt")
             decision = Decision(False, "boundary_measurement_only")
+        elif spec.gain_audit:
+            from rsi.core.contracts import Decision
+            decision = Decision(False, "gain_audit_only")
         else:
             decision = goal.decide(evaluation, row["result"], parent)
         if decision.release:
@@ -169,6 +180,10 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
         if spec.boundary and (not evaluation.passed or row["result"]["hbm_gib"] >
                               spec.context["hardware"]["capacity_gib"] - spec.context["runtime"]["safety_margin_gib"]):
             ledger["stop"] = "boundary_failed_or_over_limit"
+            break
+        if spec.gain_audit and (row["result"]["status"] == "oom" or
+                (row["result"]["status"] == "ok" and row["result"]["hbm_gib"] > spec.max_peak_gib)):
+            ledger["stop"] = "gain_audit_memory_failure"
             break
         if (spec.stop_above_rate is not None and evaluation.passed
                 and row["result"]["throughput"] > spec.stop_above_rate):

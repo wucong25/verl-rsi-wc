@@ -193,7 +193,16 @@ def execute(stage, arm, config, timeout, snapshot, allowed_fields=None, configur
         telemetry_env = {"RSI_STAGE_EVENTS": env["RSI_STAGE_EVENTS"],
                          "VLLM_RAY_EXTRA_ENV_VARS_TO_COPY": env["VLLM_RAY_EXTRA_ENV_VARS_TO_COPY"],
                          "PYTHONPATH": [str(root / "compat"), str(root)]}
-        for name in ("RSI_STAGE_EVENTS", "VLLM_RAY_EXTRA_ENV_VARS_TO_COPY"):
+        if telemetry in ("light", "paired"):
+            env["RSI_TELEMETRY_MODE"] = "light"
+            telemetry_env["RSI_TELEMETRY_MODE"] = "light"
+            if telemetry == "paired":
+                env["RSI_PROMPT_RECEIPTS"] = "1"
+                telemetry_env["RSI_PROMPT_RECEIPTS"] = "1"
+            extra.extend(name for name in telemetry_env if name.startswith("RSI_"))
+            env["VLLM_RAY_EXTRA_ENV_VARS_TO_COPY"] = ",".join(dict.fromkeys(extra + ["PYTHONPATH"]))
+            telemetry_env["VLLM_RAY_EXTRA_ENV_VARS_TO_COPY"] = env["VLLM_RAY_EXTRA_ENV_VARS_TO_COPY"]
+        for name in sorted(telemetry_env.keys() - {"PYTHONPATH"}):
             command.append("++ray_kwargs.ray_init.runtime_env.env_vars." + name + "=" + json.dumps(env[name]))
     if code_snapshot(stage) != snapshot:
         raise RuntimeError("Frozen source fingerprint changed")
@@ -226,12 +235,18 @@ def execute(stage, arm, config, timeout, snapshot, allowed_fields=None, configur
     write(directory / "memory-summary.json", memory)
     stage_data = {}
     if telemetry:
-        from rsi.analyze.stage_memory import collect
-        report = collect(directory, range(16))
+        from rsi.analyze.stage_memory import collect, STAGES
+        try:
+            report = collect(directory, range(16))
+        except (ValueError, KeyError, OSError) as error:
+            report = {"stage_hbm_gib": {}, "failures": [], "missing_stages": list(STAGES),
+                      "telemetry_error": str(error)}
         write(directory / "stage-memory.json", report)
         stage_data = {"stage_hbm_gib": report["stage_hbm_gib"],
                       "stage_failures": report["failures"], "missing_stages": report["missing_stages"],
-                      "measurement_only": True}
+                      "rollout_scheduler": report.get("rollout_scheduler", {}),
+                      "prompt_batches": report.get("prompt_batches", []),
+                      "measurement_only": telemetry is True}
     elapsed = time.monotonic() - start
     if code_snapshot(stage) != snapshot:
         raise RuntimeError("Frozen source fingerprint changed during experiment")

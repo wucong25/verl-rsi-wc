@@ -18,7 +18,7 @@ python -m rsi report --run /tmp/rsi-architecture-demo
 
 新增[阶段显存约束、自适应测量和搜索效率评估](docs/closed-loop.md)。`python -m rsi recover prepare --mode adaptive` 从已完成的[阶段测量](docs/stage-memory-recovery.md)开始，每轮更新模型，按聚合及分阶段显存上界筛选候选，最后关闭采集复测。测量耗时计入预算，测量吞吐不计入收益。`python -m rsi.cli.efficiency` 可复核预测、单侧低估、排序和等时长收益。
 
-[v5 显存误拒与边界探测](reports/memory-v5/README.md)提供局部误差区间、独立探测预算和动态微批、推理并发、DDP 梯度重叠搜索示例。[真机验证](reports/memory-v5/validation.md)完成 1 次探测和 6 次普通搜索，0 OOM，2 次普通搜索合格。最佳合格候选 97.56，保留基线 133.58，未超过历史随机 142.31。
+[v5 显存误拒与边界探测](reports/memory-v5/README.md)提供局部误差区间、独立探测预算和动态微批、推理并发、DDP 梯度重叠搜索示例。[真机验证](reports/memory-v5/validation.md)完成 1 次探测和 6 次普通搜索，0 OOM，2 次普通搜索合格。最佳合格候选 97.56，保留基线 133.58，未超过历史随机 142.31。 新版提供配对排序验证、普通训练遥测和收益误筛抽查。参见[执行示例](reports/memory-v5/README.md#配对排序验证与收益误筛抽查)。
 
 [显存模型 v4 与两轮真机对照](reports/memory-v4/README.md)记录了重计算、阶段切换及 OOM 约束。12 次无 OOM，模型排序选出的合格最佳吞吐为 139.85 tokens/s/NPU，较基线提升 4.70%，仍低于历史随机最佳 142.31。
 

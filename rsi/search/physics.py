@@ -10,6 +10,7 @@ import math
 import random
 import re
 import statistics
+from collections import defaultdict
 
 from rsi.analyze.inputs import ACTOR, ALIASES, EXECUTION_FIELDS, ROLLOUT, apply_candidate, task_id
 from rsi.analyze.physics import VERSION, predict
@@ -39,10 +40,11 @@ def direction(before, after):
 
 class PhysicsPolicy:
     def __init__(self, context, candidates, base, seed=0, records=(), boundary=False, *,
-                 require_reward=True, evolve_neighbors=False):
+                 require_reward=True, evolve_neighbors=False, gain_audit=False):
         self.boundary = boundary
         self.require_reward = require_reward
         self.evolve_neighbors = evolve_neighbors
+        self.gain_audit = gain_audit
         self.context = copy.deepcopy(context)
         self.base, self.candidates = copy.deepcopy(base), copy.deepcopy(candidates)
         if len({key(apply_candidate(context["script"], c)) for c in candidates}) != len(candidates):
@@ -88,6 +90,35 @@ class PhysicsPolicy:
                 if profile["dynamic_batch"]:
                     yield config | {ACTOR+"ppo_max_token_len_per_gpu": profile["micro_tokens"]*5//4}, anchor
 
+    def historical_anchors(self, baseline, threshold):
+        groups = defaultdict(list)
+        capacity = self.context["hardware"]["capacity_gib"]
+        failed = set()
+        for row in self.observed:
+            result = row["result"]
+            identity = key(apply_candidate(self.context["script"], row["config"]))
+            if result.get("status") == "oom" and result.get("oom_kind") == "device":
+                failed.add(identity)
+            if not (result.get("measurement_only") or result.get("gain_audit")) and eligible(
+                    result, baseline, capacity, require_reward=False):
+                groups[identity].append(row)
+        anchors = []
+        for identity, rows in groups.items():
+            if identity in failed:
+                continue
+            results = [r["result"] for r in rows]
+            merged = dict(results[0])
+            for name in ("throughput", "tokens", "reward"):
+                values = [r.get(name) for r in results]
+                if all(type(v) in (float, int) and math.isfinite(v) for v in values):
+                    merged[name] = statistics.median(values)
+                else:
+                    merged.pop(name, None)
+            merged["hbm_gib"] = max(r["hbm_gib"] for r in results)
+            if eligible(merged, baseline, threshold, require_reward=self.require_reward) and merged["throughput"] >= baseline["throughput"]:
+                anchors.append(dict(rows[0], result=merged, repeats=len(rows)))
+        return anchors
+
     def propose(self, baseline):
         records = [{"task_id": self.identity, "config": self.base, "result": baseline}] + self.observed
         model = EvolvingFeedbackModel(self.context, records)
@@ -95,9 +126,7 @@ class PhysicsPolicy:
         reference = model.prediction(self.base)
         capacity = self.context["hardware"]["capacity_gib"]
         threshold = capacity-self.context["runtime"]["safety_margin_gib"]
-        valid = [row for row in self.observed if not row["result"].get("measurement_only")
-                 and eligible(row["result"], baseline, threshold, require_reward=self.require_reward)
-                 and row["result"]["throughput"] >= baseline["throughput"]]
+        valid = self.historical_anchors(baseline, threshold)
         incumbent = max(valid, key=lambda row: row["result"]["throughput"]) if valid else None
         current = model.prediction(incumbent["config"]) if incumbent else reference
         best = incumbent["result"]["throughput"] if incumbent else baseline["throughput"]
@@ -109,7 +138,7 @@ class PhysicsPolicy:
         seen.add(key(apply_candidate(self.context["script"], self.base)))
         pool = {key(apply_candidate(self.context["script"], c)): (c, None) for c in self.candidates}
         if self.evolve_neighbors and not self.boundary:
-            anchors = sorted(valid, key=lambda row: row["result"]["throughput"], reverse=True)[:3]
+            anchors = sorted(valid, key=lambda row: (row["repeats"] >= 2, row["result"]["throughput"]), reverse=True)[:3]
             for config, anchor in self.neighborhood(anchors, threshold):
                 identity = key(apply_candidate(self.context["script"], config))
                 existing, source = pool.get(identity, (config, None))
@@ -170,6 +199,7 @@ class PhysicsPolicy:
                             "projected_rate": predicted_rate,
                             "optimistic_rate": predicted_rate * (1 + min(.10, uncertainty)),
                             "neighbor_of": anchor["config"] if anchor else None,
+                            "anchor_repeats": anchor["repeats"] if anchor else 0,
                             "predicted_seconds": cost, "score": optimistic*(1-risk)/cost,
                             "blocking_stages": [s for s, limit in estimate["memory_bounds_gib"].items()
                                                 if limit > capacity-margin],
@@ -207,9 +237,29 @@ class PhysicsPolicy:
                 selected = max(pool, key=lambda row: row["probe"]["score"])
                 selected["selected"] = True
                 route = "boundary_measurement"
+        elif self.gain_audit:
+            floor = .90*baseline["throughput"]
+            audit_pool = [row for row in viable if .95*floor <= row["optimistic_rate"] < floor]
+            route = "no_gain_audit_candidate"
+            if audit_pool:
+                rng = random.Random(self.seed + len(self.observed)*1009)
+                selected = rng.choice(audit_pool)
+                selected["selected"] = True
+                route = "gain_audit"
         elif viable:
             # Cap the uncertainty bonus so it cannot repeatedly rescue slow configurations.
             plausible = [row for row in viable if row["optimistic_rate"] >= .90*baseline["throughput"]]
+            # One observed slow attempt consumes the fallback allowance for its rollout shape.
+            def family(profile):
+                return tuple(profile.get(k) for k in ("rollout_tp", "rollout_pp", "rollout_ep", "max_seqs"))
+
+            slow_families = {family(raw["config"]) for row, raw, values in model.rows
+                             if "step" in values
+                             and row["result"].get("throughput", baseline["throughput"]) < baseline["throughput"]
+                             and (row["result"].get("gain_fallback")
+                                  or row["result"].get("throughput", baseline["throughput"]) < .90*baseline["throughput"])}
+            plausible = [row for row in plausible if row["projected_rate"] >= baseline["throughput"] or
+                         family(row["prediction"]["raw"]["config"]) not in slow_families]
             promising = [row for row in plausible if row["optimistic_rate"] >= baseline["throughput"]]
             rng = random.Random(self.seed + len(self.observed)*1009)
             trusted = model.validation()["ranking_trusted"]
@@ -249,6 +299,8 @@ class PhysicsPolicy:
                             "rejected": sum(row["optimistic_rate"] < .90*baseline["throughput"]
                                             for row in viable) if not self.boundary else 0},
             "route": route, "validation": model.validation(), "incumbent_config": incumbent["config"] if incumbent else self.base,
+            "gain_fallback": bool(selected and route == "gain_constrained_coverage"
+                                  and selected["projected_rate"] < baseline["throughput"]),
             "ranking": ranking, "limits": ["Risk and uncertainty are heuristic, not calibrated probabilities",
                                             "Analytical feasibility does not guarantee no OOM",
                                             "Code optimization targets are profiling advice, not unvalidated code rewrites"]}

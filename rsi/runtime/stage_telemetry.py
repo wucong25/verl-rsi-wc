@@ -33,7 +33,8 @@ def boundary():
     if api is None:
         return {"device": None}
     index = api.current_device()
-    api.synchronize(index)  # Measurement branch only; timings are not performance evidence.
+    if os.environ.get("RSI_TELEMETRY_MODE") != "light":
+        api.synchronize(index)
     visible = os.environ.get("ASCEND_RT_VISIBLE_DEVICES" if kind == "npu" else "CUDA_VISIBLE_DEVICES", "")
     devices = visible.split(",") if visible else []
     device = devices[index].strip() if index < len(devices) else str(index)
@@ -68,7 +69,7 @@ def stage(name):
             snapshot = boundary()
         except Exception as error:
             snapshot = {"device": None, "snapshot_error": type(error).__name__}
-            if event != "error":
+            if event != "error" and os.environ.get("RSI_TELEMETRY_MODE") != "light":
                 # Do not hide an asynchronous device error exposed by synchronize.
                 if event == "begin":
                     emit({"event": "begin", "stage": name, "span": token, **snapshot})
@@ -90,15 +91,26 @@ def stage(name):
 def wrap(function, name):
     if getattr(function, "_rsi_stage", False):
         return function
+    last_sample = float("-inf")
+
+    def scope():
+        nonlocal last_sample
+        if name == "gen" and os.environ.get("RSI_TELEMETRY_MODE") == "light":
+            now = time.monotonic()
+            if now - last_sample < 2:
+                return contextlib.nullcontext()
+            last_sample = now
+        return stage(name)
+
     if inspect.iscoroutinefunction(function):
         @functools.wraps(function)
         async def wrapped(*args, **kwargs):
-            with stage(name):
+            with scope():
                 return await function(*args, **kwargs)
     else:
         @functools.wraps(function)
         def wrapped(*args, **kwargs):
-            with stage(name):
+            with scope():
                 return function(*args, **kwargs)
     wrapped._rsi_stage = True
     return wrapped
@@ -116,7 +128,8 @@ def patch(module):
 
 class Finder(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path=None, target=None):
-        if fullname not in HOOKS:
+        from .rollout_telemetry import PATCHES
+        if fullname not in HOOKS and fullname not in PATCHES:
             return None
         spec = importlib.machinery.PathFinder.find_spec(fullname, path)
         if spec and spec.loader and hasattr(spec.loader, "exec_module"):
@@ -126,14 +139,21 @@ class Finder(importlib.abc.MetaPathFinder):
                     return loader.create_module(spec) if hasattr(loader, "create_module") else None
                 def exec_module(self, module):
                     loader.exec_module(module)
-                    patch(module)
+                    if fullname in HOOKS:
+                        patch(module)
+                    if fullname in PATCHES:
+                        PATCHES[fullname](module, emit)
             spec.loader = Loader()
         return spec
 
 
 def install():
+    from .rollout_telemetry import PATCHES
     if not any(isinstance(f, Finder) for f in sys.meta_path):
         sys.meta_path.insert(0, Finder())
         for name in HOOKS:
             if name in sys.modules:
                 patch(sys.modules[name])
+        for name, patch_rollout in PATCHES.items():
+            if name in sys.modules:
+                patch_rollout(sys.modules[name], emit)

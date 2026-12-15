@@ -8,6 +8,34 @@ import re
 STAGES = ("parameter_load", "gen", "update_actor")
 
 
+def rollout_summary(events):
+    rows = [e for e in events if e.get("event") == "rollout_scheduler"]
+    ticks = sum(r["ticks"] for r in rows)
+    capacity = sum(r["capacity"] for r in rows)
+    histogram = {}
+    for row in rows:
+        for key, count in row["decode_log2_quarter_histogram"].items():
+            index = int(key)
+            histogram[index] = histogram.get(index, 0) + count
+    requests = sum(histogram.values())
+
+    def percentile(q):
+        rank = math.ceil(q * requests)
+        for index, count in sorted(histogram.items()):
+            rank -= count
+            if rank <= 0:
+                return 2 ** ((index + 1) / 4)
+        return None
+
+    return {"scheduler_ticks": ticks, "scheduled_sequences_mean": sum(r["scheduled"] for r in rows) / ticks if ticks else None,
+            "scheduled_sequences_max": max((r["peak"] for r in rows), default=None),
+            "running_requests_mean": sum(r["running"] for r in rows) / ticks if ticks else None,
+            "sequence_slot_occupancy": sum(r["scheduled"] for r in rows) / capacity if capacity else None,
+            "completed_decode_requests": requests,
+            "decode_seconds_bin_upper": {str(q): percentile(q) for q in (.5, .95, .99)},
+            "decode_log2_quarter_histogram": histogram}
+
+
 def failure(event):
     message = event.get("message", "")
     if re.search(r"(?:NPU|CUDA) out of memory|ACL_ERROR_RT_MEMORY_ALLOCATION|\b207001\b", message, re.I):
@@ -119,8 +147,13 @@ def collect(directory, devices):
     if trace.exists():
         samples = [json.loads(line) for line in trace.read_text().splitlines()]
     result = summarize(events, samples, devices)
+    result["rollout_scheduler"] = rollout_summary(events)
+    result["prompt_batches"] = sorted([{"step": e["step"], "sha256": e["sha256"]}
+                                       for e in events if e.get("event") == "prompt_batch"],
+                                      key=lambda e: (e["step"], e["sha256"]))
     result["malformed_event_files"] = malformed
     if malformed:
         result["stage_hbm_gib"] = {}
         result["missing_stages"] = list(STAGES)
+        result["prompt_batches"] = []
     return result

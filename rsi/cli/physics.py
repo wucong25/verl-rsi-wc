@@ -91,11 +91,14 @@ def extended_space(context, seeds):
 
 
 def plan(context, baseline, history=(), space=None, seed=0, boundary=False, *,
-         require_reward=True, evolve_neighbors=None):
+         require_reward=True, evolve_neighbors=None, gain_audit=False):
+    if boundary and gain_audit:
+        raise ValueError("Choose either boundary or gain audit")
     if evolve_neighbors is None:
         evolve_neighbors = space is None
     engine = PhysicsPolicy(context, adapter.candidates() if space is None else space, adapter.BASE, seed,
-                           history, boundary, require_reward=require_reward, evolve_neighbors=evolve_neighbors)
+                           history, boundary, require_reward=require_reward, evolve_neighbors=evolve_neighbors,
+                           gain_audit=gain_audit)
     chosen, audit = engine.propose(baseline)
     return {"next_config": chosen, **audit}
 
@@ -173,14 +176,16 @@ def campaign(args):
                               validate_composed, enrich, LAUNCH_FIELDS)
     gain = getattr(args, "min_gain", .03)
     require_reward = not getattr(args, "ignore_reward", False)
+    gain_audit = getattr(args, "gain_audit", False)
     evolve_neighbors = not boundary and (getattr(args, "evolve_neighbors", False) or not getattr(args, "space", None))
     peak_limit = context["hardware"]["capacity_gib"] - context["runtime"]["safety_margin_gib"]
     spec = RunSpec(output, context, task_id(context), args.seed,
                    Budget(args.trials, args.timeout, args.total_seconds), gain, getattr(args, "stop_above_rate", None),
-                   boundary, require_reward, evolve_neighbors, peak_limit)
+                   boundary, require_reward, evolve_neighbors, peak_limit, gain_audit)
     return run(spec, target,
                lambda history: PhysicsPolicy(context, space, adapter.BASE, args.seed, history, boundary,
-                                             require_reward=require_reward, evolve_neighbors=evolve_neighbors),
+                                             require_reward=require_reward, evolve_neighbors=evolve_neighbors,
+                                             gain_audit=gain_audit),
                performance_checks(peak_limit, require_reward=require_reward), PerformanceGoal(gain),
                history)
 
@@ -197,6 +202,22 @@ def main():
     expand.add_argument("--context", type=Path, required=True)
     expand.add_argument("--space", type=Path, help="Optional anchor list")
     expand.add_argument("--output", type=Path, required=True)
+    paired = commands.add_parser("paired", help="Repeat alternating single-setting comparisons")
+    paired.add_argument("--context", type=Path, required=True)
+    paired.add_argument("--baseline", type=Path, required=True, help="Frozen baseline for pre-run forecasts")
+    paired.add_argument("--reference-config", type=Path, help="Common measured reference, default frozen baseline")
+    paired.add_argument("--space", type=Path, required=True, help="At least two configs one setting away from the reference")
+    paired.add_argument("--stage", type=Path, required=True)
+    paired.add_argument("--output", type=Path, required=True)
+    paired.add_argument("--history", type=Path)
+    paired.add_argument("--compare", type=Path, help="Completed paired report from the other ordering")
+    paired.add_argument("--order", choices=("predicted", "random"), default="predicted")
+    paired.add_argument("--repeats", type=int, default=2)
+    paired.add_argument("--seed", type=int, default=20261210)
+    paired.add_argument("--timeout", type=float, default=1800)
+    paired.add_argument("--total-seconds", type=float, required=True)
+    paired.add_argument("--tie-band", type=float, default=.005)
+    paired.add_argument("--ignore-reward", action="store_true")
     for name in ("plan", "replay", "campaign"):
         sub = commands.add_parser(name)
         sub.add_argument("--context", type=Path, required=True)
@@ -205,7 +226,9 @@ def main():
             sub.add_argument("--evidence", type=Path, required=True)
             sub.add_argument("--arm", choices=("random", "high_order"), required=True)
         else:
-            sub.add_argument("--boundary", action="store_true", help="Separate measurement-only run")
+            modes = sub.add_mutually_exclusive_group()
+            modes.add_argument("--boundary", action="store_true", help="Separate memory measurement")
+            modes.add_argument("--gain-audit", action="store_true", help="Separate budget to sample just below the gain filter")
             sub.add_argument("--ignore-reward", action="store_true", help="Throughput-only experiment; retain workload and memory checks")
             sub.add_argument("--evolve-neighbors", action="store_true", default=None,
                              help="Generate local mutations even with an explicit --space")
@@ -239,13 +262,23 @@ def main():
                                           load_document(args.space) if args.space else [adapter.BASE]))
     elif args.command == "campaign":
         campaign(args)
+    elif args.command == "paired":
+        from rsi.cli.paired_physics import run
+        from rsi.plugins.targets.verl.physics import FrozenVerlTarget
+        context = load_document(args.context)
+        reference = load_document(args.reference_config) if args.reference_config else adapter.BASE
+        candidates = load_document(args.space)
+        target = FrozenVerlTarget(args.stage.resolve(), context, [reference, *candidates], adapter,
+                                  verify_stage_context, validate_composed, enrich, LAUNCH_FIELDS, telemetry="paired")
+        run(args, target, context, enrich(load_document(args.baseline)), reference, candidates)
     else:
         context = load_document(args.context)
         if args.command == "plan":
             baseline = enrich(load_document(args.baseline))
             result = plan(context, baseline, read_history(args.history, task_id(context)),
                           load_document(args.space) if args.space else None, args.seed, args.boundary,
-                          require_reward=not args.ignore_reward, evolve_neighbors=args.evolve_neighbors)
+                          require_reward=not args.ignore_reward, evolve_neighbors=args.evolve_neighbors,
+                          gain_audit=args.gain_audit)
             write(args.output, result)
         else:
             replay(context, args.evidence, args.output, args.arm)

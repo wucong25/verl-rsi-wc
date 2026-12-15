@@ -16,6 +16,8 @@ def validate(spec: RunSpec):
         raise ValueError("Task identity and integer seed required")
     if not isinstance(spec.boundary, bool) or (spec.boundary and spec.stop_above_rate is not None):
         raise ValueError("A boundary measurement cannot claim throughput")
+    if spec.gain_audit and (spec.boundary or spec.stop_above_rate is not None or spec.max_peak_gib is None):
+        raise ValueError("A gain audit has its own budget and cannot claim a throughput win")
     rate = spec.stop_above_rate
     if rate is not None and (type(rate) not in (int, float) or not math.isfinite(rate) or rate <= 0):
         raise ValueError("Invalid throughput stop target")
