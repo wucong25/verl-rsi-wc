@@ -177,15 +177,18 @@ def campaign(args):
     gain = getattr(args, "min_gain", .03)
     require_reward = not getattr(args, "ignore_reward", False)
     gain_audit = getattr(args, "gain_audit", False)
+    random_control = getattr(args, "random_control", False)
+    if random_control and not args.space:
+        raise ValueError("Random control requires an explicit --space shared with the RSI arm")
     evolve_neighbors = not boundary and (getattr(args, "evolve_neighbors", False) or not getattr(args, "space", None))
     peak_limit = context["hardware"]["capacity_gib"] - context["runtime"]["safety_margin_gib"]
     spec = RunSpec(output, context, task_id(context), args.seed,
                    Budget(args.trials, args.timeout, args.total_seconds), gain, getattr(args, "stop_above_rate", None),
-                   boundary, require_reward, evolve_neighbors, peak_limit, gain_audit)
+                   boundary, require_reward, evolve_neighbors, peak_limit, gain_audit, random_control)
     return run(spec, target,
                lambda history: PhysicsPolicy(context, space, adapter.BASE, args.seed, history, boundary,
                                              require_reward=require_reward, evolve_neighbors=evolve_neighbors,
-                                             gain_audit=gain_audit),
+                                             gain_audit=gain_audit, random_control=random_control),
                performance_checks(peak_limit, require_reward=require_reward), PerformanceGoal(gain),
                history)
 
@@ -229,6 +232,9 @@ def main():
             modes = sub.add_mutually_exclusive_group()
             modes.add_argument("--boundary", action="store_true", help="Separate memory measurement")
             modes.add_argument("--gain-audit", action="store_true", help="Separate budget to sample just below the gain filter")
+            if name == "campaign":
+                modes.add_argument("--random-control", action="store_true",
+                                   help="Sample uniformly from candidates passing the same memory safety gate")
             sub.add_argument("--ignore-reward", action="store_true", help="Throughput-only experiment; retain workload and memory checks")
             sub.add_argument("--evolve-neighbors", action="store_true", default=None,
                              help="Generate local mutations even with an explicit --space")

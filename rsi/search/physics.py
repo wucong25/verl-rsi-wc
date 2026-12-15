@@ -8,7 +8,6 @@ forecasts, not by their training fit. Failed trials have no invented speed.
 import copy
 import math
 import random
-import re
 import statistics
 from collections import defaultdict
 
@@ -19,8 +18,12 @@ from rsi.core.identity import key
 
 
 from rsi.knowledge.boundary import audit_rejections, probe_candidate
-from rsi.knowledge.feedback import FeedbackModel, similarity, classify_oom
+from rsi.knowledge.decisions import DecisionEvidence, setting_change
+from rsi.knowledge.feedback import FeedbackModel, classify_oom, similarity
 from rsi.knowledge.evolution import EvolvingFeedbackModel
+
+
+POLICY_VERSION = "measured-contrast-v8"
 
 
 def direction(before, after):
@@ -40,11 +43,14 @@ def direction(before, after):
 
 class PhysicsPolicy:
     def __init__(self, context, candidates, base, seed=0, records=(), boundary=False, *,
-                 require_reward=True, evolve_neighbors=False, gain_audit=False):
+                 require_reward=True, evolve_neighbors=False, gain_audit=False, random_control=False):
+        if random_control and (boundary or gain_audit or evolve_neighbors):
+            raise ValueError("Random control requires the fixed ordinary search space")
         self.boundary = boundary
         self.require_reward = require_reward
         self.evolve_neighbors = evolve_neighbors
         self.gain_audit = gain_audit
+        self.random_control = random_control
         self.context = copy.deepcopy(context)
         self.base, self.candidates = copy.deepcopy(base), copy.deepcopy(candidates)
         if len({key(apply_candidate(context["script"], c)) for c in candidates}) != len(candidates):
@@ -137,17 +143,28 @@ class PhysicsPolicy:
                     if row["result"].get("boundary_probe")}
         seen.add(key(apply_candidate(self.context["script"], self.base)))
         pool = {key(apply_candidate(self.context["script"], c)): (c, None) for c in self.candidates}
+        anchors = sorted(valid, key=lambda row: (row["repeats"] >= 2, row["result"]["throughput"]),
+                         reverse=True)[:3]
+        anchors.append({"config": self.base, "result": baseline, "repeats": 1})
         if self.evolve_neighbors and not self.boundary:
-            anchors = sorted(valid, key=lambda row: (row["repeats"] >= 2, row["result"]["throughput"]), reverse=True)[:3]
             for config, anchor in self.neighborhood(anchors, threshold):
                 identity = key(apply_candidate(self.context["script"], config))
                 existing, source = pool.get(identity, (config, None))
                 if source is None:
                     pool[identity] = existing, anchor
-        anchor_steps = {}
+        script = self.context["script"]
+        anchor_profiles = [(apply_candidate(script, row["config"]), row) for row in anchors]
+        evidence = DecisionEvidence(model)
+        reference_estimates = {}
+        per_trial_steps = self.context["runtime"]["trial_steps"]
+        startup = [max(0., row["result"]["elapsed_seconds"]-per_trial_steps*values["step"])
+                   for row, _, values in model.rows
+                   if "step" in values and row["result"].get("elapsed_seconds")]
+        startup_seconds = statistics.median(startup) if startup else self.context["runtime"]["startup_seconds"]
         ranking = []
         for config, anchor in pool.values():
-            if key(apply_candidate(self.context["script"], config)) in seen:
+            profile = apply_candidate(script, config)
+            if key(profile) in seen:
                 continue
             try:
                 estimate = model.prediction(config)
@@ -179,28 +196,46 @@ class PhysicsPolicy:
             predicted_rate = baseline["throughput"]*(1+gain)
             improvement = predicted_rate/best-1
             uncertainty = estimate["sigma_log_seconds"]
-            if anchor:
-                anchor_id = key(anchor["config"])
-                if anchor_id not in anchor_steps:
-                    anchor_steps[anchor_id] = model.prediction(anchor["config"])["step_seconds"]
-                predicted_rate = anchor["result"]["throughput"] * anchor_steps[anchor_id] / estimate["step_seconds"]
+            contrasts = [(source, evidence.contrast(old, profile)) for old, source in anchor_profiles
+                         if setting_change(old, profile)]
+            local = []
+            for source, contrast in contrasts:
+                if contrast and contrast["contexts"] >= 2:
+                    rate = source["result"]["throughput"]
+                    local.append(dict(contrast, anchor=source["config"], anchor_repeats=source["repeats"],
+                                      projected_rate=rate*(1+contrast["median_gain"]),
+                                      lower_observed_rate=rate*(1+contrast["min_gain"])))
+            contrast = min(local, key=lambda item: item["lower_observed_rate"], default=None)
+            neighbor = anchor or (contrasts[0][0] if contrasts else None)
+            mutation = setting_change(apply_candidate(script, neighbor["config"]), profile) if neighbor else None
+            rollout = evidence.rollout_penalty(profile)
+            decision_step = estimate["step_seconds"]
+            if rollout:
+                control = {k: v for k, v in config.items() if ALIASES.get(k, k) != "max_seqs"}
+                control[ROLLOUT+"max_num_seqs"] = rollout["reference_cap"]
+                control_id = key(apply_candidate(script, control))
+                if control_id not in reference_estimates:
+                    reference_estimates[control_id] = model.prediction(control)["step_seconds"]
+                # Apply the observed increment once if whole-step calibration
+                # already captures some or all of it.
+                decision_step = max(decision_step, reference_estimates[control_id]+rollout["minimum_added_gen_seconds"])
+                predicted_rate = baseline["throughput"]*reference["step_seconds"]/decision_step
                 improvement = predicted_rate/best-1
-            optimistic = max(0., improvement+.5*uncertainty)
-            per_trial_steps = self.context["runtime"]["trial_steps"]
-            startup = []
-            for row in records:
-                result = row["result"]
-                if result.get("measurement_only"):
-                    continue
-                if result.get("status") == "ok" and result.get("step_seconds") and result.get("elapsed_seconds"):
-                    startup.append(max(0., result["elapsed_seconds"]-per_trial_steps*result["step_seconds"]))
-            cost = (statistics.median(startup) if startup else self.context["runtime"]["startup_seconds"]) + per_trial_steps*estimate["step_seconds"]
+            cost = startup_seconds + per_trial_steps*decision_step
+            if contrast:
+                rate = min(contrast["lower_observed_rate"], predicted_rate) if rollout else contrast["lower_observed_rate"]
+                contrast["decision_rate"] = rate
+                contrast["gain_per_second"] = max(0., rate-baseline["throughput"])/cost
             ranking.append({"config": config, "prediction": estimate, "predicted_gain": gain,
                             "projected_rate": predicted_rate,
                             "optimistic_rate": predicted_rate * (1 + min(.10, uncertainty)),
-                            "neighbor_of": anchor["config"] if anchor else None,
-                            "anchor_repeats": anchor["repeats"] if anchor else 0,
-                            "predicted_seconds": cost, "score": optimistic*(1-risk)/cost,
+                            "neighbor_of": neighbor["config"] if neighbor else None,
+                            "anchor_repeats": neighbor["repeats"] if neighbor else 0,
+                            "anchor_measured_rate": neighbor["result"]["throughput"] if neighbor else None,
+                            "mutation_fields": list(mutation[0]) if mutation else None,
+                            "measured_contrast": contrast, "rollout_penalty": rollout,
+                            "decision_step_seconds": decision_step,
+                            "predicted_seconds": cost, "score": max(0., improvement)*(1-risk)/cost,
                             "blocking_stages": [s for s, limit in estimate["memory_bounds_gib"].items()
                                                 if limit > capacity-margin],
                             "risk_heuristic": risk, "memory_safe_estimate": memory_safe,
@@ -247,47 +282,52 @@ class PhysicsPolicy:
                 selected["selected"] = True
                 route = "gain_audit"
         elif viable:
-            # Cap the uncertainty bonus so it cannot repeatedly rescue slow configurations.
-            plausible = [row for row in viable if row["optimistic_rate"] >= .90*baseline["throughput"]]
-            # One observed slow attempt consumes the fallback allowance for its rollout shape.
-            def family(profile):
-                return tuple(profile.get(k) for k in ("rollout_tp", "rollout_pp", "rollout_ep", "max_seqs"))
-
-            slow_families = {family(raw["config"]) for row, raw, values in model.rows
-                             if "step" in values
-                             and row["result"].get("throughput", baseline["throughput"]) < baseline["throughput"]
-                             and (row["result"].get("gain_fallback")
-                                  or row["result"].get("throughput", baseline["throughput"]) < .90*baseline["throughput"])}
-            plausible = [row for row in plausible if row["projected_rate"] >= baseline["throughput"] or
-                         family(row["prediction"]["raw"]["config"]) not in slow_families]
-            promising = [row for row in plausible if row["optimistic_rate"] >= baseline["throughput"]]
             rng = random.Random(self.seed + len(self.observed)*1009)
             trusted = model.validation()["ranking_trusted"]
-            neighbors = [row for row in promising if row["neighbor_of"] is not None
-                         and row["projected_rate"] >= baseline["throughput"]]
-            if not plausible:
+            floor = .90*baseline["throughput"]
+            for row in viable:
+                contrast = row["measured_contrast"]
+                row["gain_deferred"] = (
+                    row["projected_rate"] < floor if row["rollout_penalty"] else
+                    row["optimistic_rate"] < floor and not (contrast and contrast["decision_rate"] >= floor))
+            plausible = [row for row in viable if not row["gain_deferred"]]
+            supported = [row for row in plausible if row["measured_contrast"]
+                         and row["measured_contrast"]["gain_per_second"] > 0.]
+            local = [row for row in plausible if row["mutation_fields"]
+                     and row["anchor_measured_rate"] >= 1.01*baseline["throughput"]
+                     and (not row["measured_contrast"] or row["measured_contrast"]["decision_rate"] >= baseline["throughput"])]
+            if self.random_control:
+                route = "memory_safe_random_control"
+                selected = rng.choice(sorted(viable, key=lambda row: key(apply_candidate(script, row["config"]))))
+            elif not plausible:
                 route = "no_viable_gain"
-            elif neighbors and not trusted and rng.random() >= .2:
-                route = "historical_neighbor"
-                selected = max(neighbors, key=lambda row: (row["score"], row["projected_rate"]))
-            elif not trusted or rng.random() < .2:
-                route = "gain_constrained_coverage"
-                coverage = promising or plausible
-                if not promising:
-                    # Restrict fallback coverage to the highest optimistic rates.
-                    top = max(row["optimistic_rate"] for row in coverage)
-                    coverage = [row for row in coverage if row["optimistic_rate"] >= .99*top]
-                selected = min(coverage, key=lambda row: (
-                    max(similarity(row["prediction"]["raw"], old) for _, old, _ in model.rows),
-                    -row["projected_rate"]))
+            elif rng.random() >= .2 and (supported or trusted or local):
+                if trusted:
+                    selected = max(plausible, key=lambda row: (row["score"], row["projected_rate"]))
+                elif supported:
+                    route = "measured_neighbor_contrast"
+                    selected = max(supported, key=lambda row: row["measured_contrast"]["gain_per_second"])
+                else:
+                    route = "incumbent_local_measurement"
+                    # Select a setting before its value so an axis with a large
+                    # grid cannot consume most of the local measurement budget.
+                    best_anchor = max((row["anchor_repeats"] >= 2, row["anchor_measured_rate"]) for row in local)
+                    axes = defaultdict(list)
+                    for row in local:
+                        if (row["anchor_repeats"] >= 2, row["anchor_measured_rate"]) == best_anchor:
+                            axes[tuple(row["mutation_fields"])].append(row)
+                    axis = rng.choice(sorted(axes))
+                    selected = rng.choice(sorted(axes[axis], key=lambda row: key(apply_candidate(script, row["config"]))))
             else:
-                selected = max(promising or plausible, key=lambda row: (row["score"], row["projected_rate"]))
+                route = "gain_constrained_random"
+                selected = rng.choice(sorted(plausible, key=lambda row: key(apply_candidate(script, row["config"]))))
             if selected:
                 selected["selected"] = True
         else:
             route = "needs_memory_measurement_or_smaller_candidates"
         return (selected["config"] if selected else None), {
-            "version": VERSION, "task_id": self.identity, "observations_before": len(self.observed),
+            "version": VERSION, "policy_version": POLICY_VERSION, "task_id": self.identity,
+            "observations_before": len(self.observed),
             "model_revision": model.revision, "model_evolution": reference["evolution"],
             "memory_transition": memory_transition, "false_rejections": rejection,
             "recovery": ({"required": True, "action": "python -m rsi recover prepare",
@@ -296,10 +336,11 @@ class PhysicsPolicy:
                          if route == "needs_memory_measurement_or_smaller_candidates" else None),
             "require_reward": self.require_reward,
             "gain_filter": {"floor_rate": .90*baseline["throughput"], "maximum_bonus": .10,
-                            "rejected": sum(row["optimistic_rate"] < .90*baseline["throughput"]
-                                            for row in viable) if not self.boundary else 0},
+                            "rejected": sum(row.get("gain_deferred", False) for row in viable),
+                            "measured_rollout_penalty_count": sum(row.get("rollout_penalty") is not None
+                                                                  for row in viable)},
             "route": route, "validation": model.validation(), "incumbent_config": incumbent["config"] if incumbent else self.base,
-            "gain_fallback": bool(selected and route == "gain_constrained_coverage"
+            "gain_fallback": bool(selected and route == "gain_constrained_random"
                                   and selected["projected_rate"] < baseline["throughput"]),
             "ranking": ranking, "limits": ["Risk and uncertainty are heuristic, not calibrated probabilities",
                                             "Analytical feasibility does not guarantee no OOM",

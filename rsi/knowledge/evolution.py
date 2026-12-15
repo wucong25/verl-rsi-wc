@@ -13,7 +13,7 @@ from rsi.core.identity import fingerprint, key
 from rsi.core.metrics import eligible
 from rsi.knowledge.feedback import FeedbackModel, analytical, similarity
 
-VERSION = "feedback-evolution-v7"
+VERSION = "feedback-evolution-v8"
 EXPERTS = ("global", "local", "regime", "constant")
 REGIME_FIELDS = ("param_offload", "optimizer_offload", "tp", "pp", "ep", "rollout_tp")
 FAST_RATE_FRACTION = .95
@@ -38,8 +38,23 @@ def nearby(a, b):
             and a["derived"]["micro_tokens"] == b["derived"]["micro_tokens"])
 
 
-def local_errors(raw, history, fallback):
-    local = [e for e in history if nearby(raw, e["raw"])]
+def nearby_memory(raw, old, stage):
+    if stage not in ("gen", "parameter_load"):
+        return nearby(raw, old)
+    if regime(raw) != regime(old):
+        return False
+    fields = ("etp", "rollout_pp", "rollout_ep", "free_cache", "enforce_eager", "max_seqs",
+              "prefill_tokens", "cpu_optimizer_fraction", "distributed_optimizer")
+    if any(raw["config"].get(k) != old["config"].get(k) for k in fields):
+        return False
+    ranks, prior = raw["memory"][stage]["ranks"], old["memory"][stage]["ranks"]
+    return all(abs(value-b["components_gib"][name]) <= max(.25, .075*value)
+               for a, b in zip(ranks, prior)
+               for name, value in a["components_gib"].items())
+
+
+def local_errors(raw, history, fallback, stage=None):
+    local = [e for e in history if nearby_memory(raw, e["raw"], stage)]
     distinct = len({key(e["raw"]["config"]) for e in local})
     return (local if distinct >= 3 else fallback), distinct
 
@@ -333,7 +348,7 @@ class EvolvingFeedbackModel(FeedbackModel):
             regional = [e for e in history if regime(e["raw"]) == regime(raw)]
             use_region = len(regional) >= 3
             checks = regional if use_region else history
-            checks, stage_count = local_errors(raw, history, checks)
+            checks, stage_count = local_errors(raw, history, checks, phase)
             name = choices[target]["selected"]
             margin = max([self.context["runtime"]["memory_uncertainty_gib"]] +
                          [e["actual"] - e["forecasts"][name] for e in checks])

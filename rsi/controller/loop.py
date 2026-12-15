@@ -68,6 +68,8 @@ def _locked(spec, target, strategy_factory, evaluator, goal, history, store):
         protocol["max_peak_gib"] = spec.max_peak_gib
     if spec.gain_audit:
         protocol["gain_audit"] = True
+    if spec.random_control:
+        protocol["random_control"] = True
     store.freeze("protocol.json", protocol)
 
     def intact():

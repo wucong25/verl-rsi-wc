@@ -25,6 +25,7 @@ class RunSpec:
     evolve_neighbors: bool = False
     max_peak_gib: float | None = None
     gain_audit: bool = False
+    random_control: bool = False
 
 
 @dataclass(frozen=True)

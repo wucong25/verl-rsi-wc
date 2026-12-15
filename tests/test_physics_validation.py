@@ -5,10 +5,16 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from rsi.analyze.inputs import ACTOR
+from rsi.analyze.inputs import ACTOR, ROLLOUT
+from rsi.analyze.physics import predict
 from rsi.analyze.stage_memory import rollout_summary
+from rsi.adopt.performance import PerformanceGoal
+from rsi.cli.efficiency import compare_campaigns
 from rsi.cli.paired_physics import equal_time, run
-from rsi.knowledge.evolution import EvolvingFeedbackModel
+from rsi.controller.loop import run as campaign
+from rsi.core.contracts import Budget, RunSpec
+from rsi.evaluate.checks import performance_checks
+from rsi.knowledge.evolution import EvolvingFeedbackModel, nearby_memory
 from rsi.plugins.targets.verl.qwen35 import BASE
 from rsi.runtime.rollout_telemetry import SchedulerMetrics
 from rsi.search.physics import PhysicsPolicy
@@ -16,6 +22,84 @@ from test_model_evolution import context, observation
 
 
 class ValidationTest(unittest.TestCase):
+    def test_matched_campaigns_run_and_compare_the_same_candidate_budget(self):
+        ctx = context()
+        base = observation(ctx, BASE)["result"]
+        micro = ACTOR+"ppo_max_token_len_per_gpu"
+        candidates = [BASE | {micro: 6144}, BASE | {micro: 7168}]
+
+        class FakeTarget:
+            minimum_seconds = 1
+            space = candidates
+
+            def prepare(self, _):
+                pass
+
+            def snapshot(self):
+                return {"test": "frozen"}
+
+            def execute(self, directory, config, timeout):
+                directory.mkdir()
+                rate = {6144: 11., 7168: 12.}.get(config.get(micro), 10.)
+                return dict(base, throughput=rate, elapsed_seconds=2.)
+
+        target = FakeTarget()
+        target.base = BASE
+        with tempfile.TemporaryDirectory() as directory:
+            outputs = [Path(directory)/name for name in ("guided", "random")]
+            for output, control in zip(outputs, (False, True)):
+                spec = RunSpec(output, ctx, observation(ctx, BASE)["task_id"], 20, Budget(2, 5, 15),
+                               max_peak_gib=62., random_control=control)
+                campaign(spec, target, lambda rows: PhysicsPolicy(ctx, candidates, BASE, spec.seed, rows,
+                                                                   random_control=control),
+                         performance_checks(62.), PerformanceGoal(.03))
+            report = compare_campaigns(*outputs)
+            self.assertEqual(report["common_seconds"], 4.)
+            self.assertEqual(report["scores"]["random"]["best_throughput"], 12.)
+            self.assertEqual(report["arms"]["guided"]["decision_step"]["samples"], 2)
+            with self.assertRaises(ValueError):
+                compare_campaigns(*reversed(outputs))
+
+    def test_measured_rollout_cliff_defers_unseen_layout_even_with_optimistic_model(self):
+        ctx = context()
+        cap = ROLLOUT+"max_num_seqs"
+        kv = ROLLOUT+"gpu_memory_utilization"
+        low = BASE | {cap: 32, kv: .35}
+        base = observation(ctx, BASE)["result"]
+        rows = []
+        for budget in (.4, .5):
+            for concurrency, gen in ((32, 90.), (256, 40.)):
+                row = observation(ctx, BASE | {cap: concurrency, kv: budget})
+                row["result"]["phases"] = {"gen": gen}
+                rows.append(row)
+
+        original = EvolvingFeedbackModel.prediction
+
+        def forecast(model, config):
+            return dict(original(model, config), step_seconds=100., upper_peak_gib=50.)
+
+        with patch.object(EvolvingFeedbackModel, "prediction", forecast):
+            selected, audit = PhysicsPolicy(ctx, [low], BASE, records=rows).propose(base)
+            self.assertIsNone(selected)
+            row, = audit["ranking"]
+            self.assertTrue(row["memory_safe_estimate"])
+            self.assertEqual(row["rollout_penalty"]["contexts"], 2)
+            self.assertEqual(row["decision_step_seconds"], 150.)
+            self.assertTrue(row["gain_deferred"])
+            # One observed layout is not enough for the penalty.
+            self.assertEqual(PhysicsPolicy(ctx, [low], BASE, records=rows[:2]).propose(base)[0], low)
+            selected, audit = PhysicsPolicy(ctx, [low], BASE, records=rows, random_control=True).propose(base)
+            self.assertEqual((selected, audit["route"]), (low, "memory_safe_random_control"))
+
+    def test_rollout_memory_neighborhood_ignores_actor_microbatch(self):
+        ctx = context()
+        before = predict(ctx, BASE)
+        larger = predict(ctx, BASE | {ACTOR+"ppo_max_token_len_per_gpu": 12288})
+        different_engine = predict(ctx, BASE | {ROLLOUT+"max_num_seqs": 32})
+        self.assertTrue(nearby_memory(before, larger, "gen"))
+        self.assertFalse(nearby_memory(before, larger, "update_actor"))
+        self.assertFalse(nearby_memory(before, different_engine, "gen"))
+
     def test_paired_run_resumes_without_reexecution_and_compares_elapsed_budget(self):
         ctx = context()
         actor_tokens = ACTOR + "ppo_max_token_len_per_gpu"

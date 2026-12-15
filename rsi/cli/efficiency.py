@@ -23,7 +23,7 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
     rate = base["throughput"]
     best, elapsed, area = rate, 0., 0.
     hits = {str(t): None for t in (3, 5, 7)}
-    pairs, control, curve = [], [], []
+    pairs, control, decision_pairs, decision_control, curve = [], [], [], [], []
     memory = defaultdict(list, {"peak": []})
     probes = failures = ooms = accepted = verified = 0
     feasible = device_oom = boundary_count = boundary_oom = exceptions = 0
@@ -81,6 +81,10 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
             if "step" in actual:
                 pairs.append((forecast["step_seconds"], actual["step"]))
                 control.append((forecast["evolution"]["experts"]["step"]["constant"], actual["step"]))
+                deployed = row.get("decision_step_seconds")
+                if type(deployed) in (int, float) and math.isfinite(deployed) and deployed > 0:
+                    decision_pairs.append((deployed, actual["step"]))
+                    decision_control.append(control[-1])
             if "peak" in actual:
                 memory["peak"].append((actual["peak"], forecast["peak_gib"], forecast["upper_peak_gib"]))
             for stage, info in forecast["stage_memory"].items():
@@ -105,6 +109,8 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
             "verified_eligible": verified, "verified_speed_measurements": len(pairs),
             "require_reward": require_reward, "max_peak_gib": max_peak_gib,
             "step": errors(pairs), "constant": errors(control),
+            "decision_step": dict(errors(decision_pairs), samples=len(decision_pairs),
+                                  constant=errors(decision_control)),
             "ordering": ordering(pairs), "memory": {s: memory_metrics(v) for s,v in memory.items()},
             "boundary": dict(attempts=boundary_count, oom=boundary_oom, verified_aggregate_exceptions=exceptions),
             "gain_audit": {"attempts": gain_audit_attempts, "comparable_measurements": gain_audit_measured,
@@ -158,11 +164,39 @@ def campaign_report(directory, **options):
             _, forecast, digest = harvest(row["config"], audit)
             if forecast != row["forecast"] or digest != row["proposal_sha"]:
                 raise ValueError("Proposal mismatch")
-            attempts.append(dict(row, forecast_origin="pre_run", route=audit["route"]))
+            chosen = next(item for item in audit["ranking"] if item["selected"])
+            attempts.append(dict(row, forecast_origin="pre_run", route=audit["route"],
+                                 decision_step_seconds=chosen.get("decision_step_seconds")))
     return evaluate(protocol["context"], dict(config=protocol["base"], result=base), prior, attempts,
                     require_reward=protocol.get("require_reward", True),
                     max_peak_gib=protocol.get("max_peak_gib"),
                     separate_learning=protocol.get("max_peak_gib") is not None, **options)
+
+
+def compare_campaigns(guided, control):
+    """Compare adaptive campaigns with one shared sealed, fixed-space protocol."""
+    import json
+    from rsi.evaluate.search_metrics import compare_curves
+
+    def load(directory, file):
+        return json.loads((directory / file).read_text(encoding="utf-8"))
+
+    a, b = [load(p, "protocol.json") for p in (guided, control)]
+    if (a.get("random_control") or b.get("random_control") is not True
+            or any(p.get(field) for p in (a, b)
+                   for field in ("evolve_neighbors", "boundary", "gain_audit", "stop_above_rate"))
+            or a != {k: v for k, v in b.items() if k != "random_control"}):
+        raise ValueError("Comparison requires matched guided and memory-safe random protocols")
+    base = load(guided, "reference.json")
+    if base != load(control, "reference.json"):
+        raise ValueError("Comparison requires the same measured baseline")
+    if not all(load(p, "complete.json")["integrity"] for p in (guided, control)):
+        raise ValueError("Both campaigns must have verified integrity")
+    runs = {name: campaign_report(p) for name, p in (("guided", guided), ("random", control))}
+    result = compare_curves({name: run["curve"] for name, run in runs.items()})
+    for score in result["scores"].values():
+        score["best_throughput"] = base["throughput"]*(1+score["gain"])
+    return dict(result, arms=runs)
 
 
 def compare_recovery(report, published, parent_baseline):
@@ -191,10 +225,15 @@ if __name__ == "__main__":
     cli.add_argument("--reference-rate", type=float)
     cli.add_argument("--horizon", type=float)
     cli.add_argument("--historical-comparison", type=Path)
+    cli.add_argument("--random-control", type=Path, help="Compare against a matched fixed-space random campaign")
     args = cli.parse_args()
     historical = args.historical_comparison
     del args.historical_comparison
-    report = campaign_report(**vars(args))
+    control = args.random_control
+    del args.random_control
+    if control and any(v is not None for v in (historical, args.horizon, args.reference_rate)):
+        cli.error("--random-control uses the common measured horizon")
+    report = compare_campaigns(args.directory, control) if control else campaign_report(**vars(args))
     if historical:
         plan = json.loads((args.directory / "branch-protocol.json").read_text())
         baseline = json.loads((Path(plan["parent"]) / "reference.json").read_text())
