@@ -128,6 +128,7 @@ class AutoEvolutionTests(unittest.TestCase):
         from rsi.analyze.bottleneck_analyzer import diagnose
         from rsi.cli.benchmark import compare
         from rsi.runtime.runtime_collector import collect
+        from rsi.knowledge.experience import ingest, retrieve
 
         with TemporaryDirectory() as path:
             runs = []
@@ -146,6 +147,11 @@ class AutoEvolutionTests(unittest.TestCase):
             self.assertEqual(comparison["seeds_with_distinct_adaptive_random_sequences"], 0)
             self.assertEqual(comparison["per_seed"][2]["coverage"]["adaptive"]["rounds"][0]
                              ["admissible_distinct"], 1)
+            protocol = json.loads((runs[0]/"protocol.json").read_text())
+            experience = ingest(runs[0])
+            self.assertEqual(len(retrieve(experience, protocol)["exact_task_experiences"]), 1)
+            target = protocol | {"task_id": "another-task"}
+            self.assertEqual(len(retrieve(experience, target)["cross_task_hypotheses"]), 1)
             with self.assertRaises(ValueError):
                 compare(runs[:-1])
 

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "resources": ["colocated-device"],
+  "events": [
+    {"id": "rollout", "phase": "gen", "observed_phase": "gen", "source": "scored_training_log", "resources": ["colocated-device"]},
+    {"id": "old-log-prob", "phase": "old_log_prob", "observed_phase": "old_log_prob", "source": "scored_training_log", "resources": ["colocated-device"], "after": ["rollout"]},
+    {"id": "reference", "phase": "ref", "observed_phase": "ref", "source": "scored_training_log", "resources": ["colocated-device"], "after": ["rollout"]},
+    {"id": "actor", "phase": "update_actor", "observed_phase": "update_actor", "source": "scored_training_log", "resources": ["colocated-device"], "after": ["old-log-prob", "reference"]}
+  ]
+}
