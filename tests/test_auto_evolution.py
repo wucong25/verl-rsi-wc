@@ -142,6 +142,10 @@ class AutoEvolutionTests(unittest.TestCase):
             comparison = compare(runs)
             self.assertEqual(comparison["adaptive_minus_random_gain"], [0., 0.])
             self.assertEqual(comparison["per_seed"][2]["common_seconds"], 2.)
+            self.assertEqual(comparison["distinct_selected"], 1)
+            self.assertEqual(comparison["seeds_with_distinct_adaptive_random_sequences"], 0)
+            self.assertEqual(comparison["per_seed"][2]["coverage"]["adaptive"]["rounds"][0]
+                             ["admissible_distinct"], 1)
             with self.assertRaises(ValueError):
                 compare(runs[:-1])
 

@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "adapter": "verl-v1-ppo-static-v1",
+  "bindings": [
+    {
+      "config": "actor_rollout_ref.rollout.max_num_seqs",
+      "file": "verl/trainer/ppo/v1/agent_loop_tq.py",
+      "symbol": "AgentLoopManagerTQ.generate_sequences",
+      "stage": "gen",
+      "relationship": "workload_entry"
+    },
+    {
+      "config": "actor_rollout_ref.actor.ppo_max_token_len_per_gpu",
+      "file": "verl/workers/engine_workers.py",
+      "symbol": "ActorRolloutRefWorker.update_actor",
+      "stage": "update_actor",
+      "relationship": "workload_entry"
+    },
+    {
+      "config": "actor_rollout_ref.ref.log_prob_max_token_len_per_gpu",
+      "file": "verl/trainer/ppo/v1/trainer_base.py",
+      "symbol": "PPOTrainer._compute_ref_log_prob",
+      "stage": "ref",
+      "relationship": "workload_entry"
+    }
+  ]
+}

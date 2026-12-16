@@ -4,6 +4,7 @@ Allocator readings are boundary snapshots, never substituted for physical HBM.
 Per-process event files survive worker exceptions; abrupt exits remain incomplete.
 """
 import contextlib
+from contextvars import ContextVar
 import functools
 import importlib.abc
 import importlib.machinery
@@ -16,6 +17,8 @@ import time
 import uuid
 
 VERSION = "stage-telemetry-v1"
+ACTIVE_STAGE = ContextVar("rsi_active_stage", default=None)
+ENGINE_UTILS = "verl.workers.engine.utils"
 HOOKS = {
     "verl.workers.engine_workers": {"ActorRolloutRefWorker": {"init_model": "parameter_load", "update_actor": "update_actor"}},
     "verl.workers.megatron_workers": {"ActorRolloutRefWorker": {"init_model": "parameter_load", "update_actor": "update_actor", "generate_sequences": "gen"}},
@@ -78,6 +81,7 @@ def stage(name):
                 raise
         emit({"event": event, "stage": name, "span": token, **snapshot, **extra})
     record("begin")
+    active = ACTIVE_STAGE.set(name)
     try:
         yield
     except BaseException as error:
@@ -86,6 +90,8 @@ def stage(name):
         raise
     else:
         record("end")
+    finally:
+        ACTIVE_STAGE.reset(active)
 
 
 def wrap(function, name):
@@ -126,10 +132,33 @@ def patch(module):
                 emit({"event": "hook", "target": module.__name__ + "." + cls_name + "." + method})
 
 
+def patch_microbatch(module):
+    prepare = getattr(module, "prepare_micro_batches", None)
+    if not callable(prepare) or getattr(prepare, "_rsi_microbatch", False):
+        return
+
+    @functools.wraps(prepare)
+    def wrapped(*args, **kwargs):
+        if ACTIVE_STAGE.get() != "update_actor":
+            return prepare(*args, **kwargs)
+        start = time.perf_counter()
+        result = prepare(*args, **kwargs)
+        elapsed = time.perf_counter() - start
+        # Inspect only host-side container sizes. No device sync or tensor copy.
+        if isinstance(result, tuple) and len(result) == 2 and isinstance(result[0], (list, tuple)):
+            batches = result[0]
+            emit({"event": "actor_microbatch_plan", "batches": len(batches),
+                  "sequences": sum(len(batch) for batch in batches), "prepare_seconds": elapsed})
+        return result
+
+    wrapped._rsi_microbatch = True
+    module.prepare_micro_batches = wrapped
+
+
 class Finder(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path=None, target=None):
         from .rollout_telemetry import PATCHES
-        if fullname not in HOOKS and fullname not in PATCHES:
+        if fullname not in HOOKS and fullname not in PATCHES and fullname != ENGINE_UTILS:
             return None
         spec = importlib.machinery.PathFinder.find_spec(fullname, path)
         if spec and spec.loader and hasattr(spec.loader, "exec_module"):
@@ -143,6 +172,8 @@ class Finder(importlib.abc.MetaPathFinder):
                         patch(module)
                     if fullname in PATCHES:
                         PATCHES[fullname](module, emit)
+                    if fullname == ENGINE_UTILS:
+                        patch_microbatch(module)
             spec.loader = Loader()
         return spec
 
@@ -157,3 +188,5 @@ def install():
         for name, patch_rollout in PATCHES.items():
             if name in sys.modules:
                 patch_rollout(sys.modules[name], emit)
+        if ENGINE_UTILS in sys.modules:
+            patch_microbatch(sys.modules[ENGINE_UTILS])

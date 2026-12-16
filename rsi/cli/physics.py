@@ -101,6 +101,10 @@ def plan(context, baseline, history=(), space=None, seed=0, boundary=False, *,
                            history, boundary, require_reward=require_reward, evolve_neighbors=evolve_neighbors,
                            gain_audit=gain_audit)
     chosen, audit = engine.propose(baseline)
+    ranked = audit["ranking"]
+    safe = [row for row in ranked if not row["blocked"] and row.get("memory_safe_estimate")]
+    audit["coverage"] = {"ranked": len(ranked), "admissible": len(safe),
+                         "gain_admissible": sum(not row.get("gain_deferred") for row in safe)}
     return {"next_config": chosen, **audit}
 
 
@@ -272,6 +276,8 @@ def main():
         if name == "plan":
             sub.add_argument("--baseline", type=Path, required=True)
             sub.add_argument("--space", type=Path, help="Explicit JSON list of candidate overrides; no training")
+            sub.add_argument("--minimum-admissible", type=int, default=0,
+                             help="Exit nonzero if fewer memory-admissible candidates are available")
         if name == "campaign":
             sub.add_argument("--stage", type=Path, required=True)
             goals = sub.add_mutually_exclusive_group()
@@ -318,12 +324,16 @@ def main():
     else:
         context = load_document(args.context)
         if args.command == "plan":
+            if args.minimum_admissible < 0:
+                cli.error("--minimum-admissible must be nonnegative")
             baseline = enrich(load_document(args.baseline))
             result = plan(context, baseline, read_history(args.history, task_id(context)),
                           load_document(args.space) if args.space else None, args.seed, args.boundary,
                           require_reward=not args.ignore_reward, evolve_neighbors=args.evolve_neighbors,
                           gain_audit=args.gain_audit)
             write(args.output, result)
+            if result["coverage"]["admissible"] < args.minimum_admissible:
+                cli.error(f"Only {result['coverage']['admissible']} memory-admissible configurations; see {args.output}")
         else:
             replay(context, args.evidence, args.output, args.arm)
 

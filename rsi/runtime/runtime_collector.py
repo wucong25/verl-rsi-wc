@@ -35,6 +35,9 @@ def collect(result: dict, profiler: dict | None = None) -> RuntimeObservation:
     scheduler = result.get("rollout_scheduler", {})
     for name in SCHEDULER:
         add(f"rollout.{name}", scheduler.get(name), "vllm_scheduler", "instrumented_trial")
+    for name in ("samples", "batches_mean", "batches_max", "sequences_mean", "prepare_seconds_mean"):
+        add(f"actor_microbatch.{name}", result.get("actor_microbatch", {}).get(name),
+            "verl_prepare_micro_batches", "actor_worker_calls")
     percentiles = (("0.5", "p50"), ("0.95", "p95"), ("0.99", "p99"))
     for quantile, name in percentiles:
         add(f"rollout.{name}_upper_s", scheduler.get("decode_seconds_bin_upper", {}).get(quantile),

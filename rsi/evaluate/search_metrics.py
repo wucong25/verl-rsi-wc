@@ -1,6 +1,8 @@
 """Prequential metrics. Elapsed time includes failures and diagnostic probes."""
 import statistics
 from collections import defaultdict
+from itertools import combinations
+import math
 
 
 
@@ -20,7 +22,26 @@ def ordering(pairs, k=3):
             rho = statistics.correlation(x, y)
             if len(x) > k and all(sorted(v)[k-1] < sorted(v)[k] for v in (x, y)):
                 recall = sum(a < k and b < k for a, b in zip(x, y)) / k
-    return {"pairs": len(pairs), "spearman": rho, "k": k, "top_k_recall": recall}
+    concordant = discordant = ties_prediction = ties_observation = 0
+    for (x1, y1), (x2, y2) in combinations(pairs, 2):
+        prediction, observation = x1 - x2, y1 - y2
+        if prediction == observation == 0:
+            continue
+        if prediction == 0:
+            ties_prediction += 1
+        elif observation == 0:
+            ties_observation += 1
+        elif (prediction > 0) == (observation > 0):
+            concordant += 1
+        else:
+            discordant += 1
+    comparable = concordant + discordant
+    denominator = math.sqrt((comparable + ties_prediction) * (comparable + ties_observation))
+    comparable_observations = comparable + ties_prediction
+    return {"pairs": len(pairs), "spearman": rho, "k": k, "top_k_recall": recall,
+            "kendall_tau_b": (concordant-discordant)/denominator if denominator else None,
+            "pairwise_accuracy": (concordant+.5*ties_prediction)/comparable_observations
+            if comparable_observations else None, "pairwise_comparisons": comparable_observations}
 
 
 def memory_metrics(rows):
@@ -42,7 +63,7 @@ def compare_curves(curves):
     scores = {}
     for name, points in curves.items():
         area = last = best = 0.
-        hits = {str(k): None for k in (3, 5, 7)}
+        hits = {str(k): None for k in (3, 5, 7, 10)}
         for point in points:
             end = point["seconds"]
             if end < last or point["gain"] < best:

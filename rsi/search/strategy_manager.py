@@ -9,6 +9,20 @@ from rsi.core.identity import key
 ARMS = ("adaptive_random", "adaptive_local", "adaptive_tpe", "adaptive_physics")
 
 
+def expected_gain_per_second(projected_rate, best_rate, sigma, seconds, risk):
+    """Expected positive relative gain under a log-normal rate projection."""
+    median = projected_rate / best_rate
+    sigma = min(.10, max(0., sigma))
+    if sigma:
+        z = math.log(median) / sigma
+        mean = median * math.exp(sigma**2 / 2)
+        gain = (mean * math.erfc(-(z+sigma)/math.sqrt(2))
+                - math.erfc(-z/math.sqrt(2))) / 2
+    else:
+        gain = median - 1
+    return max(0., gain) * (1-risk) / seconds
+
+
 def tpe_score(profile, good, poor, axes):
     """Smoothed categorical density ratio. Fit to completed rows only."""
     score = 0.
@@ -47,8 +61,15 @@ def choose(ranking, history, completed, axes, profile, qualified, baseline_rate,
         choices["adaptive_local"] = max(local, key=lambda row: (
             (row.get("measured_contrast") or {}).get("gain_per_second", 0.),
             row.get("anchor_measured_rate") or 0., -row["predicted_seconds"]))
+    physics_scores = {}
     if trusted:
-        choices["adaptive_physics"] = max(pool, key=lambda row: (row["score"], row["projected_rate"]))
+        for row in pool:
+            identity = key(profile(row["config"]))
+            physics_scores[identity] = expected_gain_per_second(
+                row["projected_rate"], best, row["prediction"]["sigma_log_seconds"],
+                row["predicted_seconds"], row["risk_heuristic"])
+        choices["adaptive_physics"] = max(
+            pool, key=lambda row: (physics_scores[key(profile(row["config"]))], row["projected_rate"]))
     # One median per effective configuration prevents confirmation repeats
     # from dominating the density fit.
     from statistics import median
@@ -79,4 +100,5 @@ def choose(ranking, history, completed, axes, profile, qualified, baseline_rate,
     else:
         arm = unexplored[0] if unexplored else max(indices, key=indices.get)
     return (arm, choices[arm]), {"indices": indices, "outcomes": evidence,
-                                "tpe_distinct_configs": len(samples), "axes": list(axes)}
+                                "tpe_distinct_configs": len(samples), "axes": list(axes),
+                                "physics_expected_gain_per_second": physics_scores}

@@ -1,18 +1,37 @@
 """Compare sealed, fixed-space searches at a common measured budget."""
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 import json
 from pathlib import Path
 import statistics
 
 from rsi.cli.efficiency import campaign_report
+from rsi.analyze.inputs import apply_candidate
 from rsi.core.contracts import BENCHMARK_ARMS
+from rsi.core.identity import fingerprint
 from rsi.evaluate.search_metrics import compare_curves
 from rsi.record.io import write
 
 
 def load(directory, name):
     return json.loads((directory/name).read_text(encoding="utf-8"))
+
+
+def coverage(directory, script, attempts):
+    configs, rounds = [], []
+    for index in range(1, attempts+1):
+        observation = load(directory, f"trial-{index:03d}/observation.json")
+        ranking = load(directory, f"proposal-{index:03d}.json")["ranking"]
+        configs.append(fingerprint(apply_candidate(script, observation["config"])))
+        safe = {fingerprint(apply_candidate(script, row["config"])) for row in ranking
+                if not row.get("blocked") and row.get("memory_safe_estimate")}
+        rejected = [row for row in ranking if not row.get("blocked")
+                    and row.get("memory_safe_estimate") is False]
+        rounds.append({"ranked": len(ranking), "admissible_distinct": len(safe),
+                       "memory_filtered": len(rejected),
+                       "memory_filter_stages": dict(Counter(stage for row in rejected
+                                                           for stage in row.get("blocking_stages", ())))})
+    return {"selected_sequence": configs, "distinct_selected": len(set(configs)), "rounds": rounds}
 
 
 def compare(directories):
@@ -37,11 +56,17 @@ def compare(directories):
         raise ValueError("Supply all five arms for at least two distinct seeds")
     per_seed = {}
     deltas = []
+    distinct_configs = set()
     for seed, group in sorted(seeds.items()):
         baselines = [load(p, "reference.json") for p in group.values()]
         if any(b != baselines[0] for b in baselines[1:]):
             raise ValueError("The arms of each seed must share the measured baseline")
         runs = {arm: campaign_report(p) for arm, p in group.items()}
+        observed = {arm: coverage(p, template["context"]["script"], runs[arm]["attempts"])
+                    for arm, p in group.items()}
+        sequences = [tuple(row["selected_sequence"]) for row in observed.values()]
+        distinct_configs.update(config for sequence in sequences for config in sequence)
+        separates_adaptive_random = observed["adaptive"]["selected_sequence"] != observed["random"]["selected_sequence"]
         common = compare_curves({arm: run["curve"] for arm, run in runs.items()})
         baseline = baselines[0]["throughput"]
         cards = template["context"]["hardware"]["cards"]
@@ -53,10 +78,15 @@ def compare(directories):
             score["time_to_best_s"] = next((point["seconds"] for point in runs[arm]["curve"]
                                             if point["gain"] >= score["gain"]), None) if score["gain"] else 0.
         deltas.append(common["scores"]["adaptive"]["gain"]-common["scores"]["random"]["gain"])
-        per_seed[seed] = dict(common, runs=runs)
+        per_seed[seed] = dict(common, runs=runs, coverage=observed,
+                              distinct_selected=len({config for sequence in sequences for config in sequence}),
+                              different_adaptive_random_sequences=separates_adaptive_random)
     return {"per_seed": per_seed, "adaptive_minus_random_gain": deltas,
             "median_adaptive_minus_random_gain": statistics.median(deltas),
-            "adaptive_seed_wins": sum(delta > 0 for delta in deltas)}
+            "adaptive_seed_wins": sum(delta > 0 for delta in deltas),
+            "distinct_selected": len(distinct_configs),
+            "seeds_with_distinct_adaptive_random_sequences": sum(
+                row["different_adaptive_random_sequences"] for row in per_seed.values())}
 
 
 def main():

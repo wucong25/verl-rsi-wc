@@ -254,6 +254,7 @@ def execute(stage, arm, config, timeout, snapshot, allowed_fields=None, configur
         stage_data = {"stage_hbm_gib": report["stage_hbm_gib"],
                       "stage_failures": report["failures"], "missing_stages": report["missing_stages"],
                       "rollout_scheduler": report.get("rollout_scheduler", {}),
+                      "actor_microbatch": report.get("actor_microbatch", {}),
                       "prompt_batches": report.get("prompt_batches", []),
                       "measurement_only": telemetry is True}
     elapsed = time.monotonic() - start

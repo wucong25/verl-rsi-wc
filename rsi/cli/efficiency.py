@@ -11,7 +11,7 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
              require_reward=True, max_peak_gib=None, separate_learning=False):
     """Compare only forecasts reproduced from their exact pre-run prefix."""
     from rsi.knowledge.evolution import EvolvingFeedbackModel
-    from rsi.analyze.inputs import task_id
+    from rsi.analyze.inputs import apply_candidate, task_id
     from rsi.core.identity import fingerprint
     from rsi.knowledge.feedback import targets
 
@@ -22,9 +22,10 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
     capacity = context["hardware"]["capacity_gib"]
     rate = base["throughput"]
     best, elapsed, area = rate, 0., 0.
-    hits = {str(t): None for t in (3, 5, 7)}
+    hits = {str(t): None for t in (3, 5, 7, 10)}
     pairs, control, decision_pairs, decision_control, curve = [], [], [], [], []
     memory = defaultdict(list, {"peak": []})
+    distinct_steps = defaultdict(list)
     probes = failures = ooms = accepted = verified = 0
     feasible = device_oom = boundary_count = boundary_oom = exceptions = 0
     censored = []
@@ -80,6 +81,8 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
             actual = targets(result, forecast["raw"])
             if "step" in actual:
                 pairs.append((forecast["step_seconds"], actual["step"]))
+                identity = fingerprint(apply_candidate(context["script"], row["config"]))
+                distinct_steps[identity].append(pairs[-1])
                 control.append((forecast["evolution"]["experts"]["step"]["constant"], actual["step"]))
                 deployed = row.get("decision_step_seconds")
                 if type(deployed) in (int, float) and math.isfinite(deployed) and deployed > 0:
@@ -101,6 +104,8 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
     def errors(values):
         return {"mape": statistics.mean(abs(x/y-1) for x,y in values) if values else None,
                 "log_mae": statistics.mean(abs(math.log(x/y)) for x,y in values) if values else None}
+    # Collapse repeat observations before evaluating configuration ordering.
+    config_pairs = [tuple(map(statistics.median, zip(*group))) for group in distinct_steps.values()]
     return {"attempts": n, "measurements": probes, "eligible_speed_trials": accepted,
             "seconds": elapsed, "oom_rate": ooms/n if n else None, "failed_or_rejected": failures,
             "best_rate_including_baseline": best, "gain": best/rate-1, "time_to_percent_s": hits,
@@ -112,6 +117,7 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
             "decision_step": dict(errors(decision_pairs), samples=len(decision_pairs),
                                   constant=errors(decision_control)),
             "ordering": ordering(pairs), "memory": {s: memory_metrics(v) for s,v in memory.items()},
+            "distinct_config_ordering": ordering(config_pairs),
             "boundary": dict(attempts=boundary_count, oom=boundary_oom, verified_aggregate_exceptions=exceptions),
             "gain_audit": {"attempts": gain_audit_attempts, "comparable_measurements": gain_audit_measured,
                            "false_rejections": gain_false_rejections,

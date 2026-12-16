@@ -4,6 +4,7 @@ import json
 import math
 from pathlib import Path
 import re
+import statistics
 
 STAGES = ("parameter_load", "gen", "update_actor")
 
@@ -148,6 +149,15 @@ def collect(directory, devices):
         samples = [json.loads(line) for line in trace.read_text().splitlines()]
     result = summarize(events, samples, devices)
     result["rollout_scheduler"] = rollout_summary(events)
+    plans = [row for row in events if row.get("event") == "actor_microbatch_plan"]
+    if plans and not malformed:
+        result["actor_microbatch"] = {
+            "samples": len(plans),
+            "batches_mean": statistics.mean(row["batches"] for row in plans),
+            "batches_max": max(row["batches"] for row in plans),
+            "sequences_mean": statistics.mean(row["sequences"] for row in plans),
+            "prepare_seconds_mean": statistics.mean(row["prepare_seconds"] for row in plans),
+        }
     result["prompt_batches"] = sorted([{"step": e["step"], "sha256": e["sha256"]}
                                        for e in events if e.get("event") == "prompt_batch"],
                                       key=lambda e: (e["step"], e["sha256"]))
