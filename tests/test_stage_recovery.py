@@ -3,7 +3,8 @@ from contextlib import nullcontext
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from types import SimpleNamespace
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -115,6 +116,39 @@ class StageRecoveryTest(unittest.TestCase):
         audit_config(cfg("/bridge:/cann:"), cfg("/bridge:/cann:/source/compat:/source:"), {}, set(), env)
         with self.assertRaisesRegex(ValueError,"not propagated"):
             audit_config(cfg("/bridge:/cann:"),cfg("/bridge:/evil:/source/compat:/source:"),{},set(),env)
+
+    def test_paired_telemetry_composes_with_project_already_on_pythonpath(self):
+        from rsi.plugins.targets.verl import qwen35
+
+        def config(path):
+            return {"ray_kwargs": {"ray_init": {"runtime_env": {"env_vars": {"PYTHONPATH": path}}}}}
+
+        with tempfile.TemporaryDirectory() as temp:
+            stage = Path(temp)
+            (stage / "baseline").mkdir()
+            (stage / "baseline/resolved.yaml").write_text(json.dumps(config("/bridge:/cann:")))
+            module = PurePosixPath("/source/rsi/plugins/targets/verl/qwen35.py")
+
+            def compose(command, *, env, **kwargs):
+                resolved = config("/bridge:" + env["PYTHONPATH"])
+                resolved_env = resolved["ray_kwargs"]["ray_init"]["runtime_env"]["env_vars"]
+                for override in command[4:]:
+                    field, value = override.split("=", 1)
+                    resolved_env[field.rsplit(".", 1)[-1]] = json.loads(value)
+                (stage / "trial/resolved.yaml").write_text(json.dumps(resolved))
+
+            def verified(_resolved):
+                raise RuntimeError("compose and telemetry audit passed")
+
+            inherited = "/source:/cann:/source/compat:/source:"
+            with patch.dict(os.environ, {"PYTHONPATH": inherited}), \
+                 patch.dict("sys.modules", {"yaml": SimpleNamespace(safe_load=json.loads)}), \
+                 patch.object(qwen35, "Path", return_value=SimpleNamespace(resolve=lambda: module)), \
+                 patch.object(qwen35, "code_snapshot", return_value={}), \
+                 patch.object(qwen35.subprocess, "run", side_effect=compose):
+                with self.assertRaisesRegex(RuntimeError, "compose and telemetry audit passed"):
+                    qwen35.execute(stage, "trial", {}, 120, {}, allowed_fields=set(),
+                                   configuration_validator=verified, telemetry="paired")
 
     def test_cold_and_replay_cannot_enable_ranking(self):
         c=context()

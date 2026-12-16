@@ -191,13 +191,17 @@ def execute(stage, arm, config, timeout, snapshot, allowed_fields=None, configur
     telemetry_env = None
     if telemetry:
         root = Path(__file__).resolve().parents[4]
-        env["PYTHONPATH"] = str(root / "compat") + ":" + str(root) + ":" + env.get("PYTHONPATH", "")
+        telemetry_paths = [str(root / "compat"), str(root)]
+        inherited_paths = env.get("PYTHONPATH", "").split(":")
+        env["PYTHONPATH"] = ":".join(telemetry_paths + [
+            path for path in inherited_paths if path not in telemetry_paths
+        ])
         env["RSI_STAGE_EVENTS"] = str(directory / "stage-events")
         extra = [v for v in env.get("VLLM_RAY_EXTRA_ENV_VARS_TO_COPY", "").split(",") if v]
         env["VLLM_RAY_EXTRA_ENV_VARS_TO_COPY"] = ",".join(dict.fromkeys(extra + ["RSI_STAGE_EVENTS", "PYTHONPATH"]))
         telemetry_env = {"RSI_STAGE_EVENTS": env["RSI_STAGE_EVENTS"],
                          "VLLM_RAY_EXTRA_ENV_VARS_TO_COPY": env["VLLM_RAY_EXTRA_ENV_VARS_TO_COPY"],
-                         "PYTHONPATH": [str(root / "compat"), str(root)]}
+                         "PYTHONPATH": telemetry_paths}
         if telemetry in ("light", "paired"):
             env["RSI_TELEMETRY_MODE"] = "light"
             telemetry_env["RSI_TELEMETRY_MODE"] = "light"
