@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from rsi.evaluate.code_candidate import review
+from rsi.cli.code_review import review
 
 
 class CodeCandidateTest(unittest.TestCase):

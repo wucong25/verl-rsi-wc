@@ -128,7 +128,8 @@ class AutoEvolutionTests(unittest.TestCase):
         from rsi.analyze.bottleneck_analyzer import diagnose
         from rsi.cli.benchmark import compare
         from rsi.runtime.runtime_collector import collect
-        from rsi.knowledge.experience import ingest, retrieve
+        from rsi.cli.experience import ingest
+        from rsi.knowledge.experience import retrieve
 
         with TemporaryDirectory() as path:
             runs = []
