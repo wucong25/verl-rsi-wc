@@ -21,10 +21,15 @@ def ordered_devices(inventory, devices, tp, pp, rollout_tp):
     hardware = backend(inventory.get("backend", "ascend"))
     if not any(peer in row for device, row in links.items() for peer in devices if peer != device):
         return []
+    device_info = inventory.get("devices", {})
+
+    def family_of(device):
+        info = device_info.get(str(device)) or {}
+        return info.get("chip_family")
 
     def cost(left, right):
-        return max(hardware.link_cost(links.get(left, {}).get(right)),
-                   hardware.link_cost(links.get(right, {}).get(left)))
+        return max(hardware.link_cost(links.get(left, {}).get(right), family_of(left) or family_of(right)),
+                   hardware.link_cost(links.get(right, {}).get(left), family_of(right) or family_of(left)))
 
     def score(order):
         # Megatron default rank order places TP first and PP last. EP is left unchanged.

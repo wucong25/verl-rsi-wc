@@ -43,7 +43,7 @@ flowchart TD
 | `sandbox` | 唯一 subprocess API、跨平台锁、协作设备租约、原 CPU Docker 验收 | 普通训练执行不等于严格账号隔离 |
 | `runtime` | 进程内 NUMA/绑核 hook、PPO loss 注册及等价内核 | 不导入 controller、record 或搜索策略 |
 | `plugins.targets` | frozen verl/MindSpeed adapter、serving runner、CPU toy | 封装启动脚本、Hydra 组合与实测采集；toy 为合成数据 |
-| `plugins.hardware` | 通用硬件接口、Ascend 实现、拓扑/HBM/H2D/通信/放置 | 芯片能力以探测为准，不按型号猜带宽 |
+| `plugins.hardware` | 通用硬件接口、Ascend 实现、芯片档案(910B/910C/950 归一化与分代链路成本表)、拓扑/HBM/H2D/通信/放置 | 芯片能力以探测为准,不按型号猜带宽;档案数值仅作带 provenance 的起始先验 |
 | `plugins.workflows` | PBT、schedule、perf、kernel、DGM、历史对照与报告 | 保留各自既有编排/裁决，不冒充已接入通用 controller |
 | `record` | 原子写入、冻结记录、源码指纹、ledger 和只读报告 | 仅依赖 core；历史专用报告迁至 workflow plugin |
 | `cli` | 构造插件/策略/评估/目标，统一命令入口 | 唯一顶层组合位置 |

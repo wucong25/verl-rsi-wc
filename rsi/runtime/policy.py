@@ -4,7 +4,11 @@ from functools import partial
 
 import torch
 from verl.trainer.ppo.core_algos import agg_loss, compute_policy_loss_vanilla, register_policy_loss
-from verl.utils.torch_functional import masked_mean
+
+try:
+    from verl.utils.torch_functional import masked_mean
+except ModuleNotFoundError:  # newer verl moved torch helpers under utils.tensor
+    from verl.utils.tensor.torch_functional import masked_mean
 
 from rsi.runtime.ppo_kernel import GENOMES, clipped_loss
 

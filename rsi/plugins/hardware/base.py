@@ -17,8 +17,12 @@ class HardwareBackend(ABC):
         """Return sampled HBM used in GiB keyed by logical device ID."""
 
     @abstractmethod
-    def link_cost(self, link):
-        """Assign a search cost to a reported fabric label, including an unknown label."""
+    def link_cost(self, link, family=None):
+        """Assign a search cost to a reported fabric label, including an unknown label.
+
+        ``family`` optionally names the chip family (see chips.py) so the cost
+        can use that generation's fabric-label table.
+        """
 
     @abstractmethod
     def rollout_order(self, devices, width):
