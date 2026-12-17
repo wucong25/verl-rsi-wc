@@ -1,0 +1,32 @@
+{
+ "all_reduce": {
+  "4194304": {
+   "payload_bytes": 4194304,
+   "algorithm_gb_s": 16.00780492316619,
+   "bus_gb_s": 28.013658615540834,
+   "latency_us": 10
+  },
+  "33554432": {
+   "payload_bytes": 33554432,
+   "algorithm_gb_s": 75.50686920658646,
+   "bus_gb_s": 132.1370211115263,
+   "latency_us": 10
+  },
+  "134217728": {
+   "payload_bytes": 134217728,
+   "algorithm_gb_s": 109.78522886476486,
+   "bus_gb_s": 192.12415051333852,
+   "latency_us": 10
+  }
+ },
+ "fallback": {
+  "algorithm_gb_s": 16.00780492316619,
+  "latency_us": 10
+ },
+ "world_size": 8,
+ "per_rank_spread": {
+  "4": 0.21,
+  "32": 0.2,
+  "128": 0.53
+ }
+}

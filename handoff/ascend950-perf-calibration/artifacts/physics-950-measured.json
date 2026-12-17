@@ -1,0 +1,417 @@
+{
+ "schema": 1,
+ "model": {
+  "name": "qwen3_moe",
+  "layers": 48,
+  "hidden": 2048,
+  "heads": 32,
+  "kv_heads": 4,
+  "head_dim": 128,
+  "vocab": 151936,
+  "experts": 128,
+  "topk": 8,
+  "layer_types": [
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention"
+  ],
+  "layer_parameters": [
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   },
+   {
+    "dense_parameters": 19140864,
+    "expert_parameters": 603979776
+   }
+  ],
+  "embedding_parameters": 311164928,
+  "output_parameters": 311164928,
+  "tied_embeddings": false,
+  "extra_parameters": 2048,
+  "stored_bytes": 61064245248,
+  "linear_key_heads": 0,
+  "linear_value_heads": 0,
+  "linear_key_dim": 0,
+  "linear_value_dim": 0,
+  "linear_conv": 0
+ },
+ "script": {
+  "tp": 4,
+  "pp": 1,
+  "ep": 8,
+  "etp": 1,
+  "cp": 1,
+  "sequence_parallel": false,
+  "param_offload": true,
+  "optimizer_offload": true,
+  "distributed_optimizer": false,
+  "recompute_method": "uniform",
+  "recompute_layers": 1,
+  "recompute_granularity": "full",
+  "micro_batch": 1,
+  "dynamic_batch": false,
+  "micro_tokens": 144,
+  "mini_batch": 8,
+  "epochs": 1,
+  "rollout_tp": 4,
+  "rollout_pp": 1,
+  "rollout_ep": 1,
+  "kv_utilization": 0.36,
+  "max_seqs": 256,
+  "prefill_tokens": 8192,
+  "free_cache": true,
+  "enforce_eager": true,
+  "cards": 8,
+  "batch": 8,
+  "rollout_n": 2,
+  "prompt_tokens": 512,
+  "response_tokens": 64,
+  "weight_bytes": 2,
+  "gradient_bytes": 4,
+  "optimizer_bytes": 12,
+  "ref_offload": true,
+  "ref_tp": 4,
+  "ref_pp": 1,
+  "ref_ep": 8,
+  "ref_etp": 1,
+  "cpu_optimizer_fraction": 1.0
+ },
+ "hardware": {
+  "cards": 8,
+  "capacity_gib": 144.0,
+  "compute_tflops": 11.597151805632075,
+  "hbm_gb_s": 2880.3632293055616,
+  "h2d_gb_s": 99.89764302117999,
+  "d2h_gb_s": 99.93911238040954,
+  "placement": "default",
+  "collectives": [
+   {
+    "operation": "all_reduce",
+    "group": 8,
+    "payload_bytes": 4194304,
+    "algorithm_gb_s": 16.00780492316619,
+    "latency_us": 10
+   },
+   {
+    "operation": "all_reduce",
+    "group": 8,
+    "payload_bytes": 33554432,
+    "algorithm_gb_s": 75.50686920658646,
+    "latency_us": 10
+   },
+   {
+    "operation": "all_reduce",
+    "group": 8,
+    "payload_bytes": 134217728,
+    "algorithm_gb_s": 109.78522886476486,
+    "latency_us": 10
+   }
+  ],
+  "collective_fallback": {
+   "algorithm_gb_s": 16.00780492316619,
+   "latency_us": 10
+  },
+  "provenance": {
+   "probe": "rsi.plugins.hardware.probe npu:0 + rsi.bandwidth 8-rank HCCL, rack16os2 950DT",
+   "probe_device": "Ascend950DT_9581"
+  },
+  "assumptions": [
+   "GEMM/H2D/D2H/HBM/collectives measured by microprobe; rates are synthetic, not workload MFU"
+  ],
+  "gemm_samples": [
+   {
+    "shape": [
+     144,
+     512,
+     2048
+    ],
+    "tflops": 11.597151805632075
+   },
+   {
+    "shape": [
+     1152,
+     2048,
+     2048
+    ],
+    "tflops": 196.31641807805764
+   },
+   {
+    "shape": [
+     2048,
+     768,
+     2048
+    ],
+    "tflops": 160.65962553640838
+   },
+   {
+    "shape": [
+     4096,
+     2048,
+     2048
+    ],
+    "tflops": 329.3686261093198
+   }
+  ]
+ },
+ "runtime": {
+  "prompt_mean": 83.7,
+  "response_mean": 63.9,
+  "activation_multiplier": 1,
+  "decode_tail_factor": 1.1,
+  "moe_imbalance": 1.1,
+  "comm_overlap": 0.3,
+  "transfer_overlap": 0.2,
+  "rollout_weight_retention": 0,
+  "rollout_cache_retention": 0,
+  "selective_recompute_fraction": 0.1,
+  "workspace_gib": 2,
+  "allocator_reserve_gib": 1,
+  "graph_gib": 1,
+  "load_temporary_fraction": 0.2,
+  "extra_resident_fraction": 1,
+  "forward_buffers": 8,
+  "logits_materialized_fraction": 0.1,
+  "reshard_buffer_gib": 1,
+  "optimizer_cpu_seconds": 0.1,
+  "other_seconds": 10,
+  "memory_uncertainty_gib": 3,
+  "safety_margin_gib": 2,
+  "trial_steps": 4,
+  "startup_seconds": 600
+ },
+ "provenance": {
+  "model": "safetensors headers /mnt/weight/Qwen3-30B-A3B",
+  "workload": "perf-950 baseline metrics.jsonl steps 1-4",
+  "hardware": "ASSUMED placeholders, probe pending"
+ }
+}

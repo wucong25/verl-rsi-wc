@@ -1,0 +1,1113 @@
+{
+ "baseline": {
+  "rep-0": {
+   "devices": "0,1,2,3,4,5,6,7",
+   "score": 0.0,
+   "median_throughput": 8.260537794571803,
+   "elapsed_seconds": 649.6313266099896,
+   "actor_allocator_peak_gib": {
+    "allocated": 29.207513332366943,
+    "reserved": 32.25390625
+   },
+   "kernel_active": false,
+   "steps": {
+    "1": {
+     "tokens_per_second_per_npu": 1.579224264378029,
+     "tokens": 2301,
+     "step_seconds": 182.13056023001263,
+     "timings_seconds": {
+      "gen": 27.782769259996712,
+      "old_log_prob": 5.182584399997722,
+      "ref": 2.3814127099904,
+      "adv": 0.07149706000927836,
+      "update_actor": 139.82605131999298,
+      "update_weights": 6.821308049999061,
+      "step": 182.13056023001263
+     }
+    },
+    "2": {
+     "tokens_per_second_per_npu": 6.967412594931017,
+     "tokens": 2430,
+     "step_seconds": 43.59581061999779,
+     "timings_seconds": {
+      "gen": 12.882776400001603,
+      "old_log_prob": 1.5618464799918002,
+      "ref": 12.77407124999445,
+      "adv": 0.074090679991059,
+      "update_actor": 9.546034920000238,
+      "update_weights": 6.6937231100018835,
+      "step": 43.59581061999779
+     }
+    },
+    "3": {
+     "tokens_per_second_per_npu": 9.67164767587985,
+     "tokens": 2298,
+     "step_seconds": 29.700213410003926,
+     "timings_seconds": {
+      "gen": 8.683613159999368,
+      "old_log_prob": 1.555196450004587,
+      "ref": 2.9400125900137937,
+      "adv": 0.07015563000459224,
+      "update_actor": 8.957934029996977,
+      "update_weights": 7.4309891300072195,
+      "step": 29.700213410003926
+     }
+    },
+    "4": {
+     "tokens_per_second_per_npu": 8.260537794571803,
+     "tokens": 2414,
+     "step_seconds": 36.529098650004016,
+     "timings_seconds": {
+      "gen": 17.04056133000995,
+      "old_log_prob": 1.6495432200026698,
+      "ref": 2.393358059998718,
+      "adv": 0.06916826000087894,
+      "update_actor": 8.793117900000652,
+      "update_weights": 6.524648940001498,
+      "step": 36.529098650004016,
+      "testing": 8.645703479996882
+     }
+    }
+   },
+   "hbm": {
+    "peak_gib_per_device": {
+     "0": 59.1796875,
+     "1": 58.9091796875,
+     "2": 58.9296875,
+     "3": 58.927734375,
+     "4": 58.9111328125,
+     "5": 58.9267578125,
+     "6": 58.91015625,
+     "7": 58.9091796875
+    },
+    "samples": 146,
+    "error": "Command '['npu-smi', 'info']' timed out after 5 seconds"
+   }
+  },
+  "rep-1": {
+   "devices": "0,1,2,3,4,5,6,7",
+   "score": 0.0,
+   "median_throughput": 9.594684375353106,
+   "elapsed_seconds": 641.2002337599988,
+   "actor_allocator_peak_gib": {
+    "allocated": 29.207513332366943,
+    "reserved": 32.25390625
+   },
+   "kernel_active": false,
+   "steps": {
+    "1": {
+     "tokens_per_second_per_npu": 1.983515548283782,
+     "tokens": 2301,
+     "step_seconds": 145.00768609999795,
+     "timings_seconds": {
+      "gen": 27.642347820001305,
+      "old_log_prob": 5.4118840800074395,
+      "ref": 2.380302039993694,
+      "adv": 0.06818634999217466,
+      "update_actor": 102.48504970000067,
+      "update_weights": 6.949132110006758,
+      "step": 145.00768609999795
+     }
+    },
+    "2": {
+     "tokens_per_second_per_npu": 7.31541714884704,
+     "tokens": 2430,
+     "step_seconds": 41.52189735999855,
+     "timings_seconds": {
+      "gen": 8.87917001999449,
+      "old_log_prob": 1.8535538199939765,
+      "ref": 2.455847970006289,
+      "adv": 0.0719001599936746,
+      "update_actor": 9.717340160001186,
+      "update_weights": 18.480049459991278,
+      "step": 41.52189735999855
+     }
+    },
+    "3": {
+     "tokens_per_second_per_npu": 9.594684375353106,
+     "tokens": 2304,
+     "step_seconds": 30.016620529990178,
+     "timings_seconds": {
+      "gen": 8.854055940013495,
+      "old_log_prob": 1.753945400007069,
+      "ref": 2.5793904600141104,
+      "adv": 0.07029846000659745,
+      "update_actor": 9.620341419999022,
+      "update_weights": 7.072332550000283,
+      "step": 30.016620529990178
+     }
+    },
+    "4": {
+     "tokens_per_second_per_npu": 10.129557728156632,
+     "tokens": 2414,
+     "step_seconds": 29.78905971000495,
+     "timings_seconds": {
+      "gen": 8.733156600006623,
+      "old_log_prob": 1.845427539999946,
+      "ref": 2.522116170002846,
+      "adv": 0.07197289999749046,
+      "update_actor": 9.83464952999202,
+      "update_weights": 6.719673170009628,
+      "step": 29.78905971000495,
+      "testing": 8.587900019992958
+     }
+    }
+   },
+   "hbm": {
+    "peak_gib_per_device": {
+     "0": 59.1787109375,
+     "1": 58.91015625,
+     "2": 58.9267578125,
+     "3": 58.927734375,
+     "4": 58.9111328125,
+     "5": 58.927734375,
+     "6": 58.9091796875,
+     "7": 58.9091796875
+    },
+    "samples": 154,
+    "error": "Command '['npu-smi', 'info']' timed out after 5 seconds"
+   }
+  }
+ },
+ "g001-01": {
+  "rep-0": {
+   "devices": "0,1,2,3,4,5,6,7",
+   "score": 0.0,
+   "median_throughput": 8.592414132100835,
+   "elapsed_seconds": 925.2443285199988,
+   "actor_allocator_peak_gib": {
+    "allocated": 31.30673360824585,
+    "reserved": 33.451171875
+   },
+   "kernel_active": false,
+   "steps": {
+    "1": {
+     "tokens_per_second_per_npu": 1.1753766503985288,
+     "tokens": 2304,
+     "step_seconds": 245.02783844000078,
+     "timings_seconds": {
+      "gen": 27.7202042699937,
+      "old_log_prob": 51.00986955000553,
+      "ref": 2.716161429998465,
+      "adv": 0.07159622000472154,
+      "update_actor": 155.88672523999412,
+      "update_weights": 7.554600560004474,
+      "step": 245.02783844000078
+     }
+    },
+    "2": {
+     "tokens_per_second_per_npu": 7.253175740495645,
+     "tokens": 2430,
+     "step_seconds": 41.87820767999801,
+     "timings_seconds": {
+      "gen": 8.840661340000224,
+      "old_log_prob": 1.9214432000007946,
+      "ref": 8.087215360006667,
+      "adv": 0.07384277999517508,
+      "update_actor": 9.986687709999387,
+      "update_weights": 12.907449029997224,
+      "step": 41.87820767999801
+     }
+    },
+    "3": {
+     "tokens_per_second_per_npu": 9.345367142814743,
+     "tokens": 2304,
+     "step_seconds": 30.81740883999737,
+     "timings_seconds": {
+      "gen": 8.734768349997466,
+      "old_log_prob": 1.8774214900040533,
+      "ref": 3.0313758999982383,
+      "adv": 0.0695979099982651,
+      "update_actor": 9.815873309999006,
+      "update_weights": 7.232619399990654,
+      "step": 30.81740883999737
+     }
+    },
+    "4": {
+     "tokens_per_second_per_npu": 8.592414132100835,
+     "tokens": 2414,
+     "step_seconds": 35.118186269988655,
+     "timings_seconds": {
+      "gen": 8.673813400004292,
+      "old_log_prob": 1.8691524799942272,
+      "ref": 2.6846200400032103,
+      "adv": 0.06579141000111122,
+      "update_actor": 9.505977709995932,
+      "update_weights": 12.256328169998596,
+      "step": 35.118186269988655,
+      "testing": 8.617760279987124
+     }
+    }
+   },
+   "hbm": {
+    "peak_gib_per_device": {
+     "0": 59.2392578125,
+     "1": 58.9697265625,
+     "2": 58.9677734375,
+     "3": 58.9677734375,
+     "4": 58.9970703125,
+     "5": 58.99609375,
+     "6": 58.9970703125,
+     "7": 58.9970703125
+    },
+    "samples": 198,
+    "error": "Command '['npu-smi', 'info']' timed out after 5 seconds"
+   }
+  },
+  "rep-1": {
+   "devices": "0,1,2,3,4,5,6,7",
+   "score": 0.0,
+   "median_throughput": 7.678143199566868,
+   "elapsed_seconds": 661.9305776999972,
+   "actor_allocator_peak_gib": {
+    "allocated": 31.30673360824585,
+    "reserved": 33.451171875
+   },
+   "kernel_active": false,
+   "steps": {
+    "1": {
+     "tokens_per_second_per_npu": 1.6897228185529414,
+     "tokens": 2304,
+     "step_seconds": 170.44215586000064,
+     "timings_seconds": {
+      "gen": 27.426588160000392,
+      "old_log_prob": 6.717107249991386,
+      "ref": 2.7371271700103534,
+      "adv": 0.07421375000558328,
+      "update_actor": 126.10363127000164,
+      "update_weights": 7.319145490007941,
+      "step": 170.44215586000064
+     }
+    },
+    "2": {
+     "tokens_per_second_per_npu": 7.678143199566868,
+     "tokens": 2430,
+     "step_seconds": 39.5603457899997,
+     "timings_seconds": {
+      "gen": 8.957142359999125,
+      "old_log_prob": 1.8085056900017662,
+      "ref": 11.817578479996882,
+      "adv": 0.07346011001209263,
+      "update_actor": 9.36918426999182,
+      "update_weights": 7.478039259993238,
+      "step": 39.5603457899997
+     }
+    },
+    "3": {
+     "tokens_per_second_per_npu": 6.561798704341253,
+     "tokens": 2301,
+     "step_seconds": 43.83325563000108,
+     "timings_seconds": {
+      "gen": 8.70918441998947,
+      "old_log_prob": 1.8643191199953435,
+      "ref": 15.701828260003822,
+      "adv": 0.07488576999458019,
+      "update_actor": 10.03071744000772,
+      "update_weights": 7.392417249997379,
+      "step": 43.83325563000108
+     }
+    },
+    "4": {
+     "tokens_per_second_per_npu": 9.131283797082691,
+     "tokens": 2414,
+     "step_seconds": 33.045736689993646,
+     "timings_seconds": {
+      "gen": 8.686301889989409,
+      "old_log_prob": 1.8788762500043958,
+      "ref": 5.023433440001099,
+      "adv": 0.06875817000400275,
+      "update_actor": 9.865384189994074,
+      "update_weights": 7.463453939999454,
+      "step": 33.045736689993646,
+      "testing": 8.582696340003167
+     }
+    }
+   },
+   "hbm": {
+    "peak_gib_per_device": {
+     "0": 59.240234375,
+     "1": 58.9697265625,
+     "2": 58.9697265625,
+     "3": 58.970703125,
+     "4": 58.99609375,
+     "5": 58.998046875,
+     "6": 58.9970703125,
+     "7": 58.9951171875
+    },
+    "samples": 152,
+    "error": "Command '['npu-smi', 'info']' timed out after 5 seconds"
+   }
+  }
+ },
+ "g001-02": {
+  "rep-0": {
+   "devices": "0,1,2,3,4,5,6,7",
+   "score": 0.0,
+   "median_throughput": 6.338208692188776,
+   "elapsed_seconds": 667.1726944000111,
+   "actor_allocator_peak_gib": {
+    "allocated": 29.207513332366943,
+    "reserved": 32.25390625
+   },
+   "kernel_active": false,
+   "steps": {
+    "1": {
+     "tokens_per_second_per_npu": 2.106328770559763,
+     "tokens": 2304,
+     "step_seconds": 136.7307915200072,
+     "timings_seconds": {
+      "gen": 25.359022189993993,
+      "old_log_prob": 5.162442109998665,
+      "ref": 2.6019636200071545,
+      "adv": 0.06602661999932025,
+      "update_actor": 96.85643016001268,
+      "update_weights": 6.622871259998647,
+      "step": 136.7307915200072
+     }
+    },
+    "2": {
+     "tokens_per_second_per_npu": 4.328891655819593,
+     "tokens": 2430,
+     "step_seconds": 70.16807630000403,
+     "timings_seconds": {
+      "gen": 6.862121680009295,
+      "old_log_prob": 1.6707720900012646,
+      "ref": 44.402991900002235,
+      "adv": 0.06694217000040226,
+      "update_actor": 10.44519129001128,
+      "update_weights": 6.654751130001387,
+      "step": 70.16807630000403
+     }
+    },
+    "3": {
+     "tokens_per_second_per_npu": 6.338208692188776,
+     "tokens": 2304,
+     "step_seconds": 45.43870579000213,
+     "timings_seconds": {
+      "gen": 6.7932818200060865,
+      "old_log_prob": 1.7426228200056357,
+      "ref": 10.13726100999338,
+      "adv": 0.06716340999992099,
+      "update_actor": 19.411808770004427,
+      "update_weights": 7.226910559998942,
+      "step": 45.43870579000213
+     }
+    },
+    "4": {
+     "tokens_per_second_per_npu": 10.85392467322814,
+     "tokens": 2414,
+     "step_seconds": 27.801003700005822,
+     "timings_seconds": {
+      "gen": 6.718275759994867,
+      "old_log_prob": 1.644495939995977,
+      "ref": 2.543292880000081,
+      "adv": 0.07014942000387236,
+      "update_actor": 10.168809509996208,
+      "update_weights": 6.59726067999145,
+      "step": 27.801003700005822,
+      "testing": 6.614633940000203
+     }
+    }
+   },
+   "hbm": {
+    "peak_gib_per_device": {
+     "0": 58.8564453125,
+     "1": 58.5849609375,
+     "2": 58.5859375,
+     "3": 58.5849609375,
+     "4": 58.5859375,
+     "5": 58.5849609375,
+     "6": 58.5859375,
+     "7": 58.5859375
+    },
+    "samples": 154,
+    "error": "Command '['npu-smi', 'info']' timed out after 5 seconds"
+   }
+  },
+  "rep-1": {
+   "devices": "0,1,2,3,4,5,6,7",
+   "score": 0.0,
+   "median_throughput": 9.901991894293033,
+   "elapsed_seconds": 544.7139997599879,
+   "actor_allocator_peak_gib": {
+    "allocated": 29.207513332366943,
+    "reserved": 32.25390625
+   },
+   "kernel_active": false,
+   "steps": {
+    "1": {
+     "tokens_per_second_per_npu": 2.153186602677174,
+     "tokens": 2304,
+     "step_seconds": 133.75524427001073,
+     "timings_seconds": {
+      "gen": 25.267333960000542,
+      "old_log_prob": 5.414244870000402,
+      "ref": 2.5351588699995773,
+      "adv": 0.07116702999337576,
+      "update_actor": 93.27289885999926,
+      "update_weights": 7.134203259993228,
+      "step": 133.75524427001073
+     }
+    },
+    "2": {
+     "tokens_per_second_per_npu": 9.022029100485724,
+     "tokens": 2430,
+     "step_seconds": 33.66759257999365,
+     "timings_seconds": {
+      "gen": 6.8715559800039046,
+      "old_log_prob": 1.869776820007246,
+      "ref": 7.5957104100089055,
+      "adv": 0.06762468999659177,
+      "update_actor": 10.358217310000327,
+      "update_weights": 6.848895579998498,
+      "step": 33.66759257999365
+     }
+    },
+    "3": {
+     "tokens_per_second_per_npu": 9.901991894293033,
+     "tokens": 2302,
+     "step_seconds": 29.059809689992107,
+     "timings_seconds": {
+      "gen": 6.673576659988612,
+      "old_log_prob": 1.81064399999741,
+      "ref": 2.703412329996354,
+      "adv": 0.0702207099966472,
+      "update_actor": 10.531630180004868,
+      "update_weights": 7.215790629998082,
+      "step": 29.059809689992107
+     }
+    },
+    "4": {
+     "tokens_per_second_per_npu": 10.517235938155585,
+     "tokens": 2414,
+     "step_seconds": 28.69099845000892,
+     "timings_seconds": {
+      "gen": 6.680401139994501,
+      "old_log_prob": 1.8112250300036976,
+      "ref": 2.657085750004626,
+      "adv": 0.06956437999906484,
+      "update_actor": 10.429351570011931,
+      "update_weights": 6.982259249998606,
+      "step": 28.69099845000892,
+      "testing": 6.632964260003064
+     }
+    }
+   },
+   "hbm": {
+    "peak_gib_per_device": {
+     "0": 58.8564453125,
+     "1": 58.5849609375,
+     "2": 58.5859375,
+     "3": 58.5859375,
+     "4": 58.587890625,
+     "5": 58.5849609375,
+     "6": 58.5859375,
+     "7": 58.5869140625
+    },
+    "samples": 166,
+    "error": "Command '['npu-smi', 'info']' timed out after 5 seconds"
+   }
+  }
+ },
+ "g002-01": {
+  "rep-0": {
+   "devices": "0,1,2,3,4,5,6,7",
+   "score": 0.0,
+   "median_throughput": 9.901570785294942,
+   "elapsed_seconds": 738.8453498899908,
+   "actor_allocator_peak_gib": {
+    "allocated": 28.5204119682312,
+    "reserved": 30.9453125
+   },
+   "kernel_active": false,
+   "steps": {
+    "1": {
+     "tokens_per_second_per_npu": 0.9291127001025978,
+     "tokens": 2304,
+     "step_seconds": 309.9731603800028,
+     "timings_seconds": {
+      "gen": 26.12994735999382,
+      "old_log_prob": 62.315046970004914,
+      "ref": 2.601501030003419,
+      "adv": 0.07597943001019303,
+      "update_actor": 210.38654503000726,
+      "update_weights": 8.400223439995898,
+      "step": 309.9731603800028
+     }
+    },
+    "2": {
+     "tokens_per_second_per_npu": 7.2453429196968875,
+     "tokens": 2430,
+     "step_seconds": 41.923481520003406,
+     "timings_seconds": {
+      "gen": 6.827343709999695,
+      "old_log_prob": 1.86371859999781,
+      "ref": 3.823777230005362,
+      "adv": 0.07339818999753334,
+      "update_actor": 21.233720799995353,
+      "update_weights": 8.037377090004156,
+      "step": 41.923481520003406
+     }
+    },
+    "3": {
+     "tokens_per_second_per_npu": 9.901570785294942,
+     "tokens": 2301,
+     "step_seconds": 29.04842132999329,
+     "timings_seconds": {
+      "gen": 6.823663739996846,
+      "old_log_prob": 1.7528073799912818,
+      "ref": 2.5564104999939445,
+      "adv": 0.07432477999827825,
+      "update_actor": 9.74300174000382,
+      "update_weights": 8.034228470001835,
+      "step": 29.04842132999329
+     }
+    },
+    "4": {
+     "tokens_per_second_per_npu": 10.52819219032928,
+     "tokens": 2414,
+     "step_seconds": 28.661140920012258,
+     "timings_seconds": {
+      "gen": 6.691187450007419,
+      "old_log_prob": 1.7811449699947843,
+      "ref": 2.4180690700013656,
+      "adv": 0.0747129999945173,
+      "update_actor": 9.673572800005786,
+      "update_weights": 7.960908769993694,
+      "step": 28.661140920012258,
+      "testing": 6.589766609991784
+     }
+    }
+   },
+   "hbm": {
+    "peak_gib_per_device": {
+     "0": 58.45703125,
+     "1": 58.2060546875,
+     "2": 58.5498046875,
+     "3": 58.2734375,
+     "4": 58.2939453125,
+     "5": 58.29296875,
+     "6": 58.251953125,
+     "7": 58.2119140625
+    },
+    "samples": 221,
+    "error": "Command '['npu-smi', 'info']' timed out after 5 seconds"
+   }
+  },
+  "rep-1": {
+   "devices": "0,1,2,3,4,5,6,7",
+   "score": 0.0,
+   "median_throughput": 4.703118814443007,
+   "elapsed_seconds": 736.1810718100023,
+   "actor_allocator_peak_gib": {
+    "allocated": 28.5204119682312,
+    "reserved": 30.9453125
+   },
+   "kernel_active": false,
+   "steps": {
+    "1": {
+     "tokens_per_second_per_npu": 1.6333212203433316,
+     "tokens": 2304,
+     "step_seconds": 176.32783828000538,
+     "timings_seconds": {
+      "gen": 25.37788642999658,
+      "old_log_prob": 8.63289127999451,
+      "ref": 2.6227792900026543,
+      "adv": 0.06652884000504855,
+      "update_actor": 117.32004464000056,
+      "update_weights": 22.240970750004635,
+      "step": 176.32783828000538
+     }
+    },
+    "2": {
+     "tokens_per_second_per_npu": 4.703118814443007,
+     "tokens": 2430,
+     "step_seconds": 64.58480255000177,
+     "timings_seconds": {
+      "gen": 6.805288379997364,
+      "old_log_prob": 2.026666159988963,
+      "ref": 37.25429996999446,
+      "adv": 0.0731560099957278,
+      "update_actor": 10.405030189998797,
+      "update_weights": 7.961946640003589,
+      "step": 64.58480255000177
+     }
+    },
+    "3": {
+     "tokens_per_second_per_npu": 4.478597420592386,
+     "tokens": 2302,
+     "step_seconds": 64.25002583999594,
+     "timings_seconds": {
+      "gen": 6.704246210007113,
+      "old_log_prob": 2.0312346999999136,
+      "ref": 37.02182515000459,
+      "adv": 0.07016557001043111,
+      "update_actor": 10.482425950001925,
+      "update_weights": 7.875346599990735,
+      "step": 64.25002583999594
+     }
+    },
+    "4": {
+     "tokens_per_second_per_npu": 4.870498942001381,
+     "tokens": 2414,
+     "step_seconds": 61.95463824000035,
+     "timings_seconds": {
+      "gen": 6.714718240007642,
+      "old_log_prob": 2.0584345099923667,
+      "ref": 22.315210760003538,
+      "adv": 0.07362563000060618,
+      "update_actor": 10.518037159999949,
+      "update_weights": 20.21012480999343,
+      "step": 61.95463824000035,
+      "testing": 6.5936552500061225
+     }
+    }
+   },
+   "hbm": {
+    "peak_gib_per_device": {
+     "0": 58.455078125,
+     "1": 58.2041015625,
+     "2": 58.3134765625,
+     "3": 58.25390625,
+     "4": 58.294921875,
+     "5": 58.2744140625,
+     "6": 58.232421875,
+     "7": 58.232421875
+    },
+    "samples": 197,
+    "error": "Command '['npu-smi', 'info']' timed out after 5 seconds"
+   }
+  }
+ },
+ "g002-02": {
+  "rep-0": {
+   "devices": "0,1,2,3,4,5,6,7",
+   "score": 0.0,
+   "median_throughput": 6.836191618748305,
+   "elapsed_seconds": 593.9766884199926,
+   "actor_allocator_peak_gib": {
+    "allocated": 28.104173183441162,
+    "reserved": 30.37109375
+   },
+   "kernel_active": false,
+   "steps": {
+    "1": {
+     "tokens_per_second_per_npu": 2.6376401504395233,
+     "tokens": 2304,
+     "step_seconds": 109.18851077998988,
+     "timings_seconds": {
+      "gen": 25.16760756999429,
+      "old_log_prob": 6.281489479995798,
+      "ref": 2.550798459997168,
+      "adv": 0.0727238999970723,
+      "update_actor": 67.7470454400027,
+      "update_weights": 7.302710620002472,
+      "step": 109.18851077998988
+     }
+    },
+    "2": {
+     "tokens_per_second_per_npu": 6.242991579116705,
+     "tokens": 2430,
+     "step_seconds": 48.65455865999684,
+     "timings_seconds": {
+      "gen": 6.799922610007343,
+      "old_log_prob": 1.886838339996757,
+      "ref": 4.3491363800130785,
+      "adv": 0.0698257600015495,
+      "update_actor": 10.39953542999865,
+      "update_weights": 25.092777689991635,
+      "step": 48.65455865999684
+     }
+    },
+    "3": {
+     "tokens_per_second_per_npu": 6.836191618748305,
+     "tokens": 2301,
+     "step_seconds": 42.07386452000355,
+     "timings_seconds": {
+      "gen": 6.725810200005071,
+      "old_log_prob": 1.8737479999981588,
+      "ref": 15.22134315999574,
+      "adv": 0.07179598999209702,
+      "update_actor": 10.731754640000872,
+      "update_weights": 7.390841860004002,
+      "step": 42.07386452000355
+     }
+    },
+    "4": {
+     "tokens_per_second_per_npu": 10.09326587756795,
+     "tokens": 2414,
+     "step_seconds": 29.896170740001253,
+     "timings_seconds": {
+      "gen": 6.70957228000043,
+      "old_log_prob": 1.919061270004022,
+      "ref": 2.974898550004582,
+      "adv": 0.07026889000553638,
+      "update_actor": 10.827789579998353,
+      "update_weights": 7.331759469991084,
+      "step": 29.896170740001253,
+      "testing": 6.612041900007171
+     }
+    }
+   },
+   "hbm": {
+    "peak_gib_per_device": {
+     "0": 58.5224609375,
+     "1": 58.248046875,
+     "2": 58.251953125,
+     "3": 58.2509765625,
+     "4": 58.26171875,
+     "5": 58.26171875,
+     "6": 58.26171875,
+     "7": 58.26171875
+    },
+    "samples": 135,
+    "error": "Command '['npu-smi', 'info']' timed out after 5 seconds"
+   }
+  },
+  "rep-1": {
+   "devices": "0,1,2,3,4,5,6,7",
+   "score": 0.0,
+   "median_throughput": 10.178278849914784,
+   "elapsed_seconds": 613.1539897499897,
+   "actor_allocator_peak_gib": {
+    "allocated": 28.104173183441162,
+    "reserved": 30.37109375
+   },
+   "kernel_active": false,
+   "steps": {
+    "1": {
+     "tokens_per_second_per_npu": 1.7303586068969714,
+     "tokens": 2304,
+     "step_seconds": 166.43948765999812,
+     "timings_seconds": {
+      "gen": 25.980772180002532,
+      "old_log_prob": 5.955302770002163,
+      "ref": 2.441309670000919,
+      "adv": 0.06908859999384731,
+      "update_actor": 124.6552069800091,
+      "update_weights": 7.275157060008496,
+      "step": 166.43948765999812
+     }
+    },
+    "2": {
+     "tokens_per_second_per_npu": 7.543429273147127,
+     "tokens": 2430,
+     "step_seconds": 40.266832099994645,
+     "timings_seconds": {
+      "gen": 6.703226199999335,
+      "old_log_prob": 1.6065229100058787,
+      "ref": 15.233438380004372,
+      "adv": 0.06622086999414023,
+      "update_actor": 9.40639406000264,
+      "update_weights": 7.1922164800053,
+      "step": 40.266832099994645
+     }
+    },
+    "3": {
+     "tokens_per_second_per_npu": 10.352610704224398,
+     "tokens": 2304,
+     "step_seconds": 27.819069819990546,
+     "timings_seconds": {
+      "gen": 6.769378490003874,
+      "old_log_prob": 1.554995919999783,
+      "ref": 2.820187799996347,
+      "adv": 0.07163229001162108,
+      "update_actor": 9.463587930003996,
+      "update_weights": 7.080296090003685,
+      "step": 27.819069819990546
+     }
+    },
+    "4": {
+     "tokens_per_second_per_npu": 10.178278849914784,
+     "tokens": 2414,
+     "step_seconds": 29.64646621000429,
+     "timings_seconds": {
+      "gen": 6.669162610007334,
+      "old_log_prob": 1.635962059997837,
+      "ref": 4.616713969997363,
+      "adv": 0.07049543000175618,
+      "update_actor": 9.314672979991883,
+      "update_weights": 7.284276949998457,
+      "step": 29.64646621000429,
+      "testing": 6.625073429997428
+     }
+    }
+   },
+   "hbm": {
+    "peak_gib_per_device": {
+     "0": 58.51953125,
+     "1": 58.2490234375,
+     "2": 58.251953125,
+     "3": 58.251953125,
+     "4": 58.2626953125,
+     "5": 58.2626953125,
+     "6": 58.2626953125,
+     "7": 58.26171875
+    },
+    "samples": 173,
+    "error": "Command '['npu-smi', 'info']' timed out after 5 seconds"
+   }
+  }
+ },
+ "selection.json": {
+  "selected": {
+   "tp": 4,
+   "pp": 1,
+   "ep": 8,
+   "micro": 1,
+   "recompute": "uniform",
+   "recompute_layers": 1,
+   "param_offload": true,
+   "optimizer": "cpu",
+   "optimizer_offload_fraction": 1.0,
+   "kernel": null,
+   "rollout_tp": 4,
+   "vpp": null,
+   "pipeline_group": null,
+   "pipeline_overlap": null,
+   "placement": null
+  },
+  "proposed": {
+   "tp": 4,
+   "pp": 1,
+   "ep": 8,
+   "micro": 1,
+   "recompute": "uniform",
+   "recompute_layers": 1,
+   "param_offload": true,
+   "optimizer": "cpu",
+   "optimizer_offload_fraction": 1.0,
+   "kernel": null,
+   "rollout_tp": 4,
+   "vpp": null,
+   "pipeline_group": null,
+   "pipeline_overlap": null,
+   "placement": null
+  },
+  "confirmation": null,
+  "hbm_cap_gib": 122.4,
+  "hbm_cap_source": {
+   "capacity_gib": 144.0,
+   "margin": 0.85,
+   "families": [
+    "950"
+   ]
+  },
+  "launch_args": [
+   "--tp",
+   "4",
+   "--pp",
+   "1",
+   "--ep",
+   "8",
+   "--micro",
+   "1",
+   "--recompute",
+   "uniform",
+   "--recompute-layers",
+   "1",
+   "--rollout-tp",
+   "4",
+   "--param-offload",
+   "--cpu-adam"
+  ],
+  "server_command": null
+ },
+ "pareto.json": [
+  {
+   "entry": {
+    "name": "baseline",
+    "config": {
+     "tp": 4,
+     "pp": 1,
+     "ep": 8,
+     "micro": 1,
+     "recompute": "uniform",
+     "recompute_layers": 1,
+     "param_offload": true,
+     "optimizer": "cpu",
+     "optimizer_offload_fraction": 1.0,
+     "kernel": null,
+     "rollout_tp": 4,
+     "vpp": null,
+     "pipeline_group": null,
+     "pipeline_overlap": null,
+     "placement": null
+    },
+    "metrics": {
+     "throughput": 8.927611084962454,
+     "peak_reserved_gib": 32.25390625,
+     "sampled_peak_hbm_gib": 59.1796875,
+     "memory_objective_gib": 59.1796875,
+     "accuracy": 0.0
+    },
+    "reason": null
+   },
+   "throughput": 8.927611084962454,
+   "peak_reserved_gib": 32.25390625,
+   "sampled_peak_hbm_gib": 59.1796875,
+   "memory_objective_gib": 59.1796875,
+   "accuracy": 0.0
+  },
+  {
+   "entry": {
+    "name": "g002-02",
+    "parent": "g001-02",
+    "config": {
+     "tp": 4,
+     "pp": 2,
+     "ep": 4,
+     "micro": 1,
+     "recompute": "uniform",
+     "recompute_layers": 1,
+     "param_offload": true,
+     "optimizer": "cpu",
+     "optimizer_offload_fraction": 1.0,
+     "kernel": null,
+     "rollout_tp": 8,
+     "vpp": null,
+     "pipeline_group": null,
+     "pipeline_overlap": null,
+     "placement": null
+    },
+    "metrics": {
+     "throughput": 8.507235234331546,
+     "peak_reserved_gib": 30.37109375,
+     "sampled_peak_hbm_gib": 58.5224609375,
+     "memory_objective_gib": 58.5224609375,
+     "accuracy": 0.0
+    },
+    "reason": null
+   },
+   "throughput": 8.507235234331546,
+   "peak_reserved_gib": 30.37109375,
+   "sampled_peak_hbm_gib": 58.5224609375,
+   "memory_objective_gib": 58.5224609375,
+   "accuracy": 0.0
+  }
+ ],
+ "selected-config.json": {
+  "tp": 4,
+  "pp": 1,
+  "ep": 8,
+  "micro": 1,
+  "recompute": "uniform",
+  "recompute_layers": 1,
+  "param_offload": true,
+  "optimizer": "cpu",
+  "optimizer_offload_fraction": 1.0,
+  "kernel": null,
+  "rollout_tp": 4,
+  "vpp": null,
+  "pipeline_group": null,
+  "pipeline_overlap": null,
+  "placement": null
+ },
+ "plan.json": {
+  "name": "g002-02",
+  "parent": "g001-02",
+  "config": {
+   "tp": 4,
+   "pp": 2,
+   "ep": 4,
+   "micro": 1,
+   "recompute": "uniform",
+   "recompute_layers": 1,
+   "param_offload": true,
+   "optimizer": "cpu",
+   "optimizer_offload_fraction": 1.0,
+   "kernel": null,
+   "rollout_tp": 8,
+   "vpp": null,
+   "pipeline_group": null,
+   "pipeline_overlap": null,
+   "placement": null
+  }
+ },
+ "experiment.json": {
+  "arguments": {
+   "mode": "train",
+   "model": "/mnt/weight/Qwen3-30B-A3B",
+   "output": "/data/verl-rsi/perf-950",
+   "devices": "0,1,2,3,4,5,6,7",
+   "base_config": null,
+   "candidate_config": null,
+   "generations": 2,
+   "width": 2,
+   "repeats": 2,
+   "confirms": 2,
+   "timeout": 1800,
+   "seed": 42,
+   "min_gain": 0.03,
+   "throughput_tradeoff": 0.03,
+   "work_tolerance": 0.1,
+   "data": "/data/verl-rsi/datasets",
+   "paired": false,
+   "placement_search": null,
+   "placement_variants": [
+    "rank",
+    "cpu",
+    "preferred",
+    "combined"
+   ],
+   "placement_cores": [
+    0
+   ],
+   "steps": 4,
+   "response": 64,
+   "val_samples": 32,
+   "memory_gib": 0,
+   "hbm_cap_gib": 122.4,
+   "hbm_interval": 2.0,
+   "memory_objective": "hbm",
+   "accuracy_tolerance": 0.02,
+   "kernel_report": null,
+   "kernel_search": 0,
+   "confirm_validation": "holdout.parquet",
+   "trace": null,
+   "profile_baseline": false,
+   "profile_final": false,
+   "profile_candidates": 0,
+   "profile_ranks": null,
+   "link_reference": null,
+   "trace_scope": null,
+   "hbm_cap_source": {
+    "capacity_gib": 144.0,
+    "margin": 0.85,
+    "families": [
+     "950"
+    ]
+   },
+   "link_reference_data": null,
+   "trace_scope_data": null,
+   "sources": {
+    "rsi_tree": "0cac543acf41f4c59cd1e20acb63808f2f34e1be45fe6607966dc87766acf67d"
+   },
+   "placement_plan_sha256": {},
+   "data_sha256": {
+    "/data/verl-rsi/datasets/holdout.parquet": "43f398826660e0f43505effbdd645f296f09c4ff60e9732fa866a215738111a6",
+    "/data/verl-rsi/datasets/train.parquet": "5133598333084129e834e1028b84106a141ebfb4eda31b695554a54b9f6c2c60",
+    "/data/verl-rsi/datasets/validation.parquet": "b8a2de41329ad02358fb8ce590f072cabd1a77fc05c6f5d618c634c510d5d50f"
+   }
+  },
+  "baseline": {
+   "tp": 4,
+   "pp": 1,
+   "ep": 8,
+   "micro": 1,
+   "recompute": "uniform",
+   "recompute_layers": 1,
+   "param_offload": true,
+   "optimizer": "cpu",
+   "optimizer_offload_fraction": 1.0,
+   "kernel": null,
+   "rollout_tp": 4,
+   "vpp": null,
+   "pipeline_group": null,
+   "pipeline_overlap": null,
+   "placement": null
+  },
+  "candidate": null,
+  "profile": null
+ }
+}
