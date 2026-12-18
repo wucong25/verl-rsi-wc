@@ -65,9 +65,10 @@ def emit(event):
 
 
 @contextlib.contextmanager
-def stage(name):
+def stage(name, source=None):
     token = uuid.uuid4().hex
     def record(event, **extra):
+        extra = {"source_binding": source, **extra}
         try:
             snapshot = boundary()
         except Exception as error:
@@ -75,8 +76,9 @@ def stage(name):
             if event != "error" and os.environ.get("RSI_TELEMETRY_MODE") != "light":
                 # Do not hide an asynchronous device error exposed by synchronize.
                 if event == "begin":
-                    emit({"event": "begin", "stage": name, "span": token, **snapshot})
+                    emit({"event": "begin", "stage": name, "span": token, "source_binding": source, **snapshot})
                 emit({"event": "error", "stage": name, "span": token, **snapshot,
+                      "source_binding": source,
                       "exception_type": type(error).__name__, "message": str(error)[-2000:]})
                 raise
         emit({"event": event, "stage": name, "span": token, **snapshot, **extra})
@@ -94,7 +96,7 @@ def stage(name):
         ACTIVE_STAGE.reset(active)
 
 
-def wrap(function, name):
+def wrap(function, name, source=None):
     if getattr(function, "_rsi_stage", False):
         return function
     last_sample = float("-inf")
@@ -106,7 +108,7 @@ def wrap(function, name):
             if now - last_sample < 2:
                 return contextlib.nullcontext()
             last_sample = now
-        return stage(name)
+        return stage(name, source)
 
     if inspect.iscoroutinefunction(function):
         @functools.wraps(function)
@@ -128,8 +130,9 @@ def patch(module):
         for method, name in methods.items():
             function = getattr(cls, method, None)
             if callable(function):
-                setattr(cls, method, wrap(function, name))
-                emit({"event": "hook", "target": module.__name__ + "." + cls_name + "." + method})
+                target = module.__name__ + "." + cls_name + "." + method
+                setattr(cls, method, wrap(function, name, target))
+                emit({"event": "hook", "target": target})
 
 
 def patch_microbatch(module):

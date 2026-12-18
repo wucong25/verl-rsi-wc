@@ -256,6 +256,7 @@ def execute(stage, arm, config, timeout, snapshot, allowed_fields=None, configur
                       "rollout_scheduler": report.get("rollout_scheduler", {}),
                       "actor_microbatch": report.get("actor_microbatch", {}),
                       "prompt_batches": report.get("prompt_batches", []),
+                      "worker_trace": report.get("worker_trace"),
                       "measurement_only": telemetry is True}
     elapsed = time.monotonic() - start
     if code_snapshot(stage) != snapshot:

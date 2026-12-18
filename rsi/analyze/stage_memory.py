@@ -162,6 +162,11 @@ def collect(directory, devices):
                                        for e in events if e.get("event") == "prompt_batch"],
                                       key=lambda e: (e["step"], e["sha256"]))
     result["malformed_event_files"] = malformed
+    if not malformed:
+        from .observed_dag import worker_trace
+        trace_summary = worker_trace(events)
+        if trace_summary:
+            result["worker_trace"] = trace_summary
     if malformed:
         result["stage_hbm_gib"] = {}
         result["missing_stages"] = list(STAGES)

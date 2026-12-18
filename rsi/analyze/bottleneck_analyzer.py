@@ -21,6 +21,23 @@ STAGE_AXES = {"gen": ("max_seqs", "prefill_tokens", "rollout_tp", "kv_utilizatio
               "old_log_prob": ("tp", "micro_tokens")}
 
 
+def trace_hints(trace):
+    """Active-time evidence can suggest probes without proving exposed loss."""
+    axes_by_kind = {"compute": ("micro_tokens", "tp", "recompute_layers"),
+                    "communication": ("tp", "ep", "overlap_grad_reduce"),
+                    "h2d": ("param_offload", "optimizer_offload"),
+                    "d2h": ("param_offload", "optimizer_offload"),
+                    "weight_sync": STAGE_AXES["weight_sync"],
+                    "rollout": STAGE_AXES["gen"], "scheduler": ("max_seqs", "prefill_tokens")}
+    hints = []
+    for kind, seconds in trace.get("active_seconds_by_kind", {}).items():
+        if kind in axes_by_kind and seconds > 0:
+            axes = axes_by_kind[kind]
+            hints.append({"kind": kind, "active_seconds": seconds, "confidence": "activity_only",
+                          "actions": [PATHS[a] for a in axes if a in PATHS], "exposed_fraction": None})
+    return sorted(hints, key=lambda row: -row["active_seconds"])
+
+
 def diagnose(observation: RuntimeObservation) -> dict:
     metrics = observation.metrics
     findings = []

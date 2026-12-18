@@ -3,15 +3,19 @@ import argparse
 from dataclasses import asdict
 from pathlib import Path
 
-from rsi.analyze.bottleneck_analyzer import diagnose
+from rsi.analyze.bottleneck_analyzer import diagnose, trace_hints
 from rsi.analyze.inputs import load_document
 from rsi.record.io import write
 from rsi.runtime.runtime_collector import collect
 
 
 def report(result, profiler=None):
-    observation = collect(result.get("result", result), profiler)
-    return {"runtime": asdict(observation), "diagnosis": diagnose(observation)}
+    data = result.get("result", result)
+    observation = collect(data, profiler)
+    output = {"runtime": asdict(observation), "diagnosis": diagnose(observation)}
+    if data.get("worker_trace"):
+        output["worker_trace"] = data["worker_trace"]
+    return output
 
 
 def main():
@@ -20,17 +24,30 @@ def main():
     parser.add_argument("--profiler", type=Path, help="Normalized metrics with source and measurement basis")
     parser.add_argument("--cann-directory", type=Path, help="MindStudio/CANN export for a single observation")
     parser.add_argument("--allocator-windows", type=Path, help="Matched JSON windows from memory_estimator.profiler.verl_trace")
+    parser.add_argument("--event-trace", type=Path, help="Aligned normalized profiler events with explicit dependencies")
+    parser.add_argument("--chrome-trace", type=Path, help="Single Torch/Kineto Chrome trace")
+    parser.add_argument("--trace-bindings", type=Path, help="Explicit category/name bindings and scored window")
     parser.add_argument("--v7-replay", action="store_true", help="Diagnose measured archive rows without candidate re-execution")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     data = load_document(args.input)
     if args.v7_replay:
-        if args.profiler or args.cann_directory or args.allocator_windows:
+        if args.profiler or args.cann_directory or args.allocator_windows or args.event_trace or args.chrome_trace or args.trace_bindings:
             parser.error("Profiler evidence must be scoped to one observation")
         result = {"mode": "historical_diagnosis_replay", "rows": [
             {"trial": row["trial"], **report(row["observation"])} for row in data["search"]["rows"]]}
     else:
         result = report(data, load_document(args.profiler) if args.profiler else None)
+        if args.event_trace:
+            from rsi.analyze.observed_dag import analyze_trace
+            result["observed_dag"] = analyze_trace(load_document(args.event_trace))
+        if bool(args.chrome_trace) != bool(args.trace_bindings) or (args.chrome_trace and args.event_trace):
+            parser.error("Use a Chrome trace with bindings, or one normalized event trace")
+        if args.chrome_trace:
+            from rsi.analyze.observed_dag import chrome_trace
+            result["observed_dag"] = chrome_trace(load_document(args.chrome_trace), load_document(args.trace_bindings))
+        if "observed_dag" in result:
+            result["trace_hints"] = trace_hints(result["observed_dag"])
         if args.cann_directory:
             from rsi.plugins.hardware.bandwidth import summarize
             # Keep rank-local active/elapsed event summaries distinct from
