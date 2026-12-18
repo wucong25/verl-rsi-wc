@@ -188,7 +188,8 @@ def campaign(args):
     if getattr(args, "auto_evolve", False):
         settings = ("target_rate", "target_gain", "confirmations", "plateau_rounds", "memory_probes", "gain_audits")
         evolution = EvolutionGoal(**{name: getattr(args, name) for name in settings if getattr(args, name) is not None},
-                                  bottleneck_search=getattr(args, "bottleneck_search", False))
+                                  bottleneck_search=getattr(args, "bottleneck_search", False),
+                                  bayesian_search=getattr(args, "bayesian_search", False))
     elif any(getattr(args, name, None) is not None
              for name in ("target_rate", "target_gain", "confirmations", "plateau_rounds", "memory_probes", "gain_audits")):
         raise ValueError("Evolution settings require --auto-evolve")
@@ -198,7 +199,9 @@ def campaign(args):
     if benchmark_arm:
         if not args.space or getattr(args, "evolve_neighbors", False):
             raise ValueError("Benchmark requires an explicit fixed --space")
-        evolution = EvolutionGoal(benchmark_arm=benchmark_arm)
+        evolution = EvolutionGoal(benchmark_arm=benchmark_arm, bayesian_search=getattr(args, "bayesian_search", False))
+    if getattr(args, "bayesian_search", False) and not (benchmark_arm or evolution and evolution.bottleneck_search):
+        raise ValueError("--bayesian-search requires a benchmark arm or --auto-evolve --bottleneck-search")
     target_kwargs = {"telemetry": "paired"} if evolution else {}
     target = FrozenVerlTarget(stage, context, space, adapter, verify_stage_context,
                               validate_composed, enrich, LAUNCH_FIELDS, **target_kwargs)
@@ -287,6 +290,8 @@ def main():
             sub.add_argument("--plateau-rounds", type=int, help="Rounds without >=0.5%% improvement (default: 3)")
             sub.add_argument("--bottleneck-search", action="store_true",
                              help="Select and learn search strategies from runtime diagnoses")
+            sub.add_argument("--bayesian-search", action="store_true",
+                             help="Enable matched-data posterior acquisition in adaptive search")
             sub.add_argument("--memory-probes", type=int, help="Measurement-only attempts within the total budget (default: 0)")
             sub.add_argument("--gain-audits", type=int, help="Near-cutoff attempts within the total budget (default: 0)")
             sub.add_argument("--min-gain", type=float, default=.03)

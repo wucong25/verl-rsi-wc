@@ -27,6 +27,7 @@ class EvolutionGoal:
     gain_audits: int = 0
     bottleneck_search: bool = False
     benchmark_arm: str | None = None
+    bayesian_search: bool = False
 
 
 @dataclass(frozen=True)

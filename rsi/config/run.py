@@ -26,6 +26,8 @@ def validate(spec: RunSpec):
         raise ValueError("Invalid throughput stop target")
     if spec.evolution:
         goal = spec.evolution
+        if goal.bayesian_search and not (goal.benchmark_arm or goal.bottleneck_search):
+            raise ValueError("Bayesian search requires bottleneck policy or a shared benchmark protocol")
         targets = [v for v in (goal.target_rate, goal.target_gain) if v is not None]
         if goal.benchmark_arm:
             if (goal.benchmark_arm not in BENCHMARK_ARMS or targets or spec.evolve_neighbors

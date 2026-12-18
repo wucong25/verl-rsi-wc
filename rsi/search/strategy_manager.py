@@ -7,7 +7,7 @@ from statistics import median
 from rsi.core.identity import key
 
 
-ARMS = ("adaptive_random", "adaptive_local", "adaptive_tpe", "adaptive_physics")
+ARMS = ("adaptive_random", "adaptive_local", "adaptive_tpe", "adaptive_physics", "adaptive_bayesian")
 ORDERED_AXES = {"kv_utilization", "max_seqs", "micro_tokens", "prefill_tokens"}
 
 
@@ -73,7 +73,7 @@ def local_measurements(local, samples, profile, best_rate):
 
 
 def choose(ranking, history, completed, axes, profile, qualified, baseline_rate, trusted, seed,
-           fixed_tpe=False, comparable=None):
+           fixed_tpe=False, comparable=None, bayesian=False):
     pool = sorted((row for row in ranking if not row["blocked"] and row["memory_safe_estimate"]
                    and (fixed_tpe or not row.get("gain_deferred"))), key=lambda row: key(profile(row["config"])))
     if not pool:
@@ -110,9 +110,14 @@ def choose(ranking, history, completed, axes, profile, qualified, baseline_rate,
     # from dominating the density fit.
     groups = {}
     matched = {}
+    feasibility_groups = defaultdict(list)
     for row in history:
         result = row["result"]
-        if not result.get("measurement_only") and not result.get("gain_audit") and qualified(result):
+        ordinary = not result.get("measurement_only") and not result.get("gain_audit")
+        if ordinary and bayesian and comparable is not None and comparable(result):
+            shape = profile(row["config"])
+            feasibility_groups[key(shape)].append((shape, qualified(result)))
+        if ordinary and qualified(result):
             shape = profile(row["config"])
             identity = key(shape)
             groups.setdefault(identity, (shape, []))[1].append(result["throughput"])
@@ -157,6 +162,33 @@ def choose(ranking, history, completed, axes, profile, qualified, baseline_rate,
             tpe_score(profile(row["config"]), good, poor, axes),
             -row["predicted_seconds"] if fixed_tpe or trusted or comparable is None else 0.))
 
+    posterior_scores = {}
+    posterior_validation = None
+    if bayesian and comparable is not None and len(matched_samples) >= 4 and not fixed_tpe:
+        from .bayesian import GainPosterior, feasibility, validate_prefix
+        # Include every varying execution axis, not only the diagnosed axis.
+        shapes = [shape for shape, _ in matched_samples] + [profile(row["config"]) for row in pool]
+        varying = sorted(axis for axis in shapes[0] if len({key(shape.get(axis)) for shape in shapes}) > 1)
+        model = GainPosterior(matched_samples, baseline_rate, varying)
+        posterior_validation = validate_prefix([(shape, rates[0]) for shape, rates in matched.values()],
+                                               baseline_rate, varying)
+        feasibility_samples = [(rows[0][0], sum(passed for _, passed in rows)/len(rows))
+                               for rows in feasibility_groups.values()]
+        for row in pool:
+            shape = profile(row["config"])
+            median_rate, sigma = model.predict(shape)
+            acquisition = expected_gain_per_second(median_rate, best, sigma,
+                                                   row["predicted_seconds"], row.get("risk_heuristic", 0.))
+            constraint_weight = feasibility(shape, feasibility_samples, varying)
+            # Untrusted ordering uses posterior information value rather than
+            # treating an unvalidated surrogate mean as an actual gain.
+            score = constraint_weight*(acquisition if posterior_validation["trusted"] else
+                                       sigma*(1-row.get("risk_heuristic", 0.))/row["predicted_seconds"])
+            posterior_scores[key(shape)] = {"median_rate": median_rate, "sigma_log_rate": sigma,
+                                            "expected_gain_per_second": acquisition,
+                                            "feasibility_weight": constraint_weight, "score": score}
+        choices["adaptive_bayesian"] = max(pool, key=lambda row: posterior_scores[key(profile(row["config"]))]["score"])
+
     total = sum(v[0] for v in evidence.values())
     indices = {}
     for arm in choices:
@@ -173,4 +205,6 @@ def choose(ranking, history, completed, axes, profile, qualified, baseline_rate,
                                 "tpe_distinct_configs": len(samples), "axes": list(axes),
                                 "physics_expected_gain_per_second": physics_scores,
                                 "matched_distinct_configs": len(matched_samples),
-                                "local_measured_evidence": measured}
+                                "local_measured_evidence": measured,
+                                "bayesian_acquisition": posterior_scores,
+                                "bayesian_validation": posterior_validation}
