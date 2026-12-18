@@ -146,6 +146,9 @@ class AutoEvolutionTests(unittest.TestCase):
             self.assertEqual(comparison["per_seed"][2]["common_seconds"], 2.)
             self.assertEqual(comparison["distinct_selected"], 1)
             self.assertEqual(comparison["seeds_with_distinct_adaptive_random_sequences"], 0)
+            paired = compare([run for run in runs if run.name.endswith(("-random", "-adaptive"))], paired=True)
+            self.assertEqual(paired["paired_gain_interval"]["ci95"], [0., 0.])
+            self.assertTrue(paired["paired_gain_interval"]["small_sample_exploratory"])
             self.assertEqual(comparison["per_seed"][2]["coverage"]["adaptive"]["rounds"][0]
                              ["admissible_distinct"], 1)
             protocol = json.loads((runs[0]/"protocol.json").read_text())
@@ -165,6 +168,16 @@ class AutoEvolutionTests(unittest.TestCase):
                 self.assertEqual(ledger["stop"], "attempt_budget")
                 self.assertFalse(ledger["evolution"]["confirmed"])
                 self.assertEqual(calls, [BASE, self.fast, self.fast])
+
+    def test_paired_search_rejects_mismatched_prompt_but_charges_attempt(self):
+        from rsi.cli.efficiency import evaluate
+        report = evaluate(self.ctx, {"config": BASE, "result": self.baseline}, [],
+                          [{"task_id": task_id(self.ctx), "config": self.fast,
+                            "result": self.result(30., receipt="different")}],
+                          max_peak_gib=62., require_prompt_match=True)
+        self.assertEqual(report["prompt_mismatches"], 1)
+        self.assertEqual(report["best_rate_including_baseline"], 10.)
+        self.assertEqual(report["seconds"], 2.)
 
     def test_historical_hit_only_nominates_fresh_trials(self):
         goal = EvolutionGoal(target_rate=11.)

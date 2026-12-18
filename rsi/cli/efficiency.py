@@ -5,10 +5,12 @@ from collections import defaultdict
 
 from rsi.core.metrics import eligible
 from rsi.evaluate.search_metrics import ordering, memory_metrics
+from rsi.evaluate.pareto import frontier
+from rsi.core.workload import prompt_receipt
 
 
 def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon=None,
-             require_reward=True, max_peak_gib=None, separate_learning=False):
+             require_reward=True, max_peak_gib=None, separate_learning=False, require_prompt_match=False):
     """Compare only forecasts reproduced from their exact pre-run prefix."""
     from rsi.knowledge.evolution import EvolvingFeedbackModel
     from rsi.analyze.inputs import apply_candidate, task_id
@@ -30,6 +32,12 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
     feasible = device_oom = boundary_count = boundary_oom = exceptions = 0
     censored = []
     gain_audit_attempts = gain_audit_measured = gain_false_rejections = 0
+    expected_prompt = prompt_receipt(base)
+    if require_prompt_match and not expected_prompt:
+        raise ValueError("Paired search evaluation requires a verified baseline prompt receipt")
+    prompt_mismatches = 0
+    pareto_rows = [{"identity": fingerprint(apply_candidate(context["script"], baseline["config"])),
+                    "result": base}]
     for row in attempts:
         if row.get("task_id") != prefix[0]["task_id"]:
             raise ValueError("Mismatched workload")
@@ -48,6 +56,9 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
         ooms += result["status"] == "oom"
         ok = eligible(result, base, capacity if max_peak_gib is None else max_peak_gib,
                       require_reward=require_reward)
+        if require_prompt_match and ok and prompt_receipt(result) != expected_prompt:
+            prompt_mismatches += 1
+            ok = False
         failures += not ok
         if result.get("gain_audit"):
             gain_audit_attempts += 1
@@ -56,6 +67,13 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
         if ok and not probe and not result.get("gain_audit"):
             best = max(best, result["throughput"])
             accepted += 1
+            if not expected_prompt or prompt_receipt(result) == expected_prompt:
+                # Even throughput-only studies preserve baseline quality for
+                # this separately reported multi-objective frontier.
+                if eligible(result, base, capacity if max_peak_gib is None else max_peak_gib,
+                            require_reward=True):
+                    pareto_rows.append({"identity": fingerprint(apply_candidate(context["script"], row["config"])),
+                                        "result": result})
         forecast = row.get("forecast")
         matched = False
         if forecast and row.get("forecast_origin") == "pre_run":
@@ -118,6 +136,10 @@ def evaluate(context, baseline, prior, attempts, *, reference_rate=None, horizon
                                   constant=errors(decision_control)),
             "ordering": ordering(pairs), "memory": {s: memory_metrics(v) for s,v in memory.items()},
             "distinct_config_ordering": ordering(config_pairs),
+            "required_prompt_match": require_prompt_match, "prompt_mismatches": prompt_mismatches,
+            "pareto": dict(frontier(pareto_rows), prompt_receipts_required=bool(expected_prompt),
+                           quality_gate="baseline reward tolerance and memory/workload checks",
+                           kl_gate="unavailable in this frozen target"),
             "boundary": dict(attempts=boundary_count, oom=boundary_oom, verified_aggregate_exceptions=exceptions),
             "gain_audit": {"attempts": gain_audit_attempts, "comparable_measurements": gain_audit_measured,
                            "false_rejections": gain_false_rejections,

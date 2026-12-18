@@ -3,6 +3,7 @@ import statistics
 from collections import defaultdict
 from itertools import combinations
 import math
+import random
 
 
 
@@ -47,10 +48,12 @@ def ordering(pairs, k=3):
 def memory_metrics(rows):
     under = [max(0., actual - estimate) for actual, estimate, _ in rows]
     excess = [max(0., actual - bound) for actual, _, bound in rows if bound is not None]
+    headroom = [bound-actual for actual, _, bound in rows if bound is not None]
     return {"n": len(rows), "mean_under_gib": statistics.mean(under) if under else None,
             "max_under_gib": max(under, default=None), "bounds": len(excess),
             "violation_rate": sum(x > 0 for x in excess)/len(excess) if excess else None,
-            "max_excess_gib": max(excess, default=None)}
+            "max_excess_gib": max(excess, default=None),
+            "mean_signed_headroom_gib": statistics.mean(headroom) if headroom else None}
 
 
 def compare_curves(curves):
@@ -79,3 +82,16 @@ def compare_curves(curves):
         scores[name] = dict(gain=best, time_weighted_gain=area/horizon, gain_auc_seconds=area,
                             time_to_percent_s=hits)
     return dict(common_seconds=horizon, scores=scores)
+
+
+def paired_interval(differences, seed=17, resamples=10000):
+    """Paired seed-level percentile bootstrap, not a trial-level bootstrap."""
+    if len(differences) < 2:
+        raise ValueError("At least two independent paired seeds required")
+    rng = random.Random(seed)
+    means = sorted(statistics.mean(rng.choices(differences, k=len(differences))) for _ in range(resamples))
+    low, high = means[int(.025*resamples)], means[min(resamples-1, int(.975*resamples))]
+    return {"pairs": len(differences), "mean": statistics.mean(differences),
+            "ci95": [low, high], "resamples": resamples, "seed": seed,
+            "small_sample_exploratory": len(differences) < 5,
+            "positive_lower_bound": low > 0}
