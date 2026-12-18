@@ -236,10 +236,16 @@ class IterativePhysicsPolicy(PhysicsPolicy):
             def qualified(result):
                 return eligible(result, baseline, threshold, require_reward=self.require_reward)
 
-            selection, allocation = select_strategy(ranking, self.observed, self.campaign_rows(),
+            receipt = prompt_receipt(baseline)
+            comparable = None
+            history = self.observed
+            if receipt and arm != "tpe" and not progress["ranking_trusted"]:
+                comparable = lambda result: prompt_receipt(result) == receipt
+                history = [{"config": self.base, "result": baseline}, *history]
+            selection, allocation = select_strategy(ranking, history, self.campaign_rows(),
                                                      axes, self.profile, qualified, baseline["throughput"],
                                                      progress["ranking_trusted"], self.seed + len(self.observed)*8191,
-                                                     fixed_tpe=arm == "tpe")
+                                                     fixed_tpe=arm == "tpe", comparable=comparable)
             audit["adaptive_allocation"] = allocation
             if selection:
                 arm, row = selection

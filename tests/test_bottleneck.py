@@ -12,6 +12,7 @@ from rsi.evaluate.search_metrics import ordering
 from rsi.runtime.allocator_evidence import summarize
 from rsi.runtime.runtime_collector import collect
 from rsi.runtime import stage_telemetry
+from rsi.plugins.registry import command
 from rsi.search.strategy_manager import choose, expected_gain_per_second, tpe_score
 
 
@@ -113,3 +114,39 @@ class RuntimeDiagnosisTest(unittest.TestCase):
         self.assertNotIn("adaptive_physics", audit["indices"])
         self.assertGreater(tpe_score({"max_seqs": 256}, [{"max_seqs": 256}], [{"max_seqs": 32}], ["max_seqs"]),
                            tpe_score({"max_seqs": 32}, [{"max_seqs": 256}], [{"max_seqs": 32}], ["max_seqs"]))
+
+    def test_untrusted_local_prefers_matched_neighborhood_and_avoids_weak_bracket(self):
+        def candidate(kv, predicted_seconds, safe=True):
+            return {"config": {"kv_utilization": kv, "micro_tokens": 8192},
+                    "blocked": False, "memory_safe_estimate": safe, "mutation_fields": ["kv_utilization"],
+                    "anchor_measured_rate": 135, "predicted_seconds": predicted_seconds}
+
+        def observed(kv, rate, matched=True, micro=8192, **result):
+            return {"config": {"kv_utilization": kv, "micro_tokens": micro},
+                    "result": dict(throughput=rate, matched=matched, **result)}
+
+        winner = candidate(.24, 155)
+        weak = candidate(.325, 140)
+        unsafe = candidate(.26, 130, False)
+        history = [observed(.25, 136), observed(.30, 133), observed(.35, 133.5),
+                   observed(.32, 200, matched=False), observed(.33, 210, micro=7168)]
+        completed = [observed(.30, 133, evolution_mode="adaptive_random", elapsed_seconds=1000)]
+        choice, audit = choose([weak, winner, unsafe], history, completed, ["kv_utilization"],
+                               dict, lambda _: True, 133., False, 8,
+                               comparable=lambda result: result["matched"])
+        self.assertEqual(choice, ("adaptive_local", winner))
+        self.assertEqual(audit["matched_distinct_configs"], 4)
+        records = {tuple(tuple(point) for point in row["neighbors"]): row
+                   for row in audit["local_measured_evidence"].values()}
+        self.assertTrue(records[((.30, 133), (.35, 133.5))]["weak_bracket"])
+        self.assertEqual(records[((.25, 136),)]["rate_proxy"], 136)
+
+        cheap = dict(candidate(.25, 160), prediction={"upper_peak_gib": 50})
+        close = dict(candidate(.55, 140), prediction={"upper_peak_gib": 61})
+        choice, _ = choose([close, cheap], [observed(.6, 133)], completed, ["kv_utilization"],
+                           dict, lambda _: True, 133., False, 8,
+                           comparable=lambda result: result["matched"])
+        self.assertEqual(choice, ("adaptive_local", cheap))
+
+    def test_efficiency_cli_is_registered(self):
+        self.assertEqual(command("efficiency").module, "rsi.cli.efficiency")
