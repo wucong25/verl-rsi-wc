@@ -9,11 +9,13 @@ import statistics
 from rsi.sandbox import process as subprocess
 import sys
 
+from rsi.plugins.hardware import chips
 from rsi.plugins.hardware.base import HardwareBackend
 
 ACL_HOST_REG_PINNED = 0x10000000
 ACL_MEMCPY_HOST_TO_DEVICE = 1
-LINK_COST = {"SIO": 0, "HCCS": 1, "HCCS_SW": 2, "PIX": 3, "PXB": 4, "PHB": 5, "SYS": 6}
+# Kept for backward compatibility; chips.GENERIC_LINK_COST is the union table.
+LINK_COST = chips.GENERIC_LINK_COST
 
 
 def smi(*args, required=False, timeout=15):
@@ -139,9 +141,11 @@ class AscendBackend(HardwareBackend):
             product = re.search(r"NPU Name\s*:\s*(\S[^\r\n]*)", board)
             firmware = re.search(r"Firmware Version\s*:\s*(\S+)", board)
             hbm = re.search(r"HBM Capacity\(MB\)\s*:\s*(\d+)", memory)
+            profile = chips.identify(device.get("chip_name"), product[1].strip() if product else None)
             return device | {
                 "pci_bdf": bdf[1].lower() if bdf else None,
                 "product_id": product[1].strip() if product else None,
+                "chip_family": profile.family if profile else None,
                 "firmware": firmware[1] if firmware else None,
                 "hbm_capacity_gib": int(hbm[1]) / 1024 if hbm else None,
             }
@@ -174,8 +178,8 @@ class AscendBackend(HardwareBackend):
             raise RuntimeError(f"H2D probe produced no report for device {device}")
         return json.loads(result.stdout.splitlines()[-1])["samples"]
 
-    def link_cost(self, link):
-        return LINK_COST.get(link, 7)
+    def link_cost(self, link, family=None):
+        return chips.link_cost(link, family)
 
     def rollout_order(self, devices, width):
         # The CANN runtime on the supported colocated vLLM path requires ascending IDs.

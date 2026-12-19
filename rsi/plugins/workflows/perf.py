@@ -585,6 +585,8 @@ def run(args):
         write_json(args.output / "selected-config.json", selected)
     write_json(args.output / "selection.json", {
         "selected": selected, "proposed": proposed, "confirmation": confirmed,
+        "hbm_cap_gib": getattr(args, "hbm_cap_gib", 0) or None,
+        "hbm_cap_source": getattr(args, "hbm_cap_source", None),
         "launch_args": training_args(selected) if selected and args.mode == "train" else None,
         "server_command": (perf_infer.server_command(args.model, 8000, selected, args.context)
                            if selected and args.mode == "infer" else None),
@@ -658,6 +660,7 @@ def main():
             cli.add_argument("--tail-regression", type=float, default=.10)
             cli.add_argument("--ngram", action="store_true")
     args = parser.parse_args()
+    args.hbm_cap_source = None
     if getattr(args, "link_reference", None) and not args.trace_scope:
         parser.error("--link-reference requires --trace-scope")
     if getattr(args, "trace_scope", None) and not args.trace:
@@ -669,6 +672,22 @@ def main():
     devices = args.devices.split(",")
     if len(set(devices)) != len(devices) or any(not item.isdecimal() or str(int(item)) != item for item in devices):
         parser.error("devices must be distinct nonnegative IDs")
+    if args.mode == "train" and args.memory_objective == "hbm" and not args.hbm_cap_gib:
+        # No explicit cap: derive one from the measured per-device HBM capacity
+        # of the detected chip family instead of any hardcoded generation.
+        from rsi.plugins.hardware import chips
+        from rsi.plugins.hardware.base import backend as hardware_backend
+        try:
+            details, _, _ = hardware_backend().discover_devices([int(item) for item in devices])
+            capacities = [info.get("hbm_capacity_gib") for info in details.values()]
+            if not capacities or not all(capacities):
+                raise ValueError("incomplete HBM capacity report")
+            args.hbm_cap_gib = chips.suggested_hbm_cap_gib(min(capacities))
+            args.hbm_cap_source = {"capacity_gib": min(capacities), "margin": 0.85,
+                                   "families": sorted({info.get("chip_family") or "unknown"
+                                                       for info in details.values()})}
+        except (ValueError, OSError) as error:
+            parser.error(f"--memory-objective hbm needs an explicit --hbm-cap-gib: {error}")
     if (min(args.width, args.repeats, args.confirms, args.timeout) < 1 or args.generations < 0
             or not 0 <= args.seed < 2**64 - 1
             or any(not 0 <= v < 1 for v in (args.work_tolerance, args.throughput_tradeoff, args.min_gain))):

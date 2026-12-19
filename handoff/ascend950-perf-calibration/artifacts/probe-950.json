@@ -1,0 +1,49 @@
+{
+  "device": "npu:0",
+  "device_name": "Ascend950DT_9581",
+  "gemm_samples": [
+    {
+      "shape": [
+        144,
+        512,
+        2048
+      ],
+      "tflops": 11.597151805632075,
+      "seconds": 2.604000474093482e-05
+    },
+    {
+      "shape": [
+        1152,
+        2048,
+        2048
+      ],
+      "tflops": 196.31641807805764,
+      "seconds": 4.922500374959782e-05
+    },
+    {
+      "shape": [
+        2048,
+        768,
+        2048
+      ],
+      "tflops": 160.65962553640838,
+      "seconds": 4.0099999750964344e-05
+    },
+    {
+      "shape": [
+        4096,
+        2048,
+        2048
+      ],
+      "tflops": 329.3686261093198,
+      "seconds": 0.00010432000999571756
+    }
+  ],
+  "h2d_gb_s": 99.89764302117999,
+  "d2h_gb_s": 99.93911238040954,
+  "hbm_gb_s": 2880.3632293055616,
+  "size_mib": 256,
+  "repeats": 10,
+  "scope": "BF16 torch.mm, uint8 device copy counts read+write, pinned host copies; wall time + synchronize",
+  "limits": "Synthetic rates; CPU NUMA follows caller binding. No collective or MoE grouped-GEMM claim."
+}
