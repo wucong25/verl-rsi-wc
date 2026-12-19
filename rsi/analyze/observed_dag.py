@@ -119,7 +119,8 @@ def chrome_trace(document, mapping):
         raise ValueError("Duplicate trace binding")
     start, end = mapping["window_ns"]
     events = []
-    for index, row in enumerate(document["traceEvents"]):
+    rows = document if isinstance(document, list) else document["traceEvents"]
+    for index, row in enumerate(rows):
         binding = bindings.get((row.get("cat"), row.get("name")))
         if row.get("ph") != "X" or binding is None:
             continue

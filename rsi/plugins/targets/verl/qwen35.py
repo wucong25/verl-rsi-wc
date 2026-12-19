@@ -124,29 +124,17 @@ def search_snapshot():
 
 
 def read_result(directory):
-    rows = {}
-    for line in (directory / "metrics.jsonl").read_text().splitlines():
-        row = json.loads(line)
-        if "perf/total_num_tokens" in row["data"]:
-            rows[int(row["step"])] = row["data"]
-    if set(rows) != {1, 2, 3, 4}:
-        raise ValueError(f"Incomplete four-step measurement: {sorted(rows)}")
-    steady = [rows[2], rows[3]]
+    from rsi.analyze.scored_metrics import read_steps, scored_metrics
+    steady = read_steps(directory)
     tokens = sum(r["perf/total_num_tokens"] for r in steady)
     seconds = sum(r["perf/time_per_step"] for r in steady)
     samples = [json.loads(line) for line in (directory / "hbm.jsonl").read_text().splitlines()]
     if len(samples) < 2 or any(len(r["hbm_gib"]) != 16 for r in samples):
         raise ValueError("Incomplete physical memory measurements")
-    phases = {p: statistics.mean(r["timing_s/" + p] for r in steady)
-              for p in ("gen", "update_actor", "old_log_prob", "ref")}
-    for phase in ("reward", "critic", "weight_sync", "checkpoint", "data_transfer"):
-        field = "timing_s/" + phase
-        if all(field in r for r in steady):
-            phases[phase] = statistics.mean(r[field] for r in steady)
     return {"status": "ok", "throughput": tokens / seconds / 16, "tokens": tokens,
             "reward": statistics.mean(r["critic/score/mean"] for r in steady),
             "hbm_gib": max(max(r["hbm_gib"].values()) for r in samples),
-            "phases": phases}
+            **scored_metrics(steady)}
 
 
 def stop_group(process):
@@ -273,22 +261,19 @@ def execute(stage, arm, config, timeout, snapshot, allowed_fields=None, configur
         return {"status": "invalid_measurement", "elapsed_seconds": elapsed, "memory": memory}
     # read_result also accepts historical per-sample records; current summary is
     # handled directly without manufacturing samples.
-    rows = {}
-    for line in (directory / "metrics.jsonl").read_text().splitlines():
-        row = json.loads(line)
-        if "perf/total_num_tokens" in row["data"]:
-            rows[int(row["step"])] = row["data"]
-    if set(rows) != {1, 2, 3, 4}:
+    from rsi.analyze.scored_metrics import read_steps, scored_metrics
+    try:
+        steady = read_steps(directory)
+        scores = scored_metrics(steady)
+    except (ValueError, KeyError, OSError):
         return {"status": "invalid_measurement", "elapsed_seconds": elapsed}
-    steady = [rows[2], rows[3]]
     tokens = sum(r["perf/total_num_tokens"] for r in steady)
     seconds = sum(r["perf/time_per_step"] for r in steady)
     return {"status": "ok", "elapsed_seconds": elapsed, "throughput": tokens / seconds / 16,
             **stage_data,
             "tokens": tokens, "reward": statistics.mean(r["critic/score/mean"] for r in steady),
             "hbm_gib": max(memory["peak_gib_per_device"].values()),
-            "phases": {p: statistics.mean(r["timing_s/" + p] for r in steady)
-                       for p in ("gen", "update_actor", "old_log_prob", "ref")}}
+            **scores}
 
 
 @contextmanager

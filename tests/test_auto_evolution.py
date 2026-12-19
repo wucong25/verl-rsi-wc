@@ -149,6 +149,7 @@ class AutoEvolutionTests(unittest.TestCase):
             paired = compare([run for run in runs if run.name.endswith(("-random", "-adaptive"))], paired=True)
             self.assertEqual(paired["paired_gain_interval"]["ci95"], [0., 0.])
             self.assertTrue(paired["paired_gain_interval"]["small_sample_exploratory"])
+            self.assertFalse(paired["supports_repeated_superiority"])
             self.assertEqual(comparison["per_seed"][2]["coverage"]["adaptive"]["rounds"][0]
                              ["admissible_distinct"], 1)
             protocol = json.loads((runs[0]/"protocol.json").read_text())
@@ -178,6 +179,35 @@ class AutoEvolutionTests(unittest.TestCase):
         self.assertEqual(report["prompt_mismatches"], 1)
         self.assertEqual(report["best_rate_including_baseline"], 10.)
         self.assertEqual(report["seconds"], 2.)
+
+    def test_paired_suite_reuses_baseline_and_completed_arms(self):
+        from argparse import Namespace
+        from rsi.analyze.bottleneck_analyzer import diagnose
+        from rsi.cli.paired_search import run as paired_run
+        from rsi.runtime.runtime_collector import collect
+        with TemporaryDirectory() as path:
+            stage = Path(path)
+            for name, value in (("ctx", self.ctx), ("space", [self.fast]),
+                                ("history", {"task_id": task_id(self.ctx), "records": []})):
+                (stage/f"{name}.json").write_text(json.dumps(value))
+            args = Namespace(context=stage/"ctx.json", space=stage/"space.json", history=stage/"history.json",
+                             stage=stage, output=stage/"paired", seed=[2, 1],
+                             trials=1, timeout=120, total_seconds=240, bayesian_search=True)
+            launches = []
+
+            def execute(spec):
+                launch, calls = self.campaign(spec.output, EvolutionGoal(benchmark_arm=spec.benchmark_arm,
+                    bayesian_search=True), [self.fast], iter([self.result(12.)]), attempts=1, seed=spec.seed,
+                    runtime_diagnosis=lambda result: diagnose(collect(result)))
+                launch()
+                launches.append((spec.seed, spec.benchmark_arm, calls))
+
+            report = paired_run(args, execute=execute, seal=lambda _: {"fixture": True})
+            self.assertEqual(report["adaptive_minus_random_gain"], [0., 0.])
+            self.assertEqual([(seed, arm, len(calls)) for seed, arm, calls in launches],
+                             [(1, "random", 2), (1, "adaptive", 1), (2, "adaptive", 2), (2, "random", 1)])
+            paired_run(args, execute=execute, seal=lambda _: {"fixture": True})
+            self.assertEqual(len(launches), 4)
 
     def test_historical_hit_only_nominates_fresh_trials(self):
         goal = EvolutionGoal(target_rate=11.)

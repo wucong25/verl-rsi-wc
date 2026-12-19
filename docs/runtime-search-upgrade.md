@@ -32,9 +32,13 @@ python -m rsi diagnose --input "$RUN/trial-001/observation.json" \
   --event-trace aligned-events.json --output diagnosis.json
 python -m rsi diagnose --input "$RUN/trial-001/observation.json" \
   --chrome-trace trace.json --trace-bindings bindings.json --output diagnosis.json
+python -m rsi diagnose --input observation.json --cann-db ascend_pytorch_profiler.db \
+  --cann-window-ns "$START_NS" "$END_NS" --output cann-diagnosis.json
 ```
 
 归一化事件 JSON 使用 schema 1、clock_domain、window_ns 两个整数时间边界及 events 列表。每条事件声明 id、phase、kind、source、lane、start_ns、end_ns 与可选 after。只有明确独占的 lane 才能声明 exclusive_lanes。kind 包括 compute、communication、h2d、d2h、weight_sync、rollout、scheduler、worker_scope、other。Chrome trace 绑定文件使用 clock_domain、window_ns、bindings，其中每项包含 category、name、kind、phase、source。仅导入完整的 X 类事件及精确名称匹配。不同设备或主机的时钟对齐需要采集侧证据。
+
+CANN SQLite 适配器使用只读连接，通过 TASK 与 COMPUTE_TASK_INFO、COMMUNICATION_TASK_INFO、MEMCPY_INFO 的实际任务 ID 关联分类。窗口内只统计完整任务，单次最多 50,000 条；没有明确归属的任务单列。跨流及 host/device 因果关系、RL 阶段归因需要独立的同步证据。
 
 ## 后验寻优与安全
 
@@ -55,13 +59,34 @@ python -m rsi physics campaign --benchmark-arm adaptive --bayesian-search \
 python -m rsi efficiency "$RUN"
 python -m rsi benchmark --paired --run "$RANDOM_1" --run "$RSI_1" \
   --run "$RANDOM_2" --run "$RSI_2" --output paired.json
+python -m rsi paired-search --context ctx.json --history enriched-history.json \
+  --space space.json --stage "$STAGE" --output "$SUITE" --bayesian-search \
+  --seed "$SEED_1" --seed "$SEED_2" --trials "$TRIALS" \
+  --timeout "$TIMEOUT" --total-seconds "$BUDGET_PER_ARM"
 ```
 
 Pareto 前沿最大化有效吞吐和 Reward、最小化实际步时与峰值显存。只使用质量、工作量和显存合格的实测记录。重复配置以中位数表示吞吐及步时，峰值取最大实测值。固定历史目标缺少独立 KL 校验，前沿不授权自动采纳。
 
 配对比较保持硬件、模型、数据、历史前缀、预算、候选空间和完整源码封存一致；启用后验时 random 和 adaptive 均传相同的开关。每个 seed 比较相同实际候选耗时，prompt 签名不匹配的候选计入耗时但不能成为赢家。bootstrap 按配对 seed 重采样，报告 95% 区间、单位设备小时收益区间及小样本提示。建议至少五个独立 seed，完整训练仍需复测。
 
+paired-search 交替两组的实验先后顺序，每个 seed 首组实测一次基线，第二组复用同一封存测量。两组账本均计入相同基线成本。完整性检查或零候选停止会中止套件，已完成的 arm 在恢复时不会重复执行。
+
 历史 6 轮实际原始记录回放包含 11,906 条已闭合 worker span，原始数据缺少显式跨流依赖边。实测 Pareto 前沿包含五个配置，覆盖吞吐、Reward 与 HBM 的不同权衡；其中最高吞吐为 136.12，最低 HBM 为 40.57 GiB。启用贝叶斯策略的固定历史前缀回放仍在第二轮提出已测最佳配置，第三轮起提出不同的候选。新候选未实际运行，不能用原实验的后续测量计算新策略收益。
+
+历史 Ascend CANN Profiler 单 rank 的 0.5 秒窗口回放解析出 19,198 个任务。通信活动并集 186.56 ms、计算活动并集 44.87 ms、D2H 活动并集 0.18 ms。原始记录缺少跨流依赖，不能判断通信暴露占比。
+
+## 恢复已测阶段与低保真代理验证
+
+```bash
+python -m rsi enrich-history --run "$RUN" --baseline-dir "$BASELINE_DIR" \
+  --output enriched-history.json
+```
+
+veRL V1 同步 trainer 的 step 包含 on_step_end 权重同步，原始日志键为 timing_s/update_weights。采集器增加该实际阶段及 advantage、可选 critic/reward/checkpoint 标签，同时保存 actor/ppo_kl、actor/kl_loss 与 rollout_corr/kl 等可用质量指标。KL 是日志观测，尚无独立 KL 准入阈值及梯度一致性验收。
+
+已恢复原基线和六个候选的标签，形成 48 条热启动历史。权重同步 18.18–19.18 秒/步，六个实测阶段加总与实际步时的差额约 0.12–0.15 秒。使用 examples/event-graph-verl-v1-sync.json 可回放该同步执行顺序。原始封存记录及其预测保持原样，恢复的阶段可用于下一轮模型重建。
+
+短前缀代理使用第二步实测吞吐，目标仍是第二、三步合并的评分吞吐，二者共享部分观测。对 7 个实测配置按顺序学习校准比例，前缀留出 3 个样本的 MAPE 为 0.41%，常数控制 0.85%，3 对排序均命中。样本量未达到预设提升门槛，当前未开启提前停止或低保真晋级，也没有真实算力节省数据。
 
 ## 后续验收
 

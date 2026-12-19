@@ -12,8 +12,8 @@ PROFILE_METRICS = {
     "gemm_active_s", "attention_active_s", "moe_active_s",
     "all_reduce_active_s", "all_gather_active_s", "all_to_all_active_s",
 }
-STAGES = ("gen", "update_actor", "old_log_prob", "ref", "reward", "critic",
-          "weight_sync", "checkpoint", "data_transfer", "other")
+STAGES = ("gen", "update_actor", "old_log_prob", "ref", "reward", "critic_values", "critic",
+          "weight_sync", "adv", "checkpoint", "data_transfer", "other")
 SCHEDULER = ("scheduler_ticks", "scheduled_sequences_mean", "running_requests_mean",
              "sequence_slot_occupancy", "completed_decode_requests")
 
@@ -28,7 +28,8 @@ def collect(result: dict, profiler: dict | None = None) -> RuntimeObservation:
     if result.get("status") == "ok":
         add("step_seconds", result.get("step_seconds"), "training_log", "scored_steps")
         for stage in STAGES:
-            add(f"stage.{stage}.seconds", result.get("phases", {}).get(stage), "training_log", "scored_steps")
+            add(f"stage.{stage}.seconds", result.get("phases", {}).get(stage),
+                result.get("phase_sources", {}).get(stage, "training_log"), "scored_steps")
     add("peak_hbm_gib", result.get("hbm_gib"), "device_sensor", "trial_peak_or_sampled_lower_bound")
     for stage, value in result.get("stage_hbm_gib", {}).items():
         add(f"stage.{stage}.hbm_gib", value, "stage_memory", "attributed_sensor_window")

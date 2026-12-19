@@ -12,6 +12,8 @@ class Command:
 COMMANDS = {
     "benchmark": Command("rsi.cli.benchmark", "Aggregate sealed multi-seed strategy comparisons", "offline"),
     "efficiency": Command("rsi.cli.efficiency", "Verify campaign receipts and report search efficiency", "offline"),
+    "enrich-history": Command("rsi.cli.enrich_history", "Recover scored phase evidence into warm-start history", "offline"),
+    "paired-search": Command("rsi.cli.paired_search", "Run a sequential paired random/adaptive suite", "controller-v1"),
     "diagnose": Command("rsi.cli.diagnose", "Normalize observed metrics and diagnose performance bottlenecks", "offline"),
     "source-audit": Command("rsi.cli.source_audit", "Verify source bindings for a resolved configuration", "offline"),
     "event-graph": Command("rsi.cli.event_graph", "Simulate RL event dependencies and resource lifetimes", "offline"),

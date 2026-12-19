@@ -87,14 +87,19 @@ def compare(directories, paired=False):
         per_seed[seed] = dict(common, runs=runs, coverage=observed,
                               distinct_selected=len({config for sequence in sequences for config in sequence}),
                               different_adaptive_random_sequences=separates_adaptive_random)
+    interval = paired_interval(deltas)
+    cost_interval = paired_interval(device_hour_deltas)
+    different = sum(row["different_adaptive_random_sequences"] for row in per_seed.values())
     return {"per_seed": per_seed, "adaptive_minus_random_gain": deltas,
-            "paired_gain_interval": paired_interval(deltas),
-            "paired_gain_per_device_hour_interval": paired_interval(device_hour_deltas),
+            "paired_gain_interval": interval,
+            "paired_gain_per_device_hour_interval": cost_interval,
+            "supports_repeated_superiority": (len(deltas) >= 5 and different == len(deltas)
+                                              and interval["positive_lower_bound"]
+                                              and cost_interval["positive_lower_bound"]),
             "median_adaptive_minus_random_gain": statistics.median(deltas),
             "adaptive_seed_wins": sum(delta > 0 for delta in deltas),
             "distinct_selected": len(distinct_configs),
-            "seeds_with_distinct_adaptive_random_sequences": sum(
-                row["different_adaptive_random_sequences"] for row in per_seed.values())}
+            "seeds_with_distinct_adaptive_random_sequences": different}
 
 
 def main():

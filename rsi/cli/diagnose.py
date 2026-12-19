@@ -27,12 +27,15 @@ def main():
     parser.add_argument("--event-trace", type=Path, help="Aligned normalized profiler events with explicit dependencies")
     parser.add_argument("--chrome-trace", type=Path, help="Single Torch/Kineto Chrome trace")
     parser.add_argument("--trace-bindings", type=Path, help="Explicit category/name bindings and scored window")
+    parser.add_argument("--cann-db", type=Path, help="One Ascend device-task profiler SQLite export")
+    parser.add_argument("--cann-window-ns", nargs=2, type=int, metavar=("START", "END"))
     parser.add_argument("--v7-replay", action="store_true", help="Diagnose measured archive rows without candidate re-execution")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     data = load_document(args.input)
     if args.v7_replay:
-        if args.profiler or args.cann_directory or args.allocator_windows or args.event_trace or args.chrome_trace or args.trace_bindings:
+        if (args.profiler or args.cann_directory or args.allocator_windows or args.event_trace
+                or args.chrome_trace or args.trace_bindings or args.cann_db or args.cann_window_ns):
             parser.error("Profiler evidence must be scoped to one observation")
         result = {"mode": "historical_diagnosis_replay", "rows": [
             {"trial": row["trial"], **report(row["observation"])} for row in data["search"]["rows"]]}
@@ -46,6 +49,11 @@ def main():
         if args.chrome_trace:
             from rsi.analyze.observed_dag import chrome_trace
             result["observed_dag"] = chrome_trace(load_document(args.chrome_trace), load_document(args.trace_bindings))
+        if bool(args.cann_db) != bool(args.cann_window_ns) or (args.cann_db and (args.chrome_trace or args.event_trace)):
+            parser.error("Use a bounded CANN database window or one other trace source")
+        if args.cann_db:
+            from rsi.plugins.hardware.cann_events import read_window
+            result["observed_dag"] = read_window(args.cann_db, *args.cann_window_ns)
         if "observed_dag" in result:
             result["trace_hints"] = trace_hints(result["observed_dag"])
         if args.cann_directory:
