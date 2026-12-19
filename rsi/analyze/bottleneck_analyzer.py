@@ -2,6 +2,7 @@
 from rsi.analyze.inputs import ALIASES, EXECUTION_FIELDS
 from rsi.core.runtime_observation import RuntimeObservation
 from dataclasses import asdict
+import math
 
 
 RULES = (
@@ -38,14 +39,14 @@ def trace_hints(trace):
     return sorted(hints, key=lambda row: -row["active_seconds"])
 
 
-def diagnose(observation: RuntimeObservation) -> dict:
+def diagnose(observation: RuntimeObservation, peak_limit_gib: float | None = None) -> dict:
     metrics = observation.metrics
     findings = []
 
     def finding(cause, stage, names, axes, loss=None):
         findings.append(dict(cause=cause, stage=stage, evidence=list(names),
                              measurements={name: asdict(metrics[name]) for name in names},
-                             confidence="moderate" if cause == "dominant_stage" else "supported",
+                             confidence="moderate" if cause in ("dominant_stage", "weight_sync_bound") else "supported",
                              axes=list(axes), actions=[PATHS[a] for a in axes if a in PATHS],
                              exposed_fraction=loss, expected_gain=None))
 
@@ -60,6 +61,31 @@ def diagnose(observation: RuntimeObservation) -> dict:
     if low and high and count and count.value >= 100 and low.value > 0 and high.value >= 3*low.value:
         finding("rollout_long_tail", "gen", ("rollout.p50_upper_s", "rollout.p99_upper_s",
                                             "rollout.completed_decode_requests"), STAGE_AXES["gen"])
+    # Device sensor peaks are lower bounds on instantaneous allocation. A peak
+    # close to the configured safety limit is actionable even when no stage is
+    # attributable; the fallback must not claim which phase caused it.
+    peak = metrics.get("peak_hbm_gib")
+    if peak_limit_gib is not None:
+        if not math.isfinite(peak_limit_gib) or peak_limit_gib <= 0:
+            raise ValueError("Invalid memory safety limit")
+        if peak and peak.kind == "measured" and peak.value >= .9 * peak_limit_gib:
+            memory_axes = {
+                "parameter_load": ("tp", "param_offload", "optimizer_offload"),
+                "gen": ("kv_utilization", "max_seqs", "rollout_tp", "prefill_tokens"),
+                "update_actor": ("micro_tokens", "recompute_layers", "optimizer_offload", "tp"),
+            }
+            attributed = [(stage, metrics.get(f"stage.{stage}.hbm_gib")) for stage in memory_axes]
+            attributed = [(stage, metric) for stage, metric in attributed
+                          if metric and metric.kind == "measured" and metric.value >= .9 * peak_limit_gib]
+            if attributed:
+                stage, metric = max(attributed, key=lambda pair: pair[1].value)
+                names = ("peak_hbm_gib", f"stage.{stage}.hbm_gib")
+            else:
+                stage, names = "unknown", ("peak_hbm_gib",)
+            finding("memory_capacity_bound", stage, names,
+                    memory_axes.get(stage, ("micro_tokens", "kv_utilization", "param_offload")))
+            findings[-1]["memory_safety_limit_gib"] = peak_limit_gib
+            findings[-1]["memory_headroom_gib"] = peak_limit_gib - peak.value
     step = metrics.get("step_seconds")
     stages = [(name, metric) for name, metric in metrics.items()
               if name.startswith("stage.") and name.endswith(".seconds")]
@@ -67,8 +93,13 @@ def diagnose(observation: RuntimeObservation) -> dict:
         name, metric = max(stages, key=lambda pair: pair[1].value)
         stage = name.split(".")[1]
         cause = "weight_sync_bound" if stage == "weight_sync" else "dominant_stage"
-        finding(cause, stage, (name,), STAGE_AXES.get(stage, ()),
-                metric.value/step.value if step and 0 < step.value >= metric.value else None)
-    findings.sort(key=lambda row: (row["confidence"] != "supported", -(row["exposed_fraction"] or 0)))
+        finding(cause, stage, (name,), STAGE_AXES.get(stage, ()))
+        # Stage wall durations may overlap. Preserve the observed ratio but
+        # do not treat it as exposed critical-path loss without causal evidence.
+        findings[-1]["stage_wall_fraction"] = (
+            metric.value / step.value if step and 0 < step.value >= metric.value else None
+        )
+    findings.sort(key=lambda row: (row["cause"] != "memory_capacity_bound",
+                                   row["confidence"] != "supported", -(row["exposed_fraction"] or 0)))
     return {"primary": findings[0] if findings else None, "secondary": findings[1:],
             "missing": list(observation.missing)}

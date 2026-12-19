@@ -9,10 +9,10 @@ from rsi.record.io import write
 from rsi.runtime.runtime_collector import collect
 
 
-def report(result, profiler=None):
+def report(result, profiler=None, peak_limit_gib=None):
     data = result.get("result", result)
     observation = collect(data, profiler)
-    output = {"runtime": asdict(observation), "diagnosis": diagnose(observation)}
+    output = {"runtime": asdict(observation), "diagnosis": diagnose(observation, peak_limit_gib=peak_limit_gib)}
     if data.get("worker_trace"):
         output["worker_trace"] = data["worker_trace"]
     return output
@@ -30,6 +30,7 @@ def main():
     parser.add_argument("--cann-db", type=Path, help="One Ascend device-task profiler SQLite export")
     parser.add_argument("--cann-window-ns", nargs=2, type=int, metavar=("START", "END"))
     parser.add_argument("--v7-replay", action="store_true", help="Diagnose measured archive rows without candidate re-execution")
+    parser.add_argument("--peak-limit-gib", type=float, help="Hardware memory safety limit for capacity diagnosis")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     data = load_document(args.input)
@@ -38,9 +39,9 @@ def main():
                 or args.chrome_trace or args.trace_bindings or args.cann_db or args.cann_window_ns):
             parser.error("Profiler evidence must be scoped to one observation")
         result = {"mode": "historical_diagnosis_replay", "rows": [
-            {"trial": row["trial"], **report(row["observation"])} for row in data["search"]["rows"]]}
+            {"trial": row["trial"], **report(row["observation"], peak_limit_gib=args.peak_limit_gib)} for row in data["search"]["rows"]]}
     else:
-        result = report(data, load_document(args.profiler) if args.profiler else None)
+        result = report(data, load_document(args.profiler) if args.profiler else None, args.peak_limit_gib)
         if args.event_trace:
             from rsi.analyze.observed_dag import analyze_trace
             result["observed_dag"] = analyze_trace(load_document(args.event_trace))

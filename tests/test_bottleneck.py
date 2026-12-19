@@ -81,6 +81,23 @@ class RuntimeDiagnosisTest(unittest.TestCase):
         self.assertIn("communication_exposed_ratio", report["missing"])
         self.assertTrue(report["primary"]["actions"])
 
+    def test_memory_capacity_diagnosis_uses_attributed_stage_and_hardware_limit(self):
+        row = dict(status="ok", step_seconds=100, phases={"gen": 70, "update_actor": 60},
+                   hbm_gib=59, stage_hbm_gib={"gen": 45, "update_actor": 58})
+        diagnosis = diagnose(collect(row), peak_limit_gib=62)
+        primary = diagnosis["primary"]
+        self.assertEqual(primary["cause"], "memory_capacity_bound")
+        self.assertEqual(primary["stage"], "update_actor")
+        self.assertEqual(primary["memory_headroom_gib"], 3)
+        self.assertIn("recompute_layers", primary["axes"])
+        self.assertIsNone(diagnosis["secondary"][0]["exposed_fraction"])
+        self.assertEqual(diagnosis["secondary"][0]["stage_wall_fraction"], .7)
+        row["stage_hbm_gib"] = {}
+        self.assertEqual(diagnose(collect(row), 62)["primary"]["stage"], "unknown")
+        self.assertEqual(diagnose(collect(row), 80)["primary"]["cause"], "dominant_stage")
+        with self.assertRaises(ValueError):
+            diagnose(collect(row), 0)
+
     def test_exposed_wall_fraction_requires_matched_basis(self):
         metric = {"value": .4, "source": "profiler", "basis": "step_wall_window"}
         metrics = {"communication_exposed_ratio": metric}

@@ -216,7 +216,7 @@ def campaign(args):
     if evolution and (evolution.bottleneck_search or benchmark_arm in ("tpe", "adaptive")):
         from rsi.analyze.bottleneck_analyzer import diagnose
         from rsi.runtime.runtime_collector import collect
-        policy_kwargs["runtime_diagnosis"] = lambda result: diagnose(collect(result))
+        policy_kwargs["runtime_diagnosis"] = lambda result: diagnose(collect(result), peak_limit_gib=peak_limit)
     return run(spec, target,
                lambda history: policy_type(context, space, adapter.BASE, args.seed, history, boundary,
                                            require_reward=require_reward, evolve_neighbors=evolve_neighbors,

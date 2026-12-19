@@ -91,3 +91,7 @@ veRL V1 同步 trainer 的 step 包含 on_step_end 权重同步，原始日志�
 ## 后续验收
 
 真实 Torch/CANN/HCCL 全链路采集与 profiler 事件跨流关联、端到端权重同步/H2D/D2H 暴露时间、异步执行的完整因果边、真实多保真 pilot-to-full 校准尚待接入。当前后端冻结训练步数与评分步骤，直接缩短步骤会改变评价协议，因此保留已有边界测量和普通实验的分开预算。完整 KL 与数值一致性校验也仍需独立证据。只有完成配对真机实验才能判断是否超过随机搜索。
+
+### Hardware capacity diagnosis
+
+The campaign passes the hardware-specific memory safety limit into runtime diagnosis. A measured peak at or above 90% of this limit prioritizes capacity-related axes. When attributed stage samples also reach that threshold, the diagnosis identifies the highest observed stage; otherwise the stage is unknown. The diagnostic threshold is a heuristic and does not change the existing hard memory gate. `rsi diagnose --peak-limit-gib 62` enables the same offline rule. Stage wall fractions are recorded independently of exposed critical-path fractions, since overlapping stages can exceed the step duration in aggregate.
