@@ -95,3 +95,7 @@ veRL V1 同步 trainer 的 step 包含 on_step_end 权重同步，原始日志�
 ### Hardware capacity diagnosis
 
 The campaign passes the hardware-specific memory safety limit into runtime diagnosis. A measured peak at or above 90% of this limit prioritizes capacity-related axes. When attributed stage samples also reach that threshold, the diagnosis identifies the highest observed stage; otherwise the stage is unknown. The diagnostic threshold is a heuristic and does not change the existing hard memory gate. `rsi diagnose --peak-limit-gib 62` enables the same offline rule. Stage wall fractions are recorded independently of exposed critical-path fractions, since overlapping stages can exceed the step duration in aggregate.
+
+### Validation (2026-12-19)
+
+The merged Ascend hardware abstraction and runtime-search implementation passed all 182 unit and integration tests in the Ascend container with CANN environment initialized. Python source and test files were checked against the local tree by SHA-256. A replay of six previously measured Qwen3.5 runs with a 62 GiB limit identified generation as the largest observed stage in all six; trial peak HBM was 40.57?49.76 GiB. None triggered the 90% capacity diagnostic. These are historical observations reused for diagnosis; no new training throughput improvement is established by this validation.
